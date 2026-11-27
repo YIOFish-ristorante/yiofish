@@ -782,7 +782,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     </a>
   </div>
   <a class="scroll-hint" href="#branch-intro"><span>Scopri di più</span><i></i></a>
-  <div class="footer">©YIO_Fish · Viale dell&#39;Industria, 19, Carpi MO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.72.5 · 2026-11-18</span></div>
+  <div class="footer">©YIO_Fish · Viale dell&#39;Industria, 19, Carpi MO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.72.6 · 2026-11-27</span></div>
 </div>
 </div>
   <!-- ══════════ 下滑内容区 · PORTALE v2 ══════════ -->
@@ -1125,6 +1125,11 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
       <label for="res-date">Data</label>
     </div>
     <select class="form-field" id="res-time" required><option value="">Seleziona orario</option></select>
+    <!-- v1.72.6: 特殊日期的说明（后台设置；不发 WhatsApp）+ 必勾"已阅读" -->
+    <div id="res-special-box" style="display:none">
+      <div id="res-special-text" style="text-align:left;white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:12.5px;line-height:1.6;color:var(--text);border:1px solid rgba(201,169,98,.45);border-radius:8px;padding:12px 14px;margin:0 0 10px;background:rgba(201,169,98,.06)"></div>
+      <label style="display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:13px;color:var(--text);margin:0 0 12px;cursor:pointer;line-height:1.4"><input type="checkbox" id="res-accept" style="margin-top:1px;accent-color:#c9a962;width:18px;height:18px;flex:none"> Ho letto e accetto le condizioni</label>
+    </div>
     <input class="form-field" type="number" id="res-people" placeholder="Numero di persone" min="1">
     <textarea class="form-field" id="res-note" placeholder="Note (opzionale): allergie, richieste speciali..." style="resize:none;height:80px;margin-top:4px"></textarea>
     <button class="btn btn-gold" style="margin-top:6px" onclick="sendReservation()">INVIA SU WHATSAPP</button>
@@ -4895,7 +4900,7 @@ document.getElementById('search-clear').onclick = function() {
 // ════════════════════════════════════
 // 弹窗 & 管理员
 // ════════════════════════════════════
-function openModal(id) { document.getElementById(id).classList.add('open'); history.pushState({modal:id},''); }
+function openModal(id) { document.getElementById(id).classList.add('open'); history.pushState({modal:id},''); if (id === 'reservationModal') resRefreshCfg(); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 window.addEventListener('popstate', function(e) {
   if (currentMenuId && !e.state) {
@@ -4941,20 +4946,76 @@ async function verifyPin() {
 function resetPin() { var i = document.getElementById('adminPwd'); if (i) i.value = ''; var e = document.getElementById('adminError'); if (e) e.textContent = ''; }
 
 // 预订
+// v1.72.6: 时段改为后台设置（restaurant_settings.res_weekly 每周固定 / res_special 特殊日期，特殊日期优先）。
+//          后台没设置（或数据库还没加列）→ 用下面的默认值，和原来写死的完全一样。
+var RES_DEFAULT_WEEKLY = (function(){
+  var L = ['12:00','12:30','13:00','13:30','14:00','14:30'];
+  var D = ['19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30'];
+  var w = {};
+  for (var i = 0; i < 7; i++) w[String(i)] = { lunch: L, dinner: D, note: '' };
+  w['6'] = { lunch: L, dinner: ['19:00','19:15','21:00','21:30','22:00'], note: 'Sabato sera: orari a turni (19:00 · 19:15 · 21:00...)' };
+  return w;
+})();
+function resSlotsOk(a) { return Array.isArray(a) ? a.filter(function(t){ return /^\d{2}:\d{2}$/.test(t); }) : null; }
+function resDayPlan(dateVal) {
+  var parts = dateVal.split('-').map(Number);
+  var dow = String(new Date(parts[0], parts[1]-1, parts[2]).getDay());
+  var S = (typeof SETTINGS !== 'undefined' && SETTINGS) ? SETTINGS : {};
+  var w = (S.res_weekly && typeof S.res_weekly === 'object') ? S.res_weekly : RES_DEFAULT_WEEKLY;
+  var base = w[dow] || RES_DEFAULT_WEEKLY[dow];
+  var sp = null;
+  if (Array.isArray(S.res_special)) for (var i = 0; i < S.res_special.length; i++) {
+    if (S.res_special[i] && S.res_special[i].date === dateVal) { sp = S.res_special[i]; break; }
+  }
+  var pick = function(k){
+    var v = (sp && sp[k] != null) ? resSlotsOk(sp[k]) : resSlotsOk(base[k]);
+    return v || [];
+  };
+  return { lunch: pick('lunch'), dinner: pick('dinner'), note: sp ? '' : String(base.note || ''), text: sp ? String(sp.text || '').trim() : '' };
+}
 function updateTimeOptions() {
   var dateVal = document.getElementById('res-date').value;
   var timeSelect = document.getElementById('res-time');
   var notice = document.getElementById('sabatoNotice');
+  var keep = timeSelect.value;
   timeSelect.innerHTML = '<option value="">Seleziona orario</option>';
   notice.textContent = '';
+  var box = document.getElementById('res-special-box'), acc = document.getElementById('res-accept');
+  var prevDate = box ? box.getAttribute('data-date') : '';
+  if (box) { box.style.display = 'none'; box.setAttribute('data-date', dateVal || ''); }
+  if (acc && prevDate !== dateVal) acc.checked = false;   // 换了日期要重新勾
   if (!dateVal) return;
-  var parts = dateVal.split('-').map(Number);
-  var day = new Date(parts[0], parts[1]-1, parts[2]).getDay();
-  var lunchTimes = ['12:00','12:30','13:00','13:30','14:00','14:30'];
-  var dinnerTimes = day === 6 ? ['19:00','19:15','21:00','21:30','22:00'] : ['19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30'];
-  if (day === 6) notice.textContent = 'Sabato sera: orari a turni (19:00 · 19:15 · 21:00...)';
-  lunchTimes.forEach(function(t){ timeSelect.add(new Option('Pranzo · '+t, t)); });
-  dinnerTimes.forEach(function(t){ timeSelect.add(new Option('Cena · '+t, t)); });
+  var plan = resDayPlan(dateVal);
+  if (plan.note) notice.textContent = plan.note;
+  plan.lunch.forEach(function(t){ timeSelect.add(new Option('Pranzo · '+t, t)); });
+  plan.dinner.forEach(function(t){ timeSelect.add(new Option('Cena · '+t, t)); });
+  if (!plan.lunch.length && !plan.dinner.length) {
+    var o = new Option('Chiuso · nessun orario disponibile', ''); o.disabled = true; timeSelect.add(o);
+    if (!plan.note) notice.textContent = 'Chiuso: prenotazioni non disponibili per questa data';
+  }
+  if (keep && (plan.lunch.indexOf(keep) >= 0 || plan.dinner.indexOf(keep) >= 0)) timeSelect.value = keep;
+  if (box && plan.text) {
+    document.getElementById('res-special-text').textContent = plan.text;
+    box.style.display = '';
+  }
+}
+// v1.72.6: 打开预订窗口时重新读一次时段设置（页面开着很久，后台改了也能拿到最新的）
+function resRefreshCfg() {
+  try {
+    sbFetch('restaurant_settings?restaurant_id=eq.' + RESTAURANT_ID + '&select=res_weekly,res_special')
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (!d || !d[0] || typeof SETTINGS === 'undefined' || !SETTINGS) return;
+        SETTINGS.res_weekly = d[0].res_weekly; SETTINGS.res_special = d[0].res_special;
+        if (document.getElementById('res-date').value) updateTimeOptions();
+      }).catch(function(){});
+  } catch (e) {}
+}
+// v1.72.6: 打开预订并直接选好某一天（活动弹窗的 "PRENOTA PER IL ..." 按钮用）
+function openPrenotaFor(dateVal) {
+  openModal('reservationModal');
+  var d = document.getElementById('res-date');
+  if (d && /^\d{4}-\d{2}-\d{2}$/.test(dateVal || '') && dateVal >= romeTodayStr()) { d.value = dateVal; updateTimeOptions(); }
 }
 // ════════════════════════════════════════════════════════
 //  顾客端积分系统
@@ -5557,9 +5618,17 @@ function sendReservation() {
   if (!date) { toast('⚠️ Seleziona una data'); dateEl.focus(); return; }
   if (!time) { toast('⚠️ Seleziona un orario'); timeEl.focus(); return; }
   if (!people || people < 1) { toast('⚠️ Inserisci il numero di persone'); peopleEl.focus(); return; }
+  // v1.72.6: 特殊日期有说明 → 必须勾选"已阅读"；说明本身不发 WhatsApp，只多一行确认
+  var _spBox = document.getElementById('res-special-box'), _spAcc = document.getElementById('res-accept');
+  var _special = !!(_spBox && _spBox.style.display !== 'none');
+  if (_special && !(_spAcc && _spAcc.checked)) {
+    toast('⚠️ Leggi e accetta le condizioni');
+    _spAcc && _spAcc.parentNode && _spAcc.parentNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   var p = date.split('-');
   var note = document.getElementById('res-note') ? document.getElementById('res-note').value.trim() : '';
-  var msg = '📅 *PRENOTAZIONE YIO FISH*\n\n👤 _Nome:_ *'+name+'*\n🗓️ _Data:_ *'+p[2]+'/'+p[1]+'/'+p[0]+'*\n⏰ _Orario:_ *'+time+'*\n👥 _Persone:_ *'+people+'*'+(note ? '\n📝 _Note:_ *'+note+'*' : '')+(phone ? '\n📞 _Telefono:_ *'+phone+'*' : '');
+  var msg = '📅 *PRENOTAZIONE YIO FISH*\n\n👤 _Nome:_ *'+name+'*\n🗓️ _Data:_ *'+p[2]+'/'+p[1]+'/'+p[0]+'*\n⏰ _Orario:_ *'+time+'*\n👥 _Persone:_ *'+people+'*'+(note ? '\n📝 _Note:_ *'+note+'*' : '')+(phone ? '\n📞 _Telefono:_ *'+phone+'*' : '')+(_special ? '\n✅ _Condizioni accettate (serata speciale)_' : '');
   var waUrl = 'https://wa.me/'+CONFIG.WA_NUMBER+'?text='+encodeURIComponent(msg);
   closeModal('reservationModal');
   // v1.69.5: 简化逻辑 + 调试日志
@@ -5570,7 +5639,7 @@ function sendReservation() {
   var payload = JSON.stringify({
     restaurant_id: RESTAURANT_ID,
     name: name, phone: phone, date: date, time: time,
-    people: people, note: note
+    people: people, note: _special ? ('✅ Condizioni accettate' + (note ? ' · ' + note : '')) : note
   });
   console.log('[RES] payload:', payload);
   fetch(WORKER_URL + '/reservation', {
@@ -5880,6 +5949,7 @@ function closeMenuSheet(){ document.getElementById('menuSheet').style.display = 
         <div class="promo-detail" id="promoDetail"></div>
       </div>
       <div class="promo-foot">
+        <button class="promo-ok" id="promoResBtn" style="display:none;background:linear-gradient(160deg,#e8d5a3,#c9a962 60%,#a5854a);color:#1a1408;border-color:#c9a962;font-weight:600"></button>
         <button class="promo-ok" onclick="closePromo()">Chiudi</button>
         <button class="promo-never" onclick="closePromo(true)">Non mostrare oggi</button>
       </div>
@@ -5921,6 +5991,15 @@ function closeMenuSheet(){ document.getElementById('menuSheet').style.display = 
     if (cfg.promo_detail) $('promoDetail').textContent = cfg.promo_detail;
     var img = $('promoImg');
     if (img) img.src = withVer('foto/' + BR + '/eventi/eventi1.webp', imgVer(cfg));
+    // v1.72.6: 后台关联了预订日期（且还没过）→ 显示「📅 PRENOTA PER IL gg/mm」
+    var rb = $('promoResBtn'), rd = String(cfg.promo_res_date || '');
+    if (rb) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(rd) && rd >= romeDay() && typeof openPrenotaFor === 'function') {
+        rb.textContent = '📅 Prenota per il ' + rd.slice(8, 10) + '/' + rd.slice(5, 7);
+        rb.onclick = function(){ closePromo(); setTimeout(function(){ openPrenotaFor(rd); }, 150); };
+        rb.style.display = '';
+      } else rb.style.display = 'none';
+    }
     var p = $('promoPop');
     if (p) p.style.display = 'flex';
     var body = p && p.querySelector('.promo-body'); if (body) body.scrollTop = 0;

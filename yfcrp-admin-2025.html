@@ -1,7 +1,7 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.56.14</title>
+<title>Yio Fish Admin v5.56.15</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&amp;family=Cormorant+Garamond:wght@300;400&amp;display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -265,7 +265,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.56.14</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.56.15</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -321,7 +321,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.56.14</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.56.15</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -708,7 +708,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.56.14</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.56.15</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1527,7 +1527,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.56.14</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.56.15</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -1973,12 +1973,244 @@ function renderReservationsPage(){
     +'</div>'
     +'<div class="card fbar" style="margin-bottom:14px">'
       +'<input type="date" id="res-date-input" value="'+_lyEsc(_resDate)+'" onchange="_resDate=this.value;loadReservations()">'
-      +(CURRENT_ROLE==='super' ? '<select id="res-store-select" onchange="_resStore=this.value;loadReservations()">'+storeOpts+'</select>' : '')
+      +(CURRENT_ROLE==='super' ? '<select id="res-store-select" onchange="_resStore=this.value;loadReservations();loadResCfg()">'+storeOpts+'</select>' : '')
       +'<button class="btn btn-gold" onclick="loadReservations()">🔄 刷新</button>'
     +'</div>'
+    +resCfgHTML()   // v5.56.15: 预订时段设置（仅超管）
     +'<div id="res-list"></div>';
 
   loadReservations();
+  loadResCfg();
+}
+
+// ════════════════════════════════════
+// v5.56.15: 预订时段设置（仅超管）——每周固定时段 + 特殊日期
+//   存在 restaurant_settings.res_weekly / res_special（SQL：SQL_prenotazioni_orari.sql）
+//   res_weekly : { "0".."6"(周日..周六): { lunch:[...], dinner:[...], note:"" } }   空数组 = Chiuso
+//   res_special: [ { date:"YYYY-MM-DD", lunch:null|[]|[...], dinner:同, text:"说明" } ]   null = 照每周时段
+//   顾客页：特殊日期优先；说明不为空 → 显示说明 + 必勾"已阅读"；说明不发 WhatsApp
+// ════════════════════════════════════
+var RES_DOW = [
+  {k:'1', it:'Lunedì',    zh:'周一'}, {k:'2', it:'Martedì',  zh:'周二'}, {k:'3', it:'Mercoledì', zh:'周三'},
+  {k:'4', it:'Giovedì',   zh:'周四'}, {k:'5', it:'Venerdì',  zh:'周五'}, {k:'6', it:'Sabato',    zh:'周六'},
+  {k:'0', it:'Domenica',  zh:'周日'}
+];
+// 现行写死在顾客页的时段（后台第一次打开时预填，保证不改就和现在一样）
+function resDefaultWeekly() {
+  var L = ['12:00','12:30','13:00','13:30','14:00','14:30'];
+  var D = ['19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30'];
+  var w = {};
+  for (var i = 0; i < 7; i++) w[String(i)] = { lunch: L.slice(), dinner: D.slice(), note: '' };
+  w['6'].dinner = ['19:00','19:15','21:00','21:30','22:00'];
+  w['6'].note = 'Sabato sera: orari a turni (19:00 · 19:15 · 21:00...)';
+  return w;
+}
+var _resCfg = { store: '', weekly: null, special: [], fromDb: false };
+
+// "19:30, 21:30" / "19.30 21.30" → ['19:30','21:30']；不合法的放 bad
+function resParseSlots(str) {
+  var parts = String(str || '').split(/[\s,;·\/]+/).filter(Boolean), out = [], bad = [];
+  parts.forEach(function(p){
+    var m = p.match(/^(\d{1,2})[:.](\d{2})$/);
+    if (!m || +m[1] > 23 || +m[2] > 59) { bad.push(p); return; }
+    var t = (+m[1] < 10 ? '0' : '') + (+m[1]) + ':' + m[2];
+    if (out.indexOf(t) < 0) out.push(t);
+  });
+  out.sort();
+  return { slots: out, bad: bad };
+}
+function resSlotsStr(a) { return Array.isArray(a) ? a.join(', ') : ''; }
+function resTodayStr() {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
+  catch(e) { return new Date().toISOString().slice(0, 10); }
+}
+
+function resCfgHTML() {
+  if (CURRENT_ROLE !== 'super') return '';
+  return '<div id="res-cfg" style="margin-bottom:14px"><div class="card" style="padding:18px;color:var(--muted);font-size:12px">读取预订时段设置…</div></div>';
+}
+
+async function loadResCfg() {
+  var box = document.getElementById('res-cfg');
+  if (!box || CURRENT_ROLE !== 'super') return;
+  var store = _resStore;
+  try {
+    var res = await sbFetch('restaurant_settings?restaurant_id=eq.' + encodeURIComponent(store) + '&select=res_weekly,res_special');
+    if (store !== _resStore) return;   // 读取期间切了店
+    if (!res.ok) {
+      box.innerHTML = '<div class="card" style="padding:18px;font-size:13px;line-height:1.7;color:#e67e22">⚠️ 数据库还没有预订时段的栏位。请先在 Supabase → SQL Editor 跑 <b>SQL_prenotazioni_orari.sql</b>，然后刷新这一页。<br><span style="color:var(--muted);font-size:11px">（没跑之前，顾客页照旧用原来的时段，不影响预订）</span></div>';
+      return;
+    }
+    var rows = await res.json();
+    var s = (rows && rows[0]) || {};
+    _resCfg.store = store;
+    _resCfg.fromDb = !!(s.res_weekly && typeof s.res_weekly === 'object');
+    _resCfg.weekly = _resCfg.fromDb ? s.res_weekly : resDefaultWeekly();
+    _resCfg.special = Array.isArray(s.res_special) ? s.res_special.slice() : [];
+    renderResCfg();
+  } catch(e) {
+    box.innerHTML = '<div class="card" style="padding:18px;color:var(--red);font-size:13px">⚠️ 读取失败: ' + _lyEsc(e.message) + '</div>';
+  }
+}
+
+function renderResCfg() {
+  var box = document.getElementById('res-cfg');
+  if (!box) return;
+  var st = _lyEsc((STORES.find(function(x){ return x.id === _resCfg.store; }) || {}).name || _resCfg.store);
+  var inp = 'width:100%;background:var(--s2);border:1px solid var(--border2);border-radius:var(--r);padding:8px 10px;font-size:13px;color:var(--text2);outline:none;font-family:inherit;box-sizing:border-box;';
+  var w = _resCfg.weekly || resDefaultWeekly();
+
+  // ① 每周固定时段
+  var rows = RES_DOW.map(function(d){
+    var x = w[d.k] || { lunch: [], dinner: [], note: '' };
+    return '<div style="display:grid;grid-template-columns:92px 1fr 1fr;gap:8px;align-items:start;padding:10px 0;border-top:1px solid var(--border)">'
+      + '<div style="font-size:13px;font-weight:600;padding-top:8px">' + d.it + '<div style="font-size:11px;color:var(--muted);font-weight:400">' + d.zh + '</div></div>'
+      + '<div><div style="font-size:10px;color:var(--muted);margin-bottom:3px">☀️ Pranzo 午餐</div><input id="rw-l-' + d.k + '" value="' + _lyEsc(resSlotsStr(x.lunch)) + '" placeholder="Chiuso" style="' + inp + '"></div>'
+      + '<div><div style="font-size:10px;color:var(--muted);margin-bottom:3px">🌙 Cena 晚餐</div><input id="rw-d-' + d.k + '" value="' + _lyEsc(resSlotsStr(x.dinner)) + '" placeholder="Chiuso" style="' + inp + '"></div>'
+      + '<div></div><div style="grid-column:2 / 4"><input id="rw-n-' + d.k + '" value="' + _lyEsc(x.note || '') + '" placeholder="Nota breve (facoltativa) 简短提示，可不填" style="' + inp + 'font-size:12px;padding:6px 10px"></div>'
+      + '</div>';
+  }).join('');
+
+  var weeklyCard = '<details class="card" style="padding:16px 20px;margin-bottom:12px"' + (_resCfg.fromDb ? '' : ' open') + '>'
+    + '<summary style="cursor:pointer;font-weight:600;color:var(--gold);font-size:14px;letter-spacing:.5px">🗓 Orari settimanali · 每周固定时段（' + st + '）</summary>'
+    + '<div style="font-size:11px;color:var(--muted);line-height:1.7;margin:10px 0 4px">'
+      + '时间用逗号隔开，如 <code>19:00, 19:30, 20:00</code>。<b>留空 = Chiuso</b>（这一餐不接受预订）。<br>'
+      + (_resCfg.fromDb ? '' : '<span style="color:#e67e22">ℹ️ 这家店还没保存过，下面预填的是顾客页现在正在用的时段；不改直接保存，顾客看到的也不变。</span>')
+    + '</div>'
+    + rows
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
+      + '<button class="btn btn-gold" onclick="saveResWeekly()">💾 Salva orari settimanali（' + st + '）</button>'
+      + '<button class="btn" onclick="if(confirm(\'恢复成原来的默认时段？（还要点保存才生效）\')){_resCfg.weekly=resDefaultWeekly();renderResCfg();}">↺ Ripristina predefiniti 恢复默认</button>'
+    + '</div>'
+  + '</details>';
+
+  // ② 特殊日期
+  var today = resTodayStr();
+  var list = _resCfg.special.map(function(sp, i){
+    var past = sp.date && sp.date < today;
+    var modeOf = function(v, forced){ return forced || (v == null ? 'normal' : (Array.isArray(v) && v.length ? 'custom' : 'closed')); };
+    var modeSel = function(id, v, forced){
+      var m = modeOf(v, forced);
+      return '<select id="' + id + '" onchange="resSpecialSync();renderResCfg()" style="' + inp + 'margin-bottom:6px">'
+        + '<option value="normal"' + (m === 'normal' ? ' selected' : '') + '>Come al solito 照每周时段</option>'
+        + '<option value="custom"' + (m === 'custom' ? ' selected' : '') + '>Orari personalizzati 自己填</option>'
+        + '<option value="closed"' + (m === 'closed' ? ' selected' : '') + '>Chiuso 不接受预订</option>'
+        + '</select>';
+    };
+    var slotsInp = function(id, v, forced){
+      var show = modeOf(v, forced) === 'custom';
+      return '<input id="' + id + '" value="' + _lyEsc(resSlotsStr(v)) + '" placeholder="es. 19:30, 21:30" style="' + inp + (show ? '' : 'display:none;') + '">';
+    };
+    return '<div style="border:1px solid ' + (past ? 'var(--border)' : 'rgba(212,171,72,.45)') + ';border-radius:var(--r);padding:12px 14px;margin-bottom:10px;' + (past ? 'opacity:.5;' : '') + '">'
+      + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">'
+        + '<input type="date" id="rs-date-' + i + '" value="' + _lyEsc(sp.date || '') + '" style="' + inp + 'width:auto">'
+        + (past ? '<span style="font-size:11px;color:var(--muted)">已过期（不再生效）</span>' : '')
+        + '<button class="btn" style="margin-left:auto;color:var(--red);border-color:rgba(192,57,43,.4)" onclick="resSpecialDel(' + i + ')">🗑 Elimina 删除</button>'
+      + '</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+        + '<div><div style="font-size:10px;color:var(--muted);margin-bottom:3px">☀️ Pranzo 午餐</div>' + modeSel('rs-lm-' + i, sp.lunch, sp._lm) + slotsInp('rs-l-' + i, sp.lunch, sp._lm) + '</div>'
+        + '<div><div style="font-size:10px;color:var(--muted);margin-bottom:3px">🌙 Cena 晚餐</div>' + modeSel('rs-dm-' + i, sp.dinner, sp._dm) + slotsInp('rs-d-' + i, sp.dinner, sp._dm) + '</div>'
+      + '</div>'
+      + '<div style="font-size:10px;color:var(--muted);margin:10px 0 3px">📝 Condizioni / informazioni 说明（顾客选这天时显示，<b>不发 WhatsApp</b>；填了说明，顾客必须勾选 "Ho letto e accetto" 才能发送；留空 = 不显示）</div>'
+      + '<textarea id="rs-t-' + i + '" style="' + inp + 'height:140px;resize:vertical;line-height:1.5">' + _lyEsc(sp.text || '') + '</textarea>'
+    + '</div>';
+  }).join('');
+
+  var specialCard = '<div class="card" style="padding:16px 20px">'
+    + '<div style="font-weight:600;color:var(--gold);font-size:14px;letter-spacing:.5px;margin-bottom:6px">⭐ Giorni speciali · 特殊日期（' + st + '）</div>'
+    + '<div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:12px">某一天的时段和平时不同（如 31/12 跨年夜）。<b>特殊日期优先于每周时段</b>；日期过了自动不生效。</div>'
+    + (list || '<div style="font-size:12px;color:var(--muted2);padding:6px 0 12px">还没有特殊日期。</div>')
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+      + '<button class="btn" onclick="resSpecialAdd()">➕ Aggiungi giorno 添加一天</button>'
+      + '<button class="btn btn-gold" onclick="saveResSpecial()">💾 Salva giorni speciali（' + st + '）</button>'
+    + '</div>'
+  + '</div>';
+
+  box.innerHTML = weeklyCard + specialCard;
+}
+
+// 把特殊日期表单的当前内容读回 _resCfg.special（重画前调用，避免丢失正在填的内容）
+function resSpecialSync() {
+  _resCfg.special = _resCfg.special.map(function(sp, i){
+    var g = function(id){ var el = document.getElementById(id); return el ? el.value : ''; };
+    var slot = function(modeId, inpId){
+      var m = g(modeId);
+      if (m === 'normal') return null;
+      if (m === 'closed') return [];
+      return resParseSlots(g(inpId)).slots;
+    };
+    // _lm/_dm 记住下拉框选的模式（"自己填"但还没填时间时，输入框也要显示出来）
+    return { date: g('rs-date-' + i), lunch: slot('rs-lm-' + i, 'rs-l-' + i), dinner: slot('rs-dm-' + i, 'rs-d-' + i),
+             text: g('rs-t-' + i), _lm: g('rs-lm-' + i), _dm: g('rs-dm-' + i) };
+  });
+}
+function resSpecialAdd() {
+  resSpecialSync();
+  _resCfg.special.push({ date: '', lunch: null, dinner: null, text: '' });
+  renderResCfg();
+}
+function resSpecialDel(i) {
+  resSpecialSync();
+  var sp = _resCfg.special[i];
+  if (!confirm('删除 ' + ((sp && sp.date) || '这一条') + ' 的特殊设置？（还要点保存才生效）')) return;
+  _resCfg.special.splice(i, 1);
+  renderResCfg();
+}
+
+async function _resSave(patch, okMsg) {
+  try {
+    markDirty();
+    var res = await sbFetch('restaurant_settings?restaurant_id=eq.' + encodeURIComponent(_resCfg.store), { method: 'PATCH', prefer: 'return=representation', body: JSON.stringify(patch) });
+    markSaved();
+    if (!res.ok) {
+      var t = await res.text();
+      if (/res_weekly|res_special|column/i.test(t)) toast('❌ 数据库还没有这两个栏位，请先跑 SQL_prenotazioni_orari.sql', 6000);
+      else toast('❌ 保存失败: ' + t.slice(0, 120));
+      return false;
+    }
+    var rows = await res.json().catch(function(){ return []; });
+    if (!Array.isArray(rows) || !rows.length) { toast('❌ 这家店没有设置记录，保存失败'); return false; }
+    toast(okMsg);
+    return true;
+  } catch(e) { markSaved(); toast('❌ 保存失败: ' + e.message); return false; }
+}
+
+async function saveResWeekly() {
+  var w = {}, errs = [];
+  RES_DOW.forEach(function(d){
+    var l = resParseSlots(($('rw-l-' + d.k) || {}).value);
+    var n = resParseSlots(($('rw-d-' + d.k) || {}).value);
+    if (l.bad.length) errs.push(d.it + ' Pranzo: ' + l.bad.join(' '));
+    if (n.bad.length) errs.push(d.it + ' Cena: ' + n.bad.join(' '));
+    w[d.k] = { lunch: l.slots, dinner: n.slots, note: String(($('rw-n-' + d.k) || {}).value || '').trim().slice(0, 200) };
+  });
+  if (errs.length) { alert('这些时间格式不对（要像 19:30 这样）：\n\n' + errs.join('\n')); return; }
+  if (await _resSave({ res_weekly: w }, '✅ 每周时段已保存')) { _resCfg.weekly = w; _resCfg.fromDb = true; renderResCfg(); }
+}
+
+async function saveResSpecial() {
+  resSpecialSync();
+  var errs = [], seen = {}, out = [];
+  var cut = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);   // 过期超过 60 天的自动清掉
+  _resCfg.special.forEach(function(sp, i){
+    var n = '第 ' + (i + 1) + ' 条';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sp.date || '')) { errs.push(n + '：没选日期'); return; }
+    if (seen[sp.date]) { errs.push(sp.date + '：日期重复了'); return; }
+    seen[sp.date] = 1;
+    ['lunch', 'dinner'].forEach(function(k){
+      var mode = ($('rs-' + (k === 'lunch' ? 'l' : 'd') + 'm-' + i) || {}).value;
+      if (mode === 'custom') {
+        var p = resParseSlots(($('rs-' + (k === 'lunch' ? 'l' : 'd') + '-' + i) || {}).value);
+        if (p.bad.length) errs.push(sp.date + ' ' + (k === 'lunch' ? 'Pranzo' : 'Cena') + '：格式不对 ' + p.bad.join(' '));
+        else if (!p.slots.length) errs.push(sp.date + ' ' + (k === 'lunch' ? 'Pranzo' : 'Cena') + '：选了"自己填"但没填时间');
+        sp[k] = p.slots;
+      }
+    });
+    if (sp.date >= cut) out.push({ date: sp.date, lunch: sp.lunch, dinner: sp.dinner, text: String(sp.text || '').trim().slice(0, 4000) });
+  });
+  if (errs.length) { alert('请先改一下：\n\n' + errs.join('\n')); return; }
+  out.sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+  if (await _resSave({ res_special: out }, '✅ 特殊日期已保存')) { _resCfg.special = out; renderResCfg(); }
 }
 
 async function loadReservations(){
@@ -3919,6 +4151,10 @@ function siteSettingsCardHTML() {
     +'<input id="ss-promo-eyebrow" placeholder="弹窗小标题，如：YIO Fish Carpi · Ottobre 2026" style="'+inputStyle+'margin-bottom:8px;">'
     +'<input id="ss-promo-title" placeholder="弹窗大标题，如：Menu nuovo!" style="'+inputStyle+'margin-bottom:8px;">'
     +'<textarea id="ss-promo-detail" placeholder="弹窗详情文字（支持换行）" style="'+taStyle+'"></textarea>'
+    +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--text2)">📅 Collega a prenotazione 关联预订日期（可不填）：'
+      +'<input type="date" id="ss-promo-res-date" style="'+inputStyle+'width:auto;padding:7px 10px">'
+      +'<button type="button" onclick="$(\'ss-promo-res-date\').value=\'\'" style="background:transparent;border:1px solid var(--border2);border-radius:var(--r);padding:6px 10px;font-size:11px;color:var(--muted);cursor:pointer">✕ 不关联</button></div>'
+    +'<div style="font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.6">选了日期：弹窗里多一个「📅 PRENOTA PER IL gg/mm」按钮，顾客一点就打开预订并选好这天；日期过了按钮自动消失。</div>'
     +'<div style="font-weight:600;color:var(--gold);font-size:13px;margin:16px 0 8px;letter-spacing:1px;">🎉 活动区块（Eventi speciali）<span id="ss-store-name2" style="color:var(--muted);font-weight:400"></span></div>'
     +'<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px;cursor:pointer;"><input type="checkbox" id="ss-events-enabled" style="width:16px;height:16px;accent-color:var(--gold);"> 显示活动区块</label>'
     +'<input id="ss-events-title" placeholder="活动标题，如：🎃 Halloween al YIO Fish" style="'+inputStyle+'margin-bottom:8px;">'
@@ -3984,6 +4220,7 @@ async function loadStoreSiteSettings() {
     $('ss-promo-eyebrow').value = s.promo_eyebrow || '';
     $('ss-promo-title').value = s.promo_title || '';
     $('ss-promo-detail').value = s.promo_detail || '';
+    if ($('ss-promo-res-date')) $('ss-promo-res-date').value = s.promo_res_date || '';   // v5.56.15
     $('ss-events-title').value = s.events_title || '';
     $('ss-events-desc').value = s.events_desc || '';
   };
@@ -4012,10 +4249,21 @@ async function saveSiteSettings() {
     events_desc: $('ss-events-desc').value.trim(),
     updated_at: new Date().toISOString()
   };
+  var _prd = ($('ss-promo-res-date') || {}).value || '';
+  data.promo_res_date = _prd || null;   // v5.56.15 关联预订日期（可空）
+  var _prdWarn = false;
   try {
     markDirty();
     // 先更新；这家店还没有记录（更新到 0 行）→ 新建一行
     var res = await sbFetch('site_settings?id=eq.' + encodeURIComponent(id), { method: 'PATCH', prefer: 'return=representation', body: JSON.stringify(data) });
+    if (!res.ok && 'promo_res_date' in data) {   // 数据库还没加 promo_res_date 列 → 其他内容照存，并提示跑 SQL
+      var _t0 = await res.text();
+      if (/promo_res_date/.test(_t0)) {
+        delete data.promo_res_date;
+        _prdWarn = true;
+        res = await sbFetch('site_settings?id=eq.' + encodeURIComponent(id), { method: 'PATCH', prefer: 'return=representation', body: JSON.stringify(data) });
+      } else { throw new Error(_t0 || ('HTTP ' + res.status)); }
+    }
     if (!res.ok) { var t = await res.text(); throw new Error(t || ('HTTP ' + res.status)); }
     var rows = await res.json().catch(function(){ return []; });
     if (!Array.isArray(rows) || !rows.length) {
@@ -4026,6 +4274,7 @@ async function saveSiteSettings() {
     markSaved();
     $('ss-status').textContent = '';
     toast('✅ ' + _ssStoreName(id) + ' 的活动设置已保存');
+    if (_prdWarn) setTimeout(function(){ toast(_prd ? '⚠️ 关联预订日期没存上：请先在 Supabase 跑 SQL_prenotazioni_orari.sql' : '⚠️ 请在 Supabase 跑 SQL_prenotazioni_orari.sql（关联预订日期功能需要）', 6000); }, 2600);
   } catch(e) {
     markSaved();
     toast('❌ 保存失败: ' + e.message);
