@@ -678,7 +678,8 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
 /* v1.72.7: 活动区块（Eventi speciali）改竖版，和活动弹窗的海报一致；整张显示不裁切 */
 #branch-eventi .bc-carousel { max-width: 420px; }
 #branch-eventi .bc-slide { aspect-ratio: 4/5; }
-#branch-eventi .bc-slide img { object-fit: contain; background: #0c0b09; }
+#branch-eventi .bc-slide img { object-fit: contain; object-position: center center; background: #0c0b09; }
+.bc-dots:empty { display: none; }   /* v1.72.8: 只有 1 张图时不留底部空白条，图片上下居中 */
 
 #bc-ev-title { font-family: "Cormorant Garamond", serif; font-size: 24px; color: var(--gold-lt); margin: 20px 0 10px; font-weight: 400; }
 #bc-ev-desc { font-size: 13.5px; line-height: 1.85; color: var(--text2); max-width: 480px; margin: 0 auto; font-weight: 300; }
@@ -786,7 +787,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     </a>
   </div>
   <a class="scroll-hint" href="#branch-intro"><span>Scopri di più</span><i></i></a>
-  <div class="footer">©YIO_Fish · Viale dell&#39;Industria, 19, Carpi MO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.72.7 · 2026-11-29</span></div>
+  <div class="footer">©YIO_Fish · Viale dell&#39;Industria, 19, Carpi MO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.72.8 · 2026-11-29</span></div>
 </div>
 </div>
   <!-- ══════════ 下滑内容区 · PORTALE v2 ══════════ -->
