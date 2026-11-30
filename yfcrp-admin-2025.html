@@ -1,7 +1,7 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.56.15</title>
+<title>Yio Fish Admin v5.57.1</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&amp;family=Cormorant+Garamond:wght@300;400&amp;display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -265,7 +265,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.56.15</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.57.1</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -321,7 +321,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.56.15</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.57.1</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -708,7 +708,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.56.15</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.57.1</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1527,7 +1527,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.56.15</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.57.1</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -5136,7 +5136,7 @@ async function renderLoyaltyPage() {
     // ── 奖品档位管理（仅 super_admin）──
     + (CURRENT_ROLE === 'super' ? '<div class="card" style="padding:18px 22px;margin-bottom:20px">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">'
-        + '<div style="font-size:14px;font-weight:600">🎁 Premi disponibili</div>'
+        + '<div><div style="font-size:14px;font-weight:600">🎁 Catalogo premi · 奖品目录</div><div style="font-size:11px;color:var(--muted);margin-top:2px">三家店客人看到同一套奖品；库存按店分开。点 ✅ON / ⏸OFF 上下架。</div></div>'
         + '<button class="btn btn-gold btn-sm" onclick="openRewardForm()">+ Aggiungi</button>'
       + '</div>'
       + '<div id="ly-rewards-list">Caricamento...</div>'
@@ -5664,56 +5664,130 @@ async function adminSetLoyaltyPin(phone) {
   } catch(e) { toast('❌ ' + e.message); }
 }
 
+// ════════════════════════════════════
+// v5.57.0: 奖品目录管理（仅超管）——图片 / 分类 / 各店库存 / 上下架 / 有效期
+//   数据走 Worker：GET /loyalty/rewards/admin · POST /loyalty/rewards · /toggle · /image
+// ════════════════════════════════════
+var RW_CATS = [
+  { id: 'bellezza', label: '💄 Bellezza', zh: '化妆品/个人护理' },
+  { id: 'tech',     label: '📱 Tech & Accessori', zh: '手机周边' },
+  { id: 'dolci',    label: '🍰 Dolci & Cucina', zh: '甜品/菜/饮品' },
+  { id: 'buoni',    label: '🎟 Buoni & Sconti', zh: '代金券/折扣' }
+];
+function rwCatLabel(id) { var c = RW_CATS.find(function(x){ return x.id === id; }); return c ? c.label : '—'; }
+var _rwAdminList = [], _rwPending = {}, _rwHasCols = true;
+
+function rwStores() {
+  var L = (typeof STORES !== 'undefined' && STORES && STORES.length) ? STORES : [{id:'carpi',name:'Carpi'},{id:'legnago',name:'Legnago'},{id:'imola',name:'Imola'}];
+  return L.map(function(x){ return { id: x.id, name: String(x.name || x.id).replace(/^YIO\s*Fish\s*/i, '') }; });
+}
+function rwTodayStr() {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
+  catch(e) { return new Date().toISOString().slice(0, 10); }
+}
+
 async function loadLoyaltyRewards() {
   var listEl = document.getElementById('ly-rewards-list');
   if (!listEl) return;
   try {
-    var res = await fetch(WORKER_URL + '/loyalty/rewards?restaurant_id=' + encodeURIComponent(RESTAURANT_ID), {
-      cache: 'no-store'
-    });
-    var rewards = await res.json();
-    if (!rewards.length) {
-      listEl.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:12px">Nessun premio configurato</div>';
-      return;
-    }
-    listEl.innerHTML = rewards.map(function(r) {
-      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">'
-        + '<div>'
-          + '<div style="font-size:13px;font-weight:500">' + _lyEsc(r.name) + '</div>'
-          + (r.description ? '<div style="font-size:11px;color:var(--muted)">' + _lyEsc(r.description) + '</div>' : '')
-          + '<div style="font-size:11px;color:var(--gold);margin-top:2px">' + _lyEsc(r.points_cost) + ' pt · ' + (r.type === 'voucher' ? '🎟 Voucher' : '🎁 Regalo') + '</div>'
-        + '</div>'
-        + '<div style="display:flex;gap:6px;flex-shrink:0">'
-          + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px" onclick="openRewardForm(' + JSON.stringify(r).replace(/"/g,"'") + ')">✏️</button>'
-          + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px;color:' + (r.is_active ? '#27ae60' : 'var(--muted)') + '" onclick="toggleReward(' + r.id + ',' + !r.is_active + ')">' + (r.is_active ? '✅ ON' : '⏸ OFF') + '</button>'
-        + '</div>'
-      + '</div>';
-    }).join('');
-  } catch(e) { listEl.innerHTML = '❌ ' + e.message; }
+    var res = await apiFetch('/loyalty/rewards/admin');
+    var data = await res.json().catch(function(){ return {}; });
+    if (!res.ok) { listEl.innerHTML = '❌ ' + _lyEsc(data.error || ('HTTP ' + res.status)); return; }
+    _rwAdminList = Array.isArray(data.rewards) ? data.rewards : [];
+    _rwPending = data.pending || {};
+    _rwHasCols = data.has_new_columns !== false;
+    renderRewardsAdmin();
+  } catch(e) { listEl.innerHTML = '❌ ' + _lyEsc(e.message); }
 }
 
-function closeRewardModal() { var m = document.getElementById('reward-modal'); if(m) m.remove(); }
-
-function openRewardForm(r) {
-  r = r || {};
-  var html = '<div style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900;display:flex;align-items:center;justify-content:center;padding:16px">'
-    + '<div style="background:var(--surface);border-radius:var(--r);padding:24px;width:100%;max-width:400px">'
-      + '<div style="font-size:15px;font-weight:600;margin-bottom:16px">' + (r.id ? '✏️ Modifica premio' : '➕ Nuovo premio') + '</div>'
-      + '<div style="font-size:11px;color:var(--muted);margin-bottom:4px">Nome</div>'
-      + '<input id="rf-name" type="text" value="' + _lyEsc(r.name||'') + '" placeholder="Es. Voucher €5" style="width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px;margin-bottom:10px">'
-      + '<div style="font-size:11px;color:var(--muted);margin-bottom:4px">Descrizione (opzionale)</div>'
-      + '<input id="rf-desc" type="text" value="' + _lyEsc(r.description||'') + '" placeholder="Es. Sconto di €5 sul conto" style="width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px;margin-bottom:10px">'
-      + '<div style="display:flex;gap:10px;margin-bottom:10px">'
-        + '<div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">Punti richiesti</div>'
-          + '<input id="rf-pts" type="number" min="1" value="' + _lyEsc(r.points_cost||'') + '" placeholder="Es. 80" style="width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px"></div>'
-        + '<div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">Tipo</div>'
-          + '<select id="rf-type" style="width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px">'
-            + '<option value="voucher"' + (r.type==='voucher'?' selected':'') + '>🎟 Voucher</option>'
-            + '<option value="gift"' + (r.type==='gift'||!r.type?' selected':'') + '>🎁 Regalo</option>'
-          + '</select></div>'
+function renderRewardsAdmin() {
+  var listEl = document.getElementById('ly-rewards-list');
+  if (!listEl) return;
+  var warn = _rwHasCols ? '' : '<div style="background:rgba(230,126,34,.1);border:1px solid rgba(230,126,34,.4);border-radius:var(--r);padding:10px 12px;font-size:12px;color:#e67e22;margin-bottom:12px;line-height:1.6">⚠️ 数据库还没有奖品目录的新栏位（图片、分类、库存）。请先在 Supabase → SQL Editor 跑 <b>SQL_catalogo_premi.sql</b>。没跑之前奖品照常能用，只是存不了新内容。</div>';
+  if (!_rwAdminList.length) { listEl.innerHTML = warn + '<div style="color:var(--muted);font-size:13px;text-align:center;padding:12px">Nessun premio configurato</div>'; return; }
+  var today = rwTodayStr();
+  var stores = rwStores();
+  listEl.innerHTML = warn + _rwAdminList.map(function(r, i) {
+    var pend = _rwPending[String(r.id)] || {};
+    var stockTxt = stores.filter(function(s){ return r.restaurant_id === 'all' || r.restaurant_id === s.id; }).map(function(s){
+      var st = (r.stock && r.stock[s.id] != null && r.stock[s.id] !== '') ? parseInt(r.stock[s.id], 10) : null;
+      var p = pend[s.id] || 0;
+      if (st === null) return '<span style="color:var(--muted)">' + _lyEsc(s.name) + ' ∞</span>' + (p ? ' <span style="color:var(--muted)">(' + p + ' in attesa)</span>' : '');
+      var avail = st - p;
+      var col = avail <= 0 ? 'var(--red)' : (avail <= 2 ? '#e67e22' : 'var(--text2)');
+      return '<span style="color:' + col + ';font-weight:' + (avail <= 2 ? 600 : 400) + '">' + _lyEsc(s.name) + ' ' + st + (p ? ' (' + p + ' in attesa)' : '') + (avail <= 0 ? ' · Esaurito' : (avail <= 2 ? ' ⚠️' : '')) + '</span>';
+    }).join(' · ');
+    var expired = r.valid_to && String(r.valid_to) < today;
+    var future = r.valid_from && String(r.valid_from) > today;
+    var dates = (r.valid_from || r.valid_to) ? ' · 📅 ' + (r.valid_from ? _lyEsc(r.valid_from) : '…') + ' → ' + (r.valid_to ? _lyEsc(r.valid_to) : '…') + (expired ? ' <b style="color:var(--red)">(scaduto)</b>' : (future ? ' <b style="color:#e67e22">(non ancora)</b>' : '')) : '';
+    var scope = r.restaurant_id === 'all' ? 'Tutti i locali' : _lyEsc(((stores.find(function(s){ return s.id === r.restaurant_id; }) || {}).name) || r.restaurant_id);
+    var img = r.image_url ? '<img src="' + _lyEsc(r.image_url) + '" style="width:56px;height:56px;object-fit:cover;background:#100f09;border-radius:6px;border:1px solid var(--border2)" onerror="this.style.visibility=\'hidden\'">'
+                          : '<div style="width:56px;height:56px;border-radius:6px;border:1px dashed var(--border2);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--muted)">🎁</div>';
+    return '<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);' + (r.is_active ? '' : 'opacity:.5') + '">'
+      + '<div style="flex:none">' + img + '</div>'
+      + '<div style="flex:1;min-width:0">'
+        + '<div style="font-size:13px;font-weight:600">' + _lyEsc(r.name) + '</div>'
+        + '<div style="font-size:11px;color:var(--gold);margin-top:2px">' + _lyEsc(r.points_cost) + ' pt · ' + rwCatLabel(r.category) + ' · ' + scope + dates + '</div>'
+        + '<div style="font-size:11px;margin-top:3px">📦 ' + stockTxt + '</div>'
       + '</div>'
-      + '<div style="display:flex;gap:8px;margin-top:4px">'
-        + '<button class="btn btn-gold" style="flex:1;padding:10px" onclick="saveReward(' + (r.id||0) + ')">Salva</button>'
+      + '<div style="display:flex;gap:6px;flex-shrink:0">'
+        + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px" onclick="openRewardForm(' + i + ')">✏️</button>'
+        + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px;color:' + (r.is_active ? '#27ae60' : 'var(--muted)') + '" onclick="toggleReward(' + JSON.stringify(r.id) + ',' + !r.is_active + ')">' + (r.is_active ? '✅ ON' : '⏸ OFF') + '</button>'
+      + '</div>'
+    + '</div>';
+  }).join('');
+}
+
+function closeRewardModal() { var m = document.getElementById('reward-modal'); if (m) m.remove(); }
+
+function openRewardForm(idx) {
+  var r = (typeof idx === 'number' && _rwAdminList[idx]) ? _rwAdminList[idx] : {};
+  var inp = 'width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px;box-sizing:border-box;background:var(--s2);color:var(--text2);font-family:inherit';
+  var lab = function(t){ return '<div style="font-size:11px;color:var(--muted);margin:10px 0 4px">' + t + '</div>'; };
+  var stores = rwStores();
+  var scopeOpts = '<option value="all"' + (!r.restaurant_id || r.restaurant_id === 'all' ? ' selected' : '') + '>Tutti i locali 三家通用</option>'
+    + stores.map(function(s){ return '<option value="' + _lyEsc(s.id) + '"' + (r.restaurant_id === s.id ? ' selected' : '') + '>Solo ' + _lyEsc(s.name) + '</option>'; }).join('');
+  var catOpts = '<option value="">— Nessuna categoria</option>' + RW_CATS.map(function(c){ return '<option value="' + c.id + '"' + (r.category === c.id ? ' selected' : '') + '>' + c.label + ' · ' + c.zh + '</option>'; }).join('');
+  var stockInputs = stores.map(function(s){
+    var v = (r.stock && r.stock[s.id] != null) ? r.stock[s.id] : '';
+    return '<div style="flex:1;min-width:90px"><div style="font-size:11px;color:var(--text2);margin-bottom:3px">' + _lyEsc(s.name) + '</div>'
+      + '<input id="rf-stock-' + _lyEsc(s.id) + '" type="number" min="0" value="' + _lyEsc(v) + '" placeholder="∞" style="' + inp + '"></div>';
+  }).join('');
+  var html = '<div style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:900;display:flex;align-items:center;justify-content:center;padding:16px">'
+    + '<div style="background:var(--surface);border-radius:var(--r);padding:22px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto">'
+      + '<div style="font-size:15px;font-weight:600;margin-bottom:6px">' + (r.id ? '✏️ Modifica premio' : '➕ Nuovo premio') + '</div>'
+      // 图片
+      + '<div style="display:flex;gap:14px;align-items:center;margin:8px 0 4px">'
+        + '<div id="rf-img-prev" style="width:110px;height:110px;flex:none;border-radius:8px;border:1px dashed var(--border2);background:#100f09;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:30px">🎁</div>'
+        + '<div style="display:flex;flex-direction:column;gap:6px">'
+          + '<button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="document.getElementById(\'rf-img-file\').click()">📷 Carica foto 上传图片</button>'
+          + '<button class="btn btn-sm" id="rf-img-del" style="border:1px solid var(--border2);color:var(--muted)" onclick="rwImgSet(\'\')">✕ Rimuovi 去掉图片</button>'
+          + '<div style="font-size:10px;color:var(--muted);line-height:1.5">和菜单照片一样：正方形最好，<br>东西放中间、四周留点空；自动压缩</div>'
+          + '<input type="file" id="rf-img-file" accept="image/*" style="display:none" onchange="rwImgChosen(this)">'
+          + '<input type="hidden" id="rf-img" value="' + _lyEsc(r.image_url || '') + '">'
+        + '</div>'
+      + '</div>'
+      + lab('Nome 名字 *') + '<input id="rf-name" type="text" maxlength="100" value="' + _lyEsc(r.name || '') + '" placeholder="Es. Cover per smartphone" style="' + inp + '">'
+      + '<div style="display:flex;gap:10px">'
+        + '<div style="flex:1">' + lab('Punti 积分 *') + '<input id="rf-pts" type="number" min="1" value="' + _lyEsc(r.points_cost || '') + '" placeholder="Es. 120" style="' + inp + '"></div>'
+        + '<div style="flex:1.4">' + lab('Categoria 分类') + '<select id="rf-cat" style="' + inp + '">' + catOpts + '</select></div>'
+      + '</div>'
+      + '<div style="display:flex;gap:10px">'
+        + '<div style="flex:1.4">' + lab('Valido per 哪些店') + '<select id="rf-scope" style="' + inp + '">' + scopeOpts + '</select></div>'
+        + '<div style="flex:1">' + lab('Tipo 类型') + '<select id="rf-type" style="' + inp + '">'
+          + '<option value="gift"' + (r.type !== 'voucher' ? ' selected' : '') + '>🎁 Regalo</option>'
+          + '<option value="voucher"' + (r.type === 'voucher' ? ' selected' : '') + '>🎟 Voucher</option></select></div>'
+        + '<div style="flex:.7">' + lab('Ordine 排序') + '<input id="rf-sort" type="number" value="' + _lyEsc(r.sort_order || 0) + '" style="' + inp + '"></div>'
+      + '</div>'
+      + lab('Descrizione 说明（客人点开奖品时看到，可换行）') + '<textarea id="rf-desc" maxlength="1000" style="' + inp + ';height:90px;resize:vertical;line-height:1.5">' + _lyEsc(r.description || '') + '</textarea>'
+      + lab('📦 Magazzino per locale 各店库存（留空 = 不限量 · 0 = 本店没货）') + '<div style="display:flex;gap:10px;flex-wrap:wrap">' + stockInputs + '</div>'
+      + '<div style="font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5">客人兑换后先"预留"，店员核销时才从这里扣 1；兑换码 24 小时没领自动释放。</div>'
+      + '<div style="display:flex;gap:10px">'
+        + '<div style="flex:1">' + lab('Visibile dal 从哪天显示（可空）') + '<input id="rf-from" type="date" value="' + _lyEsc(r.valid_from || '') + '" style="' + inp + '"></div>'
+        + '<div style="flex:1">' + lab('Visibile fino al 显示到哪天（可空）') + '<input id="rf-to" type="date" value="' + _lyEsc(r.valid_to || '') + '" style="' + inp + '"></div>'
+      + '</div>'
+      + '<div style="display:flex;gap:8px;margin-top:18px">'
+        + '<button class="btn btn-gold" style="flex:1;padding:10px" onclick="saveReward(' + JSON.stringify(r.id || 0) + ')">💾 Salva</button>'
         + '<button class="btn" style="flex:1;padding:10px;border:1px solid var(--border2)" onclick="closeRewardModal()">Annulla</button>'
       + '</div>'
     + '</div>'
@@ -5722,42 +5796,79 @@ function openRewardForm(r) {
   modal.id = 'reward-modal';
   modal.innerHTML = html;
   document.body.appendChild(modal);
+  rwImgSet(r.image_url || '');
+}
+
+function rwImgSet(url) {
+  var h = document.getElementById('rf-img'); if (h) h.value = url || '';
+  var p = document.getElementById('rf-img-prev');
+  if (p) p.innerHTML = url ? '<img src="' + _lyEsc(url) + '" style="width:100%;height:100%;object-fit:cover">' : '🎁';
+  var d = document.getElementById('rf-img-del'); if (d) d.style.display = url ? '' : 'none';
+}
+function rwImgChosen(input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var img = new Image();
+    img.onload = function(){
+      var MAX = 900, w = img.width, h = img.height;
+      if (w > MAX || h > MAX) { var k = MAX / Math.max(w, h); w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k)); }
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);   // 透明底 → 白底（PNG 抠图）
+      cv.toBlob(function(blob){
+        var r2 = new FileReader();
+        r2.onload = function(){ rwImgUpload(String(r2.result)); };
+        r2.readAsDataURL(blob);
+      }, 'image/webp', 0.82);
+    };
+    img.onerror = function(){ toast('❌ 无法读取该图片'); };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+async function rwImgUpload(dataUrl) {
+  try {
+    toast('⏳ 上传中…');
+    var r = await apiFetch('/loyalty/rewards/image', { method: 'POST', body: JSON.stringify({ data_base64: dataUrl }) });
+    var d = await r.json().catch(function(){ return {}; });
+    if (!r.ok || !d.ok) { toast('❌ ' + (d.error || ('HTTP ' + r.status))); return; }
+    rwImgSet(d.url);
+    toast('✅ 图片已上传（记得点保存）');
+  } catch(e) { toast('❌ 上传失败: ' + e.message); }
 }
 
 async function saveReward(id) {
-  var name = (document.getElementById('rf-name').value||'').trim();
-  var desc = (document.getElementById('rf-desc').value||'').trim();
-  var pts = parseInt(document.getElementById('rf-pts').value||'0');
-  var type = document.getElementById('rf-type').value;
-  if (!name || !pts) { toast('⚠️ Nome e punti sono obbligatori'); return; }
-  var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+  var g = function(x){ var el = document.getElementById(x); return el ? String(el.value || '').trim() : ''; };
+  var name = g('rf-name'), pts = parseInt(g('rf-pts') || '0', 10);
+  if (!name || !(pts > 0)) { toast('⚠️ Nome e punti sono obbligatori'); return; }
+  var stock = {};
+  rwStores().forEach(function(s){
+    var v = g('rf-stock-' + s.id);
+    if (v !== '') stock[s.id] = Math.max(0, parseInt(v, 10) || 0);
+  });
+  var from = g('rf-from'), to = g('rf-to');
+  if (from && to && from > to) { toast('⚠️ 显示日期：开始不能晚于结束'); return; }
+  var body = {
+    id: id || undefined, restaurant_id: g('rf-scope') || 'all', name: name, description: g('rf-desc') || null,
+    points_cost: pts, type: g('rf-type') || 'gift', sort_order: parseInt(g('rf-sort'), 10) || 0,
+    image_url: g('rf-img'), category: g('rf-cat'), stock: stock, valid_from: from || null, valid_to: to || null
+  };
   try {
-    var res = await fetch(WORKER_URL + '/loyalty/rewards', {
-      method: 'POST',
-      headers: {'Authorization':'Bearer '+token,'Content-Type':'application/json'},
-      body: JSON.stringify({id: id||undefined, restaurant_id: RESTAURANT_ID, name, description: desc||null, points_cost: pts, type}),
-      cache: 'no-store'
-    });
-    var data = await res.json();
-    if (res.ok) {
-      toast('✅ Premio salvato');
-      var modal = document.getElementById('reward-modal');
-      if (modal) modal.remove();
-      loadLoyaltyRewards();
-    } else toast('❌ ' + (data.error||'Errore'));
+    var res = await apiFetch('/loyalty/rewards', { method: 'POST', body: JSON.stringify(body) });
+    var data = await res.json().catch(function(){ return {}; });
+    if (!res.ok) { toast('❌ ' + (data.error || 'Errore')); return; }
+    closeRewardModal();
+    toast(data.need_sql ? '⚠️ 已保存名字和积分；图片/分类/库存没存上：请先跑 SQL_catalogo_premi.sql' : '✅ Premio salvato', data.need_sql ? 7000 : undefined);
+    loadLoyaltyRewards();
   } catch(e) { toast('❌ ' + e.message); }
 }
 
 async function toggleReward(id, isActive) {
-  var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
   try {
-    var res = await fetch(WORKER_URL + '/loyalty/rewards/toggle', {
-      method: 'POST',
-      headers: {'Authorization':'Bearer '+token,'Content-Type':'application/json'},
-      body: JSON.stringify({id, is_active: isActive}),
-      cache: 'no-store'
-    });
-    if (res.ok) { toast(isActive ? '✅ Premio attivato' : '⏸ Premio disattivato'); loadLoyaltyRewards(); }
+    var res = await apiFetch('/loyalty/rewards/toggle', { method: 'POST', body: JSON.stringify({ id: id, is_active: isActive }) });
+    if (res.ok) { toast(isActive ? '✅ Premio attivato（上架）' : '⏸ Premio disattivato（下架）'); loadLoyaltyRewards(); }
     else toast('❌ Errore');
   } catch(e) { toast('❌ ' + e.message); }
 }
