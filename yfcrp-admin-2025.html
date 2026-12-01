@@ -1,7 +1,7 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.58.0</title>
+<title>Yio Fish Admin v5.58.1</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&amp;family=Cormorant+Garamond:wght@300;400&amp;display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -265,7 +265,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.58.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.58.1</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -321,7 +321,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.58.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.58.1</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -708,7 +708,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.1</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1527,7 +1527,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.1</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -5718,7 +5718,7 @@ function renderRewardsAdmin() {
   if (!_rwAdminList.length) { listEl.innerHTML = warn + '<div style="color:var(--muted);font-size:13px;text-align:center;padding:12px">Nessun premio configurato</div>'; return; }
   var today = rwTodayStr();
   var stores = rwStores();
-  listEl.innerHTML = warn + _rwAdminList.map(function(r, i) {
+  var rowHTML = function(r, i) {
     var pend = _rwPending[String(r.id)] || {};
     var stockTxt = stores.filter(function(s){ return r.restaurant_id === 'all' || r.restaurant_id === s.id; }).map(function(s){
       var st = (r.stock && r.stock[s.id] != null && r.stock[s.id] !== '') ? parseInt(r.stock[s.id], 10) : null;
@@ -5745,6 +5745,27 @@ function renderRewardsAdmin() {
         + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px" onclick="openRewardForm(' + i + ')">✏️</button>'
         + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px;color:' + (r.is_active ? '#27ae60' : 'var(--muted)') + '" onclick="toggleReward(\'' + _lyEsc(String(r.id)) + '\',' + !r.is_active + ')">' + (r.is_active ? '✅ ON' : '⏸ OFF') + '</button>'
       + '</div>'
+    + '</div>';
+  };
+  // v5.58.1: 按分类分组（分类顺序 = 后台分类排序），每组里上架的在前；下架的收进组内"⏸ 已下架 N 个"（点开才看）
+  var cats = rwCatList(), groups = [], byId = {};
+  cats.forEach(function(c){ var g = { cat: c, on: [], off: [] }; groups.push(g); byId[c.id] = g; });
+  var none = { cat: { id: '', name: 'Senza categoria · 未分类', icon: '📦' }, on: [], off: [] };
+  _rwAdminList.forEach(function(r, i){
+    var g = byId[r.category] || none;
+    (r.is_active ? g.on : g.off).push(rowHTML(r, i));
+  });
+  groups.push(none);
+  listEl.innerHTML = warn + groups.filter(function(g){ return g.on.length || g.off.length; }).map(function(g){
+    var c = g.cat;
+    var icon = c.image_url ? '<img src="' + _lyEsc(c.image_url) + '" style="width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-5px">' : _lyEsc(c.icon || '📂');
+    return '<div style="margin-top:14px">'
+      + '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--s2);border:1px solid var(--border2);border-radius:var(--r);font-size:13px;font-weight:600">'
+        + icon + ' ' + _lyEsc(c.name) + (c.is_active === false ? ' <span style="font-weight:400;color:var(--muted);font-size:11px">（分类已下架）</span>' : '')
+        + '<span style="margin-left:auto;font-weight:400;font-size:11px;color:var(--muted)">' + g.on.length + ' attivi' + (g.off.length ? ' · ' + g.off.length + ' disattivati' : '') + '</span>'
+      + '</div>'
+      + '<div style="padding:0 4px">' + g.on.join('') + '</div>'
+      + (g.off.length ? '<details style="padding:0 4px"><summary style="cursor:pointer;font-size:11px;color:var(--muted);padding:8px 0">⏸ Disattivati · 已下架 ' + g.off.length + ' 个（点开查看）</summary>' + g.off.join('') + '</details>' : '')
     + '</div>';
   }).join('');
 }
