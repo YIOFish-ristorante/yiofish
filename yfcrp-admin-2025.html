@@ -1,7 +1,7 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.57.1</title>
+<title>Yio Fish Admin v5.58.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&amp;family=Cormorant+Garamond:wght@300;400&amp;display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -265,7 +265,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.57.1</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.58.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -321,7 +321,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.57.1</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.58.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -708,7 +708,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.57.1</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1527,7 +1527,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.57.1</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -5674,7 +5674,15 @@ var RW_CATS = [
   { id: 'dolci',    label: '🍰 Dolci & Cucina', zh: '甜品/菜/饮品' },
   { id: 'buoni',    label: '🎟 Buoni & Sconti', zh: '代金券/折扣' }
 ];
-function rwCatLabel(id) { var c = RW_CATS.find(function(x){ return x.id === id; }); return c ? c.label : '—'; }
+var _rwCats = null, _rwCatsMissing = false;   // v5.58.0: 分类从数据库读（loyalty_reward_categories）
+function rwCatList() {
+  if (_rwCats && _rwCats.length) return _rwCats;
+  return RW_CATS.map(function(c, i){ return { id: c.id, name: c.label.replace(/^\S+\s/, ''), icon: c.label.split(' ')[0], sort_order: i + 1, is_active: true }; });
+}
+function rwCatLabel(id) {
+  var c = rwCatList().find(function(x){ return x.id === id; });
+  return c ? ((c.icon ? c.icon + ' ' : '') + c.name) : '—';
+}
 var _rwAdminList = [], _rwPending = {}, _rwHasCols = true;
 
 function rwStores() {
@@ -5696,6 +5704,8 @@ async function loadLoyaltyRewards() {
     _rwAdminList = Array.isArray(data.rewards) ? data.rewards : [];
     _rwPending = data.pending || {};
     _rwHasCols = data.has_new_columns !== false;
+    _rwCats = Array.isArray(data.categories) ? data.categories : [];
+    _rwCatsMissing = !!data.categories_missing;
     renderRewardsAdmin();
   } catch(e) { listEl.innerHTML = '❌ ' + _lyEsc(e.message); }
 }
@@ -5704,6 +5714,7 @@ function renderRewardsAdmin() {
   var listEl = document.getElementById('ly-rewards-list');
   if (!listEl) return;
   var warn = _rwHasCols ? '' : '<div style="background:rgba(230,126,34,.1);border:1px solid rgba(230,126,34,.4);border-radius:var(--r);padding:10px 12px;font-size:12px;color:#e67e22;margin-bottom:12px;line-height:1.6">⚠️ 数据库还没有奖品目录的新栏位（图片、分类、库存）。请先在 Supabase → SQL Editor 跑 <b>SQL_catalogo_premi.sql</b>。没跑之前奖品照常能用，只是存不了新内容。</div>';
+  warn += rwCatsSectionHTML();
   if (!_rwAdminList.length) { listEl.innerHTML = warn + '<div style="color:var(--muted);font-size:13px;text-align:center;padding:12px">Nessun premio configurato</div>'; return; }
   var today = rwTodayStr();
   var stores = rwStores();
@@ -5732,10 +5743,137 @@ function renderRewardsAdmin() {
       + '</div>'
       + '<div style="display:flex;gap:6px;flex-shrink:0">'
         + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px" onclick="openRewardForm(' + i + ')">✏️</button>'
-        + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px;color:' + (r.is_active ? '#27ae60' : 'var(--muted)') + '" onclick="toggleReward(' + JSON.stringify(r.id) + ',' + !r.is_active + ')">' + (r.is_active ? '✅ ON' : '⏸ OFF') + '</button>'
+        + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px;color:' + (r.is_active ? '#27ae60' : 'var(--muted)') + '" onclick="toggleReward(\'' + _lyEsc(String(r.id)) + '\',' + !r.is_active + ')">' + (r.is_active ? '✅ ON' : '⏸ OFF') + '</button>'
       + '</div>'
     + '</div>';
   }).join('');
+}
+
+
+// ── v5.58.0: 奖品分类管理（名字 / emoji 或图片 / 介绍 / 显示日期 / 排序 / 上下架）──
+function rwCatsSectionHTML() {
+  var today = rwTodayStr();
+  if (_rwCatsMissing) {
+    return '<div style="background:rgba(230,126,34,.1);border:1px solid rgba(230,126,34,.4);border-radius:var(--r);padding:10px 12px;font-size:12px;color:#e67e22;margin-bottom:12px;line-height:1.6">⚠️ 分类还是固定的 4 个。想自己编辑分类（名字、图标、介绍），请先在 Supabase → SQL Editor 跑 <b>SQL_categorie_premi.sql</b>。</div>';
+  }
+  var cats = _rwCats || [];
+  var rows = cats.map(function(c, i){
+    var n = _rwAdminList.filter(function(r){ return r.category === c.id; }).length;
+    var expired = c.valid_to && String(c.valid_to) < today, future = c.valid_from && String(c.valid_from) > today;
+    var icon = c.image_url ? '<img src="' + _lyEsc(c.image_url) + '" style="width:30px;height:30px;border-radius:50%;object-fit:cover">' : '<span style="font-size:20px;width:30px;text-align:center">' + _lyEsc(c.icon || '📂') + '</span>';
+    return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);' + (c.is_active === false ? 'opacity:.5' : '') + '">'
+      + icon
+      + '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">' + _lyEsc(c.name) + ' <span style="font-weight:400;color:var(--muted);font-size:11px">· ' + n + ' premi</span></div>'
+        + '<div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
+          + (c.valid_from || c.valid_to ? '📅 ' + _lyEsc(c.valid_from || '…') + ' → ' + _lyEsc(c.valid_to || '…') + (expired ? ' <b style="color:var(--red)">(scaduta)</b>' : (future ? ' <b style="color:#e67e22">(non ancora)</b>' : '')) + ' · ' : '')
+          + (c.intro ? _lyEsc(String(c.intro).split('\n')[0].slice(0, 80)) : '<i>senza introduzione</i>')
+        + '</div></div>'
+      + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px" onclick="openCatForm(' + i + ')">✏️</button>'
+      + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px;color:' + (c.is_active !== false ? '#27ae60' : 'var(--muted)') + '" onclick="rwCatToggle(' + i + ')">' + (c.is_active !== false ? '✅ ON' : '⏸ OFF') + '</button>'
+    + '</div>';
+  }).join('');
+  return '<details style="border:1px solid var(--border2);border-radius:var(--r);padding:10px 14px;margin-bottom:14px">'
+    + '<summary style="cursor:pointer;font-size:13px;font-weight:600">📂 Categorie · 分类（' + cats.length + '）<span style="font-weight:400;font-size:11px;color:var(--muted)"> — 客人选分类时，上面显示名字和介绍（默认收起，点开看全文）</span></summary>'
+    + '<div style="margin-top:8px">' + (rows || '<div style="font-size:12px;color:var(--muted)">还没有分类</div>') + '</div>'
+    + '<button class="btn btn-sm" style="margin-top:10px;border:1px solid var(--border2)" onclick="openCatForm()">➕ Nuova categoria 新建分类</button>'
+  + '</details>';
+}
+
+function openCatForm(idx) {
+  var c = (typeof idx === 'number' && _rwCats && _rwCats[idx]) ? _rwCats[idx] : {};
+  var inp = 'width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px;box-sizing:border-box;background:var(--s2);color:var(--text2);font-family:inherit';
+  var lab = function(t){ return '<div style="font-size:11px;color:var(--muted);margin:10px 0 4px">' + t + '</div>'; };
+  var picks = ['💎','🎁','💄','📱','🍰','🍣','🍶','🎟','🏠','👨‍👩‍👧','🎄','🌸','🧧','⭐','🥢','✨'];
+  var html = '<div style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:900;display:flex;align-items:center;justify-content:center;padding:16px">'
+    + '<div style="background:var(--surface);border-radius:var(--r);padding:22px;width:100%;max-width:520px;max-height:92vh;overflow-y:auto">'
+      + '<div style="font-size:15px;font-weight:600;margin-bottom:6px">' + (c.id ? '✏️ Modifica categoria' : '➕ Nuova categoria') + '</div>'
+      + lab('Nome 名字 *') + '<input id="cf-name" maxlength="80" value="' + _lyEsc(c.name || '') + '" placeholder="Es. YIO Moments – Esperienze esclusive" style="' + inp + '">'
+      + lab('Icona 图标：选一个 emoji，或上传一张小图（有图就用图）')
+      + '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'
+        + '<input id="cf-icon" maxlength="16" value="' + _lyEsc(c.icon || '') + '" placeholder="🎁" style="' + inp + ';width:70px;font-size:20px;text-align:center">'
+        + '<div style="display:flex;gap:4px;flex-wrap:wrap;flex:1">' + picks.map(function(e){ return '<button type="button" onclick="document.getElementById(\'cf-icon\').value=\'' + e + '\'" style="background:transparent;border:1px solid var(--border2);border-radius:6px;font-size:17px;padding:3px 6px;cursor:pointer">' + e + '</button>'; }).join('') + '</div>'
+      + '</div>'
+      + '<div style="display:flex;gap:10px;align-items:center;margin-top:8px">'
+        + '<div id="cf-img-prev" style="width:54px;height:54px;border-radius:50%;border:1px dashed var(--border2);background:#100f09;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px">—</div>'
+        + '<button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="document.getElementById(\'cf-img-file\').click()">📷 Carica immagine</button>'
+        + '<button class="btn btn-sm" id="cf-img-del" style="border:1px solid var(--border2);color:var(--muted)" onclick="rwCatImgSet(\'\')">✕ Rimuovi</button>'
+        + '<input type="file" id="cf-img-file" accept="image/*" style="display:none" onchange="rwCatImgChosen(this)">'
+        + '<input type="hidden" id="cf-img" value="' + _lyEsc(c.image_url || '') + '">'
+      + '</div>'
+      + lab('Introduzione 介绍（客人默认只看到第一行，点开看全文；可换行）') + '<textarea id="cf-intro" maxlength="3000" style="' + inp + ';height:140px;resize:vertical;line-height:1.5">' + _lyEsc(c.intro || '') + '</textarea>'
+      + '<div style="display:flex;gap:10px">'
+        + '<div style="flex:1">' + lab('Visibile dal 从哪天（可空）') + '<input id="cf-from" type="date" value="' + _lyEsc(c.valid_from || '') + '" style="' + inp + '"></div>'
+        + '<div style="flex:1">' + lab('Visibile fino al 到哪天（可空）') + '<input id="cf-to" type="date" value="' + _lyEsc(c.valid_to || '') + '" style="' + inp + '"></div>'
+        + '<div style="flex:.6">' + lab('Ordine 排序') + '<input id="cf-sort" type="number" value="' + _lyEsc(c.sort_order || 0) + '" style="' + inp + '"></div>'
+      + '</div>'
+      + '<div style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.5">设了"到哪天"：客人端显示"还剩 N 天"，过期后这个分类和它的按钮自动隐藏（奖品本身另有自己的显示日期）。</div>'
+      + '<div style="display:flex;gap:8px;margin-top:18px">'
+        + '<button class="btn btn-gold" style="flex:1;padding:10px" onclick="saveCat(\'' + _lyEsc(c.id || '') + '\')">💾 Salva</button>'
+        + '<button class="btn" style="flex:1;padding:10px;border:1px solid var(--border2)" onclick="var m=document.getElementById(\'rwcat-modal\');if(m)m.remove()">Annulla</button>'
+      + '</div>'
+    + '</div></div>';
+  var m = document.createElement('div'); m.id = 'rwcat-modal'; m.innerHTML = html; document.body.appendChild(m);
+  rwCatImgSet(c.image_url || '');
+}
+function rwCatImgSet(url) {
+  var h = document.getElementById('cf-img'); if (h) h.value = url || '';
+  var p = document.getElementById('cf-img-prev'); if (p) p.innerHTML = url ? '<img src="' + _lyEsc(url) + '" style="width:100%;height:100%;object-fit:cover">' : '—';
+  var d = document.getElementById('cf-img-del'); if (d) d.style.display = url ? '' : 'none';
+}
+function rwCatImgChosen(input) {
+  var file = input.files && input.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var img = new Image();
+    img.onload = function(){
+      var S = 300, w = img.width, h = img.height, k = S / Math.max(w, h);
+      if (k < 1) { w = Math.round(w * k); h = Math.round(h * k); }
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      cv.toBlob(function(blob){
+        var r2 = new FileReader();
+        r2.onload = async function(){
+          try {
+            toast('⏳ 上传中…');
+            var r = await apiFetch('/loyalty/rewards/image', { method: 'POST', body: JSON.stringify({ data_base64: String(r2.result) }) });
+            var d = await r.json().catch(function(){ return {}; });
+            if (!r.ok || !d.ok) { toast('❌ ' + (d.error || ('HTTP ' + r.status))); return; }
+            rwCatImgSet(d.url); toast('✅ 图片已上传（记得点保存）');
+          } catch(err) { toast('❌ ' + err.message); }
+        };
+        r2.readAsDataURL(blob);
+      }, 'image/webp', 0.85);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+async function _rwCatPost(body) {
+  var res = await apiFetch('/loyalty/reward-categories', { method: 'POST', body: JSON.stringify(body) });
+  var d = await res.json().catch(function(){ return {}; });
+  if (!res.ok) { toast('❌ ' + (d.error || ('HTTP ' + res.status)), 6000); return null; }
+  return d.category;
+}
+async function saveCat(id) {
+  var g = function(x){ var el = document.getElementById(x); return el ? String(el.value || '').trim() : ''; };
+  if (!g('cf-name')) { toast('⚠️ 请填写分类名字'); return; }
+  var from = g('cf-from'), to = g('cf-to');
+  if (from && to && from > to) { toast('⚠️ 显示日期：开始不能晚于结束'); return; }
+  var body = { name: g('cf-name'), icon: g('cf-icon'), image_url: g('cf-img'), intro: g('cf-intro'), valid_from: from || null, valid_to: to || null, sort_order: parseInt(g('cf-sort'), 10) || 0 };
+  if (id) body.id = id;
+  var c = await _rwCatPost(body);
+  if (!c) return;
+  var m = document.getElementById('rwcat-modal'); if (m) m.remove();
+  toast('✅ Categoria salvata');
+  loadLoyaltyRewards();
+}
+async function rwCatToggle(idx) {
+  var c = (_rwCats || [])[idx]; if (!c) return;
+  var on = c.is_active === false;
+  if (!on && !confirm('下架分类「' + c.name + '」？\n客人看不到这个分类按钮；里面的奖品仍在「Tutti」里显示。')) return;
+  var r = await _rwCatPost({ id: c.id, is_active: on });
+  if (r) { toast(on ? '✅ 分类已上架' : '⏸ 分类已下架'); loadLoyaltyRewards(); }
 }
 
 function closeRewardModal() { var m = document.getElementById('reward-modal'); if (m) m.remove(); }
@@ -5747,7 +5885,7 @@ function openRewardForm(idx) {
   var stores = rwStores();
   var scopeOpts = '<option value="all"' + (!r.restaurant_id || r.restaurant_id === 'all' ? ' selected' : '') + '>Tutti i locali 三家通用</option>'
     + stores.map(function(s){ return '<option value="' + _lyEsc(s.id) + '"' + (r.restaurant_id === s.id ? ' selected' : '') + '>Solo ' + _lyEsc(s.name) + '</option>'; }).join('');
-  var catOpts = '<option value="">— Nessuna categoria</option>' + RW_CATS.map(function(c){ return '<option value="' + c.id + '"' + (r.category === c.id ? ' selected' : '') + '>' + c.label + ' · ' + c.zh + '</option>'; }).join('');
+  var catOpts = '<option value="">— Nessuna categoria</option>' + rwCatList().map(function(c){ return '<option value="' + _lyEsc(c.id) + '"' + (r.category === c.id ? ' selected' : '') + '>' + _lyEsc((c.icon ? c.icon + ' ' : '') + c.name) + (c.is_active === false ? '（已下架）' : '') + '</option>'; }).join('');
   var stockInputs = stores.map(function(s){
     var v = (r.stock && r.stock[s.id] != null) ? r.stock[s.id] : '';
     return '<div style="flex:1;min-width:90px"><div style="font-size:11px;color:var(--text2);margin-bottom:3px">' + _lyEsc(s.name) + '</div>'
@@ -5787,7 +5925,7 @@ function openRewardForm(idx) {
         + '<div style="flex:1">' + lab('Visibile fino al 显示到哪天（可空）') + '<input id="rf-to" type="date" value="' + _lyEsc(r.valid_to || '') + '" style="' + inp + '"></div>'
       + '</div>'
       + '<div style="display:flex;gap:8px;margin-top:18px">'
-        + '<button class="btn btn-gold" style="flex:1;padding:10px" onclick="saveReward(' + JSON.stringify(r.id || 0) + ')">💾 Salva</button>'
+        + '<button class="btn btn-gold" style="flex:1;padding:10px" onclick="saveReward(\'' + _lyEsc(String(r.id || '')) + '\')">💾 Salva</button>'
         + '<button class="btn" style="flex:1;padding:10px;border:1px solid var(--border2)" onclick="closeRewardModal()">Annulla</button>'
       + '</div>'
     + '</div>'

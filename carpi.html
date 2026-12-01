@@ -717,6 +717,19 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
 .pp-badge { position: absolute; top: 8px; left: 8px; z-index: 2; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 4px 8px; border-radius: 10px; font-weight: 600; }
 .pp-badge.sold { background: #2a2620; color: #e9e2d3; border: 1px solid rgba(255,255,255,.2); }
 .pp-badge.few { background: rgba(230,126,34,.95); color: #fff; }
+.pp-intro { max-width: 760px; margin: 0 auto; padding: 14px 16px 0; text-align: left; }
+.pp-intro:empty { display: none; }
+.ppi-head { display: flex; align-items: center; gap: 12px; }
+.ppi-icon { width: 46px; height: 46px; flex: none; border-radius: 50%; background: rgba(191,164,111,.16); border: 1px solid rgba(191,164,111,.35); display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; }
+.ppi-icon img { width: 100%; height: 100%; object-fit: cover; }
+.ppi-name { font-family: 'Cormorant Garamond', serif; font-size: 23px; line-height: 1.15; color: #f4f1ec; }
+.ppi-date { font-size: 11px; color: var(--gold); letter-spacing: .5px; margin-top: 2px; }
+.ppi-text { margin-top: 10px; font-size: 13px; line-height: 1.6; color: #d8d1c2; display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.ppi-text span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ppi-text.open span { white-space: pre-wrap; word-break: break-word; overflow: visible; }
+.ppi-text i { flex: none; font-style: normal; color: var(--gold); font-size: 13px; transition: transform .2s; padding-top: 1px; }
+.ppi-text.open i { transform: rotate(180deg); }
+.pp-chip img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; vertical-align: -4px; margin-right: 4px; }
 .pp-empty { text-align: center; color: var(--muted2); font-size: 13px; padding: 40px 20px; grid-column: 1 / -1; line-height: 1.7; }
 #ppDetail { z-index: 1001; }
 #ppDetail .sheet { max-width: 520px; padding-top: 10px; }
@@ -837,7 +850,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     </a>
   </div>
   <a class="scroll-hint" href="#branch-intro"><span>Scopri di più</span><i></i></a>
-  <div class="footer">©YIO_Fish · Viale dell&#39;Industria, 19, Carpi MO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.73.1 · 2026-11-30</span></div>
+  <div class="footer">©YIO_Fish · Viale dell&#39;Industria, 19, Carpi MO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.74.0 · 2026-12-01</span></div>
 </div>
 </div>
   <!-- ══════════ 下滑内容区 · PORTALE v2 ══════════ -->
@@ -1323,6 +1336,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
       </div>
       <div class="pp-chips" id="pp-chips"></div>
     </div>
+    <div class="pp-intro" id="pp-intro"></div>
     <div class="pp-grid" id="pp-grid"></div>
   </div>
 </div>
@@ -5421,17 +5435,19 @@ async function lyManagePin() {
 //  v1.73.0 奖品目录（Catalogo premi）：全屏、分类、两列卡片、差多少分、Esaurito
 //  奖品三家统一（后台设），库存按店；兑换流程不变（PIN → 6 位码 → 收银台）
 // ════════════════════════════════════════════════════════
-var _ppRewards = null, _ppCat = 'all', _ppAfter = null;
-var PP_CATS = [
-  { id: 'bellezza', label: '💄 Bellezza', ph: '💄' },
-  { id: 'tech',     label: '📱 Tech & Accessori', ph: '📱' },
-  { id: 'dolci',    label: '🍰 Dolci & Cucina', ph: '🍰' },
-  { id: 'buoni',    label: '🎟 Buoni & Sconti', ph: '🎟' }
+var _ppRewards = null, _ppCat = 'all', _ppAfter = null, _ppCats = null, _ppIntroOpen = false;
+// v1.74.0: 分类改为后台编辑（名字 / emoji 或图片 / 介绍 / 显示日期）；后台还没建分类表时用下面 4 个默认
+var PP_CATS_DEFAULT = [
+  { id: 'bellezza', name: 'Bellezza', icon: '💄' },
+  { id: 'tech',     name: 'Tech & Accessori', icon: '📱' },
+  { id: 'dolci',    name: 'Dolci & Cucina', icon: '🍰' },
+  { id: 'buoni',    name: 'Buoni & Sconti', icon: '🎟' }
 ];
+function ppCatList() { return (_ppCats && _ppCats.length) ? _ppCats : PP_CATS_DEFAULT; }
 function ppLogged() { return !!(_lyCustomer && _lyPhone); }
 function ppPts() { return ppLogged() ? (parseInt(_lyCustomer.total_points, 10) || 0) : 0; }
 function ppSold(r) { return r.available === 0; }
-function ppPh(cat) { var c = PP_CATS.find(function(x){ return x.id === cat; }); return c ? c.ph : '🎁'; }
+function ppPh(cat) { var c = ppCatList().find(function(x){ return x.id === cat; }); return (c && c.icon) ? escapeHtml(c.icon) : '🎁'; }
 function ppImg(r, cls) {
   return r.image_url
     ? '<img src="' + escapeHtml(r.image_url) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;pp-ph&quot;>' + ppPh(r.category) + '</span>\'">'
@@ -5454,9 +5470,13 @@ async function ppLoad() {
   var grid = document.getElementById('pp-grid');
   if (!_ppRewards) grid.innerHTML = '<div class="pp-empty">Caricamento…</div>';
   try {
-    var res = await fetch(WORKER_URL + '/loyalty/rewards?restaurant_id=' + encodeURIComponent(RESTAURANT_ID), { cache: 'no-store' });
-    var d = res.ok ? await res.json() : null;
+    var both = await Promise.all([
+      fetch(WORKER_URL + '/loyalty/rewards?restaurant_id=' + encodeURIComponent(RESTAURANT_ID), { cache: 'no-store' }),
+      fetch(WORKER_URL + '/loyalty/reward-categories', { cache: 'no-store' }).catch(function(){ return null; })
+    ]);
+    var d = both[0].ok ? await both[0].json() : null;
     if (Array.isArray(d)) { _ppRewards = d; _lyRewards = d; }
+    if (both[1] && both[1].ok) { var cs = await both[1].json().catch(function(){ return null; }); if (Array.isArray(cs)) _ppCats = cs; }
   } catch (e) {}
   if (!_ppRewards) { grid.innerHTML = '<div class="pp-empty">Errore di connessione.<br><button class="pp-chip" style="margin-top:12px" onclick="ppLoad()">Riprova</button></div>'; return; }
   ppRender();
@@ -5481,11 +5501,14 @@ function ppRender() {
   // 分类按钮（只显示有奖品的分类）
   var chips = [{ id: 'all', label: 'Tutti' }];
   if (logged) chips.push({ id: 'reach', label: '✅ Posso riscattare' });
-  PP_CATS.forEach(function(c){ if (list.some(function(r){ return r.category === c.id; })) chips.push(c); });
+  ppCatList().forEach(function(c){ if (list.some(function(r){ return r.category === c.id; })) chips.push(c); });
   if (!chips.some(function(c){ return c.id === _ppCat; })) _ppCat = 'all';
-  document.getElementById('pp-chips').innerHTML = chips.map(function(c){
-    return '<button class="pp-chip' + (c.id === _ppCat ? ' on' : '') + '" onclick="_ppCat=\'' + c.id + '\';ppRender()">' + escapeHtml(c.label) + '</button>';
+  document.getElementById('pp-chips').innerHTML = chips.map(function(c, i){
+    var lbl = c.label ? escapeHtml(c.label)
+      : ((c.image_url ? '<img src="' + escapeHtml(c.image_url) + '" alt="">' : (c.icon ? escapeHtml(c.icon) + ' ' : '')) + escapeHtml(c.name));
+    return '<button class="pp-chip' + (c.id === _ppCat ? ' on' : '') + '" data-c="' + escapeHtml(c.id) + '" onclick="ppPickCat(this.getAttribute(\'data-c\'))">' + lbl + '</button>';
   }).join('');
+  ppRenderIntro();
   // 卡片
   var shown = list.filter(function(r){
     if (_ppCat === 'all') return true;
@@ -5512,6 +5535,28 @@ function ppRender() {
       + '<div class="pp-body"><div class="pp-name">' + escapeHtml(r.name) + '</div><div class="pp-pts">' + r.points_cost + ' punti</div>' + foot + '</div>'
     + '</div>';
   }).join('');
+}
+
+function ppPickCat(id) {
+  _ppCat = id; _ppIntroOpen = false; ppRender();
+  var w = document.querySelector('#premiPage .pp-wrap'); if (w) w.scrollTop = 0;
+}
+// v1.74.0: 选了某个分类 → 卡片上方显示分类名字、日期、介绍（默认只露一行，点开看全文）
+function ppRenderIntro() {
+  var box = document.getElementById('pp-intro');
+  if (!box) return;
+  var c = ppCatList().find(function(x){ return x.id === _ppCat; });
+  if (!c) { box.innerHTML = ''; return; }
+  var icon = c.image_url ? '<img src="' + escapeHtml(c.image_url) + '" alt="">' : escapeHtml(c.icon || '🎁');
+  var date = '';
+  if (c.valid_to && /^\d{4}-\d{2}-\d{2}$/.test(c.valid_to)) {
+    var p = c.valid_to.split('-'), days = Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(+romeTodayStr().slice(0, 4), +romeTodayStr().slice(5, 7) - 1, +romeTodayStr().slice(8, 10))) / 86400000);
+    date = 'Fino al ' + p[2] + '/' + p[1] + '/' + p[0] + (days >= 0 ? ' · ' + (days === 0 ? 'ultimo giorno' : (days === 1 ? 'ancora 1 giorno' : 'ancora ' + days + ' giorni')) : '');
+  }
+  var intro = String(c.intro || '').trim();
+  box.innerHTML = '<div class="ppi-head"><div class="ppi-icon">' + icon + '</div><div><div class="ppi-name">' + escapeHtml(c.name) + '</div>'
+      + (date ? '<div class="ppi-date">' + escapeHtml(date) + '</div>' : '') + '</div></div>'
+    + (intro ? '<div class="ppi-text' + (_ppIntroOpen ? ' open' : '') + '" onclick="_ppIntroOpen=!_ppIntroOpen;this.classList.toggle(\'open\',_ppIntroOpen)"><span>' + escapeHtml(intro) + '</span><i>&#9662;</i></div>' : '');
 }
 
 function ppOpenDetail(idx) {
