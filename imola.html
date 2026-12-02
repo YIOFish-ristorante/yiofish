@@ -679,7 +679,70 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
 #branch-eventi .bc-carousel { max-width: 420px; }
 #branch-eventi .bc-slide { aspect-ratio: 4/5; }
 #branch-eventi .bc-slide img { object-fit: contain; object-position: center center; background: #0c0b09; }
-.bc-dots:empty { display: none; }   /* v1.72.8: 只有 1 张图时不留底部空白条，图片上下居中 */
+.bc-dots:empty { display: none; }
+/* ══════════ v1.73.0 奖品目录（Catalogo premi）══════════ */
+#premiPage { align-items: stretch; background: #0b0a08; backdrop-filter: none; z-index: 1000; }
+#premiPage .pp-wrap { width: 100%; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.pp-head { position: sticky; top: 0; z-index: 3; background: rgba(11,10,8,.96); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(191,164,111,.18); padding: 12px 16px 10px; }
+.pp-top { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto; }
+.pp-back { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid rgba(191,164,111,.4); background: transparent; color: var(--gold); font-size: 18px; cursor: pointer; }
+.pp-title { flex: 1; min-width: 0; text-align: left; }
+.pp-title b { display: block; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 24px; letter-spacing: .04em; color: #f4f1ec; line-height: 1.1; }
+.pp-title span { font-size: 10px; letter-spacing: 3px; color: var(--muted2); text-transform: uppercase; }
+.pp-bal { flex: none; text-align: right; font-size: 11px; color: var(--muted2); line-height: 1.3; }
+.pp-bal b { display: block; font-size: 18px; color: var(--gold); font-weight: 600; }
+.pp-bal button { background: var(--gold); color: #14110b; border: none; border-radius: 18px; padding: 8px 14px; font-size: 12px; font-weight: 600; letter-spacing: .5px; cursor: pointer; font-family: inherit; }
+.pp-chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 2px; max-width: 760px; margin: 0 auto; scrollbar-width: none; }
+.pp-chips::-webkit-scrollbar { display: none; }
+.pp-chip { flex: none; padding: 7px 14px; border-radius: 18px; border: 1px solid rgba(191,164,111,.35); background: transparent; color: #e9e2d3; font-size: 12.5px; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.pp-chip.on { background: var(--gold); border-color: var(--gold); color: #14110b; font-weight: 600; }
+.pp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 14px 40px; max-width: 760px; margin: 0 auto; }
+@media (min-width: 640px) { .pp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+.pp-card { background: #16130e; border: 1px solid rgba(191,164,111,.16); border-radius: 12px; overflow: hidden; cursor: pointer; text-align: left; display: flex; flex-direction: column; position: relative; transition: transform .15s; }
+.pp-card:active { transform: scale(.98); }
+/* v1.73.1: 图片比例和菜单完全一样（手机 1:1、电脑 16:10、详情 4:3，铺满裁切）→ 菜单照片的做法直接用 */
+.pp-img { aspect-ratio: 16/10; background: #100f09; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+@media (max-width: 520px) { .pp-img { aspect-ratio: 1/1; } }
+.pp-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-img .pp-ph { font-size: 44px; opacity: .55; }
+.pp-body { padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.pp-name { font-size: 13.5px; font-weight: 600; color: #f4f1ec; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+.pp-pts { font-size: 13px; color: var(--gold); font-weight: 600; margin-top: auto; }
+.pp-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
+.pp-bar i { display: block; height: 100%; background: linear-gradient(90deg, #8f7440, var(--gold)); }
+.pp-miss { font-size: 11px; color: var(--muted2); }
+.pp-ok { font-size: 11px; color: #7fd6a4; }
+.pp-card.soldout .pp-img { filter: grayscale(1); opacity: .45; }
+.pp-card.soldout .pp-name, .pp-card.soldout .pp-pts { opacity: .5; }
+.pp-badge { position: absolute; top: 8px; left: 8px; z-index: 2; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 4px 8px; border-radius: 10px; font-weight: 600; }
+.pp-badge.sold { background: #2a2620; color: #e9e2d3; border: 1px solid rgba(255,255,255,.2); }
+.pp-badge.few { background: rgba(230,126,34,.95); color: #fff; }
+.pp-intro { max-width: 760px; margin: 0 auto; padding: 14px 16px 0; text-align: left; }
+.pp-intro:empty { display: none; }
+.ppi-head { display: flex; align-items: center; gap: 12px; }
+.ppi-icon { width: 46px; height: 46px; flex: none; border-radius: 50%; background: rgba(191,164,111,.16); border: 1px solid rgba(191,164,111,.35); display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; }
+.ppi-icon img { width: 100%; height: 100%; object-fit: cover; }
+.ppi-name { font-family: 'Cormorant Garamond', serif; font-size: 23px; line-height: 1.15; color: #f4f1ec; }
+.ppi-date { font-size: 11px; color: var(--gold); letter-spacing: .5px; margin-top: 2px; }
+.ppi-text { margin-top: 10px; font-size: 13px; line-height: 1.6; color: #d8d1c2; display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.ppi-text span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ppi-text.open span { white-space: pre-wrap; word-break: break-word; overflow: visible; }
+.ppi-text i { flex: none; font-style: normal; color: var(--gold); font-size: 13px; transition: transform .2s; padding-top: 1px; }
+.ppi-text.open i { transform: rotate(180deg); }
+.pp-chip img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; vertical-align: -4px; margin-right: 4px; }
+.pp-empty { text-align: center; color: var(--muted2); font-size: 13px; padding: 40px 20px; grid-column: 1 / -1; line-height: 1.7; }
+#ppDetail { z-index: 1001; }
+#ppDetail .sheet { max-width: 520px; padding-top: 10px; }
+.ppd-img { aspect-ratio: 4/3; width: 100%; background: #100f09; border-radius: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 14px; }
+.ppd-img img { width: 100%; height: 100%; object-fit: cover; }
+.ppd-name { font-family: 'Cormorant Garamond', serif; font-size: 24px; color: #f4f1ec; line-height: 1.2; text-align: left; }
+.ppd-pts { font-size: 16px; color: var(--gold); font-weight: 600; margin: 4px 0 10px; text-align: left; }
+.ppd-desc { font-size: 13px; color: #d8d1c2; line-height: 1.6; white-space: pre-wrap; word-break: break-word; text-align: left; margin-bottom: 10px; }
+.ppd-note { font-size: 12px; color: var(--muted2); text-align: left; margin-bottom: 4px; }
+.ppd-btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 14px; letter-spacing: 1px; font-weight: 600; font-family: inherit; cursor: pointer; margin-top: 12px; background: var(--gold); color: #14110b; }
+.ppd-btn:disabled { background: #2a2620; color: #8a8273; cursor: not-allowed; }
+.ly-cat-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border-radius: 8px; border: 1px solid var(--gold); background: linear-gradient(160deg, rgba(191,164,111,.18), rgba(191,164,111,.04)); color: var(--gold); font-size: 14px; letter-spacing: 1.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+   /* v1.72.8: 只有 1 张图时不留底部空白条，图片上下居中 */
 
 #bc-ev-title { font-family: "Cormorant Garamond", serif; font-size: 24px; color: var(--gold-lt); margin: 20px 0 10px; font-weight: 400; }
 #bc-ev-desc { font-size: 13.5px; line-height: 1.85; color: var(--text2); max-width: 480px; margin: 0 auto; font-weight: 300; }
@@ -787,7 +850,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     </a>
   </div>
   <a class="scroll-hint" href="#branch-intro"><span>Scopri di più</span><i></i></a>
-  <div class="footer">©YIO_Fish · Via Giuseppe Fanin, 21, 40026 Imola BO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.72.8 · 2026-11-29</span></div>
+  <div class="footer">©YIO_Fish · Via Giuseppe Fanin, 21, 40026 Imola BO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.74.0 · 2026-12-01</span></div>
 </div>
 </div>
   <!-- ══════════ 下滑内容区 · PORTALE v2 ══════════ -->
@@ -1161,6 +1224,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
         onclick="lyStartFlow('register')">
         👋 Registrati
       </button>
+      <button class="ly-cat-btn" style="margin-top:10px" onclick="openPremi()">🎁 CATALOGO PREMI</button>
     </div>
 
     <!-- 步骤1：输入手机号 -->
@@ -1223,7 +1287,6 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
           <a href="#" onclick="lyManagePin();return false;" style="font-size:11px;color:#7a7060;text-decoration:underline">🔒 Gestisci PIN</a>
         </div>
       </div>
-      <div style="font-size:13px;font-weight:600;margin-bottom:10px">🎁 Premi disponibili</div>
       <div id="ly-rewards-list" style="margin-bottom:14px"></div>
       <button class="btn-close" onclick="lyReset()">Cambia numero</button>
     </div>
@@ -1239,6 +1302,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
         <div id="ly-code-reward" style="font-size:13px;font-weight:500;margin-bottom:4px"></div>
         <div id="ly-code-pts" style="font-size:12px;color:#b8902e"></div>
         <div id="ly-code-expires" style="font-size:11px;color:#7a7060;margin-top:6px"></div>
+        <div id="ly-code-pickup" style="display:none;font-size:12.5px;font-weight:600;color:#b8902e;margin-top:8px"></div>
       </div>
       <div style="background:#fdf8ee;border-radius:6px;padding:10px 12px;font-size:12px;color:#7a6020;margin-bottom:14px">
         ⭐ I tuoi punti verranno scalati solo dopo che lo staff avrà confermato il riscatto. Il codice è valido per 24 ore.
@@ -1258,6 +1322,29 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     </div>
 
     <button class="btn-close" onclick="closeModal('loyaltyModal');lyShowStep('intro');" style="margin-top:8px">Chiudi</button>
+  </div>
+</div>
+
+<!-- ══════════ v1.73.0 奖品目录（全屏）══════════ -->
+<div class="overlay" id="premiPage">
+  <div class="pp-wrap">
+    <div class="pp-head">
+      <div class="pp-top">
+        <button class="pp-back" onclick="history.back()" aria-label="Indietro">&#8592;</button>
+        <div class="pp-title"><b>Catalogo premi</b><span>YIO Fish · Fedeltà</span></div>
+        <div class="pp-bal" id="pp-bal"></div>
+      </div>
+      <div class="pp-chips" id="pp-chips"></div>
+    </div>
+    <div class="pp-intro" id="pp-intro"></div>
+    <div class="pp-grid" id="pp-grid"></div>
+  </div>
+</div>
+<div class="overlay" id="ppDetail" onclick="if(event.target===this)ppCloseDetail()">
+  <div class="sheet">
+    <div class="drag-bar"></div>
+    <div id="ppd-body"></div>
+    <button class="btn-close" onclick="ppCloseDetail()" style="margin-top:8px">Chiudi</button>
   </div>
 </div>
 
@@ -4908,6 +4995,13 @@ document.getElementById('search-clear').onclick = function() {
 function openModal(id) { document.getElementById(id).classList.add('open'); history.pushState({modal:id},''); if (id === 'reservationModal') resRefreshCfg(); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 window.addEventListener('popstate', function(e) {
+  // v1.73.0: 奖品目录打开时，返回键只关目录（回到下面的积分窗口），不关别的
+  var _pp = document.getElementById('premiPage');
+  if (_pp && _pp.classList.contains('open')) {
+    _pp.classList.remove('open'); ppCloseDetail();
+    if (_ppAfter) { var _f = _ppAfter; _ppAfter = null; setTimeout(_f, 60); }
+    return;
+  }
   if (currentMenuId && !e.state) {
     currentMenuId = null;
     // 不清空购物车
@@ -5246,26 +5340,9 @@ async function lyLookup() {
     if (!Array.isArray(_lyRewards)) _lyRewards = [];
     _stage = 'rewards-render';
 
-    var listEl = document.getElementById('ly-rewards-list');
-    if (!_lyRewards.length) {
-      listEl.innerHTML = '<div style="color:#7a7060;font-size:13px;text-align:center;padding:12px">Nessun premio disponibile al momento</div>';
-    } else {
-      listEl.innerHTML = _lyRewards.map(function(r) {
-        var canRedeem = _lyCustomer.total_points >= r.points_cost;
-        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e2ddd4">'
-          + '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">' + escapeHtml(r.name) + '</div>'
-            + (r.description ? '<div style="font-size:11px;color:#7a7060">' + escapeHtml(r.description) + '</div>' : '')
-            + '<div style="font-size:12px;color:#b8902e;margin-top:2px">' + r.points_cost + ' pt</div>'
-          + '</div>'
-          + '<button onclick="lyRedeem(' + r.id + ')" '
-            + 'style="flex-shrink:0;white-space:nowrap;padding:7px 14px;border-radius:6px;border:none;font-size:12px;cursor:pointer;font-family:inherit;'
-            + (canRedeem ? 'background:#b8902e;color:#fff' : 'background:#e2ddd4;color:#7a7060;cursor:not-allowed') + '"'
-            + (canRedeem ? '' : ' disabled') + '>'
-            + (canRedeem ? 'Riscatta' : 'Punti insuff.')
-          + '</button>'
-        + '</div>';
-      }).join('');
-    }
+    // v1.73.0: 奖品改在全屏「Catalogo premi」里看和兑换；这里只放入口 + 一句概况
+    _ppRewards = _lyRewards;
+    lyRenderCatalogEntry();
 
     lyShowStep('rewards');
   } catch(e) {
@@ -5353,6 +5430,182 @@ async function lyManagePin() {
   } catch(e) { toast('❌ Errore di connessione'); }
 }
 
+
+// ════════════════════════════════════════════════════════
+//  v1.73.0 奖品目录（Catalogo premi）：全屏、分类、两列卡片、差多少分、Esaurito
+//  奖品三家统一（后台设），库存按店；兑换流程不变（PIN → 6 位码 → 收银台）
+// ════════════════════════════════════════════════════════
+var _ppRewards = null, _ppCat = 'all', _ppAfter = null, _ppCats = null, _ppIntroOpen = false;
+// v1.74.0: 分类改为后台编辑（名字 / emoji 或图片 / 介绍 / 显示日期）；后台还没建分类表时用下面 4 个默认
+var PP_CATS_DEFAULT = [
+  { id: 'bellezza', name: 'Bellezza', icon: '💄' },
+  { id: 'tech',     name: 'Tech & Accessori', icon: '📱' },
+  { id: 'dolci',    name: 'Dolci & Cucina', icon: '🍰' },
+  { id: 'buoni',    name: 'Buoni & Sconti', icon: '🎟' }
+];
+function ppCatList() { return (_ppCats && _ppCats.length) ? _ppCats : PP_CATS_DEFAULT; }
+function ppLogged() { return !!(_lyCustomer && _lyPhone); }
+function ppPts() { return ppLogged() ? (parseInt(_lyCustomer.total_points, 10) || 0) : 0; }
+function ppSold(r) { return r.available === 0; }
+function ppPh(cat) { var c = ppCatList().find(function(x){ return x.id === cat; }); return (c && c.icon) ? escapeHtml(c.icon) : '🎁'; }
+function ppImg(r, cls) {
+  return r.image_url
+    ? '<img src="' + escapeHtml(r.image_url) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;pp-ph&quot;>' + ppPh(r.category) + '</span>\'">'
+    : '<span class="pp-ph">' + ppPh(r.category) + '</span>';
+}
+
+// 积分页里的入口：按钮 + "N premi · M alla tua portata"
+function lyRenderCatalogEntry() {
+  var el = document.getElementById('ly-rewards-list');
+  if (!el) return;
+  var list = Array.isArray(_ppRewards) ? _ppRewards : [];
+  var reach = list.filter(function(r){ return !ppSold(r) && ppPts() >= r.points_cost; }).length;
+  el.innerHTML = '<button class="ly-cat-btn" onclick="openPremi()">🎁 CATALOGO PREMI</button>'
+    + '<div style="font-size:11.5px;color:#7a7060;text-align:center;margin-top:7px">'
+    + (list.length ? list.length + ' premi' + (ppLogged() ? ' · <b style="color:#b8902e">' + reach + ' alla tua portata</b>' : '') : 'Nuovi premi in arrivo')
+    + '</div>';
+}
+
+async function ppLoad() {
+  var grid = document.getElementById('pp-grid');
+  if (!_ppRewards) grid.innerHTML = '<div class="pp-empty">Caricamento…</div>';
+  try {
+    var both = await Promise.all([
+      fetch(WORKER_URL + '/loyalty/rewards?restaurant_id=' + encodeURIComponent(RESTAURANT_ID), { cache: 'no-store' }),
+      fetch(WORKER_URL + '/loyalty/reward-categories', { cache: 'no-store' }).catch(function(){ return null; })
+    ]);
+    var d = both[0].ok ? await both[0].json() : null;
+    if (Array.isArray(d)) { _ppRewards = d; _lyRewards = d; }
+    if (both[1] && both[1].ok) { var cs = await both[1].json().catch(function(){ return null; }); if (Array.isArray(cs)) _ppCats = cs; }
+  } catch (e) {}
+  if (!_ppRewards) { grid.innerHTML = '<div class="pp-empty">Errore di connessione.<br><button class="pp-chip" style="margin-top:12px" onclick="ppLoad()">Riprova</button></div>'; return; }
+  ppRender();
+  lyRenderCatalogEntry();
+}
+
+function openPremi() {
+  if (typeof SETTINGS !== 'undefined' && SETTINGS && SETTINGS.loyalty_enabled === false) { toast('Programma fedeltà non attivo'); return; }
+  openModal('premiPage');
+  var w = document.querySelector('#premiPage .pp-wrap'); if (w) w.scrollTop = 0;
+  if (_ppRewards) ppRender();
+  ppLoad();   // 每次打开都重新读一次（库存/上下架随时会变）
+}
+function ppLeaveThen(fn) { _ppAfter = fn; history.back(); }   // 关目录（popstate 处理）后再执行
+
+function ppRender() {
+  var list = Array.isArray(_ppRewards) ? _ppRewards : [];
+  var pts = ppPts(), logged = ppLogged();
+  // 顶部积分
+  var bal = document.getElementById('pp-bal');
+  bal.innerHTML = logged ? '<b>⭐ ' + pts + '</b>punti' : '<button onclick="ppGoLogin()">Accedi</button>';
+  // 分类按钮（只显示有奖品的分类）
+  var chips = [{ id: 'all', label: 'Tutti' }];
+  if (logged) chips.push({ id: 'reach', label: '✅ Posso riscattare' });
+  ppCatList().forEach(function(c){ if (list.some(function(r){ return r.category === c.id; })) chips.push(c); });
+  if (!chips.some(function(c){ return c.id === _ppCat; })) _ppCat = 'all';
+  document.getElementById('pp-chips').innerHTML = chips.map(function(c, i){
+    var lbl = c.label ? escapeHtml(c.label)
+      : ((c.image_url ? '<img src="' + escapeHtml(c.image_url) + '" alt="">' : (c.icon ? escapeHtml(c.icon) + ' ' : '')) + escapeHtml(c.name));
+    return '<button class="pp-chip' + (c.id === _ppCat ? ' on' : '') + '" data-c="' + escapeHtml(c.id) + '" onclick="ppPickCat(this.getAttribute(\'data-c\'))">' + lbl + '</button>';
+  }).join('');
+  ppRenderIntro();
+  // 卡片
+  var shown = list.filter(function(r){
+    if (_ppCat === 'all') return true;
+    if (_ppCat === 'reach') return !ppSold(r) && pts >= r.points_cost;
+    return r.category === _ppCat;
+  });
+  var grid = document.getElementById('pp-grid');
+  if (!shown.length) {
+    grid.innerHTML = '<div class="pp-empty">' + (_ppCat === 'reach' ? 'Ancora nessun premio alla tua portata.<br>Continua ad accumulare punti! ⭐' : (list.length ? 'Nessun premio in questa categoria.' : 'Nuovi premi in arrivo! 🎁')) + '</div>';
+    return;
+  }
+  grid.innerHTML = shown.map(function(r){
+    var idx = list.indexOf(r), sold = ppSold(r), miss = r.points_cost - pts;
+    var foot = '';
+    if (!sold && logged) {
+      if (miss > 0) {
+        var pct = Math.max(4, Math.min(100, Math.round(pts / r.points_cost * 100)));
+        foot = '<div class="pp-bar"><i style="width:' + pct + '%"></i></div><div class="pp-miss">Ti mancano ' + miss + ' punti</div>';
+      } else foot = '<div class="pp-ok">✓ Puoi riscattarlo</div>';
+    }
+    var badge = sold ? '<span class="pp-badge sold">Esaurito</span>' : ((r.available != null && r.available <= 3) ? '<span class="pp-badge few">Ultimi ' + r.available + '</span>' : '');
+    return '<div class="pp-card' + (sold ? ' soldout' : '') + '" onclick="ppOpenDetail(' + idx + ')">' + badge
+      + '<div class="pp-img">' + ppImg(r) + '</div>'
+      + '<div class="pp-body"><div class="pp-name">' + escapeHtml(r.name) + '</div><div class="pp-pts">' + r.points_cost + ' punti</div>' + foot + '</div>'
+    + '</div>';
+  }).join('');
+}
+
+function ppPickCat(id) {
+  _ppCat = id; _ppIntroOpen = false; ppRender();
+  var w = document.querySelector('#premiPage .pp-wrap'); if (w) w.scrollTop = 0;
+}
+// v1.74.0: 选了某个分类 → 卡片上方显示分类名字、日期、介绍（默认只露一行，点开看全文）
+function ppRenderIntro() {
+  var box = document.getElementById('pp-intro');
+  if (!box) return;
+  var c = ppCatList().find(function(x){ return x.id === _ppCat; });
+  if (!c) { box.innerHTML = ''; return; }
+  var icon = c.image_url ? '<img src="' + escapeHtml(c.image_url) + '" alt="">' : escapeHtml(c.icon || '🎁');
+  var date = '';
+  if (c.valid_to && /^\d{4}-\d{2}-\d{2}$/.test(c.valid_to)) {
+    var p = c.valid_to.split('-'), days = Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(+romeTodayStr().slice(0, 4), +romeTodayStr().slice(5, 7) - 1, +romeTodayStr().slice(8, 10))) / 86400000);
+    date = 'Fino al ' + p[2] + '/' + p[1] + '/' + p[0] + (days >= 0 ? ' · ' + (days === 0 ? 'ultimo giorno' : (days === 1 ? 'ancora 1 giorno' : 'ancora ' + days + ' giorni')) : '');
+  }
+  var intro = String(c.intro || '').trim();
+  box.innerHTML = '<div class="ppi-head"><div class="ppi-icon">' + icon + '</div><div><div class="ppi-name">' + escapeHtml(c.name) + '</div>'
+      + (date ? '<div class="ppi-date">' + escapeHtml(date) + '</div>' : '') + '</div></div>'
+    + (intro ? '<div class="ppi-text' + (_ppIntroOpen ? ' open' : '') + '" onclick="_ppIntroOpen=!_ppIntroOpen;this.classList.toggle(\'open\',_ppIntroOpen)"><span>' + escapeHtml(intro) + '</span><i>&#9662;</i></div>' : '');
+}
+
+function ppOpenDetail(idx) {
+  var r = (_ppRewards || [])[idx];
+  if (!r) return;
+  var pts = ppPts(), logged = ppLogged(), sold = ppSold(r), miss = r.points_cost - pts;
+  var btn;
+  if (sold) btn = '<button class="ppd-btn" disabled>Esaurito in questo locale</button>';
+  else if (!logged) btn = '<button class="ppd-btn" onclick="ppGoLogin()">Accedi per riscattare</button>';
+  else if (miss > 0) btn = '<button class="ppd-btn" disabled>Ti mancano ' + miss + ' punti</button>';
+  else btn = '<button class="ppd-btn" onclick="ppRedeem(' + idx + ')">🎁 Riscatta · ' + r.points_cost + ' punti</button>';
+  var store = String(RESTAURANT_ID).toUpperCase();
+  var notes = '';
+  if (r.available != null && !sold) notes += '<div class="ppd-note">📍 Ritiro presso YIO Fish ' + escapeHtml(store) + (r.available <= 3 ? ' · <b style="color:#e67e22">ultimi ' + r.available + ' disponibili</b>' : '') + '</div>';
+  if (sold) notes += '<div class="ppd-note">Al momento non disponibile presso YIO Fish ' + escapeHtml(store) + '. Riprova più avanti!</div>';
+  document.getElementById('ppd-body').innerHTML =
+      '<div class="ppd-img">' + ppImg(r) + '</div>'
+    + '<div class="ppd-name">' + escapeHtml(r.name) + '</div>'
+    + '<div class="ppd-pts">' + r.points_cost + ' punti</div>'
+    + (r.description ? '<div class="ppd-desc">' + escapeHtml(r.description) + '</div>' : '')
+    + notes + btn
+    + '<div class="ppd-note" style="margin-top:10px;font-size:11px">Dopo il riscatto riceverai un codice da mostrare in cassa (valido 24 ore). I punti vengono scalati solo alla consegna del premio.</div>';
+  document.getElementById('ppDetail').classList.add('open');
+  var sh = document.querySelector('#ppDetail .sheet'); if (sh) sh.scrollTop = 0;
+}
+function ppCloseDetail() { var d = document.getElementById('ppDetail'); if (d) d.classList.remove('open'); }
+
+// 去登录：关目录 → 打开积分窗口（已开着就直接回到它）
+function ppGoLogin() {
+  ppCloseDetail();
+  ppLeaveThen(function(){
+    var m = document.getElementById('loyaltyModal');
+    if (!m.classList.contains('open')) openModal('loyaltyModal');
+    if (!ppLogged()) lyShowStep('intro');
+  });
+}
+// 兑换：关目录 → 积分窗口里走原来的兑换流程（PIN → 兑换码）
+function ppRedeem(idx) {
+  var r = (_ppRewards || [])[idx];
+  if (!r) return;
+  ppCloseDetail();
+  ppLeaveThen(function(){
+    var m = document.getElementById('loyaltyModal');
+    if (!m.classList.contains('open')) openModal('loyaltyModal');
+    lyShowStep('rewards');
+    lyRedeem(r.id);
+  });
+}
+
 async function lyRedeem(rewardId) {
   var pin = await lyEnsurePin();
   if (pin === null) return;
@@ -5365,6 +5618,7 @@ async function lyRedeem(rewardId) {
     var data = await res.json();
     if (!res.ok) {
       if (data.pin_error) { toast('❌ PIN errato'); }
+      else if (data.sold_out) { toast('😔 Esaurito in questo locale'); _ppRewards = null; }
       else { toast('❌ ' + (data.error||'Errore')); }
       return;
     }
@@ -5379,6 +5633,11 @@ async function lyRedeem(rewardId) {
     document.getElementById('ly-code-display').textContent = data.code;
     document.getElementById('ly-code-reward').textContent = '🎁 ' + data.reward_name;
     document.getElementById('ly-code-pts').textContent = '− ' + data.points_cost + ' punti';
+    var _pk = document.getElementById('ly-code-pickup');   // v1.73.0: 有库存的奖品只能在本店领取
+    if (_pk) {
+      if (data.stock_tracked) { _pk.textContent = '📍 Ritira presso YIO Fish ' + String(data.pickup_store || RESTAURANT_ID).toUpperCase(); _pk.style.display = ''; }
+      else _pk.style.display = 'none';
+    }
 
     var expires = new Date(Date.now() + 24*3600*1000);
     var expH = expires.getHours(), expM = expires.getMinutes();
@@ -5685,6 +5944,10 @@ function applyExtrasFromUrl() {
     // v1.65.4: ?punti=1 自动打开会员积分弹窗（YIO AI 积分/奖品回答直达）
     if (punti === '1') {
       setTimeout(function(){ openModal('loyaltyModal'); }, 400);
+    }
+    // v1.73.0: ?premi=1 直接打开奖品目录（发 WhatsApp / Instagram / 桌上二维码用）
+    if (q.get('premi') === '1') {
+      setTimeout(function(){ openPremi(); }, 500);
     }
     if (cat) {
       var menusOrder = ['pranzo', 'cena', 'speciale', 'dessert', 'bevande', 'asporto'];
