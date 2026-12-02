@@ -680,6 +680,41 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
 #branch-eventi .bc-slide { aspect-ratio: 4/5; }
 #branch-eventi .bc-slide img { object-fit: contain; object-position: center center; background: #0c0b09; }
 .bc-dots:empty { display: none; }
+/* ══════════ v1.75.0 积分页重新排版 + 注销账户 ══════════ */
+#loyaltyModal .sheet { position: relative; }
+.ly-x { position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 15px; cursor: pointer; line-height: 1; z-index: 2; }
+.lyb { background: #fdf8ee; border-radius: 14px; padding: 14px 16px 16px; margin-bottom: 14px; text-align: center; }
+.lyb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+.lyb-top #ly-name-display { font-size: 12.5px; color: #7a7060; text-align: left; flex: 1; min-width: 0; }
+.lyb-top #ly-refresh-btn { text-decoration: none; font-size: 15px; flex: none; }
+.lyb-pts { font-size: 52px; font-weight: 700; color: #b8902e; line-height: 1; margin-top: 4px; }
+.lyb-unit { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #9a8d74; margin-top: 4px; }
+.lyb-exp { margin-top: 8px; font-size: 11.5px; color: #c0392b; }
+.lyb-cassa { display: block; width: 100%; margin-top: 14px; padding: 13px; letter-spacing: 2px; font-size: 13.5px; border-radius: 10px; }
+.lyb-hint { font-size: 11px; color: #7a7060; margin-top: 6px; }
+.ly-cat-card { display: flex; align-items: center; width: 100%; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(191,164,111,.55); background: linear-gradient(160deg, rgba(191,164,111,.16), rgba(191,164,111,.03)); color: var(--gold); cursor: pointer; font-family: inherit; text-align: left; }
+.ly-cat-card .ic { font-size: 26px; flex: none; }
+.ly-cat-card .tx { flex: 1; min-width: 0; }
+.ly-cat-card .t { display: block; font-size: 14px; font-weight: 600; letter-spacing: 1.5px; }
+.ly-cat-card .s { display: block; font-size: 11.5px; color: #b8ad98; margin-top: 3px; letter-spacing: 0; }
+.ly-cat-card .s b { color: var(--gold); }
+.ly-cat-card i { font-style: normal; font-size: 24px; flex: none; opacity: .8; }
+.ly-tools { display: flex; justify-content: center; gap: 10px; margin: 18px 0 6px; }
+.ly-tools > * { flex: 1; max-width: 110px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 4px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: #cfc6b4; font-size: 11.5px; letter-spacing: .5px; cursor: pointer; font-family: inherit; text-decoration: none; }
+.ly-tools > * span { font-size: 19px; }
+.ly-acct { margin-top: 14px; font-size: 12px; color: var(--muted); display: flex; justify-content: center; gap: 10px; align-items: center; }
+.ly-acct a { color: var(--muted); text-decoration: none; padding: 6px 2px; }
+.ly-acct a.del { color: #b0675c; }
+.lyd { text-align: left; }
+.lyd-ic { font-size: 34px; text-align: center; }
+.lyd-t { font-size: 17px; color: #f4f1ec; text-align: center; margin: 6px 0 14px; }
+.lyd ul { margin: 0 0 14px 18px; padding: 0; font-size: 13px; line-height: 1.65; color: #d8d1c2; }
+.lyd ul b { color: var(--gold); }
+.lyd label { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: #f4f1ec; cursor: pointer; line-height: 1.4; margin-bottom: 14px; }
+.lyd label input { width: 18px; height: 18px; flex: none; margin-top: 1px; accent-color: #c0392b; }
+.lyd-btn { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #a93226; color: #fff; font-size: 14px; letter-spacing: 1px; font-weight: 600; font-family: inherit; cursor: pointer; }
+.lyd-btn:disabled { opacity: .45; cursor: not-allowed; }
+
 /* ══════════ v1.73.0 奖品目录（Catalogo premi）══════════ */
 #premiPage { align-items: stretch; background: #0b0a08; backdrop-filter: none; z-index: 1000; }
 #premiPage .pp-wrap { width: 100%; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
@@ -850,7 +885,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     </a>
   </div>
   <a class="scroll-hint" href="#branch-intro"><span>Scopri di più</span><i></i></a>
-  <div class="footer">©YIO_Fish · Viale Europa 20, Legnago (VR)<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.74.0 · 2026-12-01</span></div>
+  <div class="footer">©YIO_Fish · Viale Europa 20, Legnago (VR)<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.75.0 · 2026-12-02</span></div>
 </div>
 </div>
   <!-- ══════════ 下滑内容区 · PORTALE v2 ══════════ -->
@@ -1209,6 +1244,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
 <div class="overlay" id="loyaltyModal">
   <div class="sheet">
     <div class="drag-bar"></div>
+    <button class="ly-x" onclick="closeModal('loyaltyModal');lyShowStep('intro');" aria-label="Chiudi">✕</button>
     <h3>⭐ PUNTI FEDELTÀ</h3>
 
     <!-- 步骤0：选择意图 -->
@@ -1266,29 +1302,47 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
 
     <!-- 步骤2：显示积分+奖品 -->
     <div id="ly-step-rewards" style="display:none">
-      <div id="ly-balance-box" style="background:#fdf8ee;border-radius:6px;padding:14px;text-align:center;margin-bottom:16px">
-        <div style="font-size:11px;color:#7a6020;letter-spacing:1px;margin-bottom:4px">I TUOI PUNTI
-          <a href="#" onclick="lyRefresh();return false;" id="ly-refresh-btn" style="color:#b8902e;text-decoration:none;margin-left:6px;font-size:13px" title="Aggiorna">🔄</a>
+      <!-- v1.75.0: 重新排版——积分卡（积分 + ACCUMULA PUNTI）→ 奖品目录卡 → 三个小工具 → 账户 -->
+      <div id="ly-balance-box" class="lyb">
+        <div class="lyb-top">
+          <span id="ly-name-display"></span>
+          <a href="#" onclick="lyRefresh();return false;" id="ly-refresh-btn" title="Aggiorna">🔄</a>
         </div>
-        <div id="ly-pts-display" style="font-size:36px;font-weight:700;color:#b8902e">0</div>
-        <div id="ly-name-display" style="font-size:12px;color:#7a7060;margin-top:2px"></div>
+        <div id="ly-pts-display" class="lyb-pts">0</div>
+        <div class="lyb-unit">punti</div>
+        <div id="ly-expiry-hint" class="lyb-exp" style="display:none"></div>
         <!-- v1.72.0: 不用扫码，在积分页直接把号码发到收银台 -->
         <div id="ly-cassa-entry">
-          <button class="btn btn-gold" onclick="lyCassaFromRewards()" style="display:block;width:100%;margin-top:12px;padding:12px;letter-spacing:2px;font-size:13px">⭐ ACCUMULA PUNTI</button>
-          <div style="font-size:11px;color:#7a7060;margin-top:5px">Invia il tuo numero alla cassa · solo quando sei in cassa</div>
-        </div>
-        <button onclick="lyShowQR()" style="margin-top:10px;padding:7px 18px;background:#1a1510;color:#f4f1ec;border:none;border-radius:20px;font-size:12px;font-family:inherit;cursor:pointer;letter-spacing:1px">
-          📱 Mostra QR al cameriere
-        </button>
-        <div id="ly-expiry-hint" style="display:none;margin-top:8px;font-size:11px;color:#c0392b"></div>
-        <div style="margin-top:8px">
-          <a href="/loyalty-rules.html" target="_blank" rel="noopener" style="font-size:11px;color:#7a7060;text-decoration:underline">📋 Come funzionano i punti?</a>
-          <span style="color:#d0c8b8;margin:0 6px">·</span>
-          <a href="#" onclick="lyManagePin();return false;" style="font-size:11px;color:#7a7060;text-decoration:underline">🔒 Gestisci PIN</a>
+          <button class="btn btn-gold lyb-cassa" onclick="lyCassaFromRewards()">⭐ ACCUMULA PUNTI</button>
+          <div class="lyb-hint">Invia il tuo numero alla cassa · solo quando sei in cassa</div>
         </div>
       </div>
-      <div id="ly-rewards-list" style="margin-bottom:14px"></div>
-      <button class="btn-close" onclick="lyReset()">Cambia numero</button>
+      <div id="ly-rewards-list"></div>
+      <div class="ly-tools">
+        <button onclick="lyShowQR()"><span>📱</span>Il mio QR</button>
+        <button onclick="lyManagePin()"><span>🔒</span>PIN</button>
+        <a href="/loyalty-rules.html" target="_blank" rel="noopener"><span>📋</span>Regole</a>
+      </div>
+      <div class="ly-acct">
+        <a href="#" onclick="lyReset();return false;">Cambia numero</a><span>·</span><a href="#" class="del" onclick="lyAskDelete();return false;">Elimina account</a>
+      </div>
+    </div>
+
+    <!-- v1.75.0: 注销账户（客人自己删；手机号 + PIN；全部删光，重新注册从 0 分开始） -->
+    <div id="ly-step-delete" style="display:none">
+      <div class="lyd">
+        <div class="lyd-ic">⚠️</div>
+        <div class="lyd-t">Eliminare il tuo account fedeltà?</div>
+        <ul>
+          <li>Perderai i tuoi <b id="ly-del-pts">0</b> punti</li>
+          <li>I codici premio non ancora ritirati verranno annullati</li>
+          <li>Numero, nome e storico verranno cancellati definitivamente</li>
+          <li>Se ti registri di nuovo ripartirai da 0 punti, senza bonus di benvenuto</li>
+        </ul>
+        <label><input type="checkbox" id="ly-del-ok" onchange="document.getElementById('ly-del-btn').disabled=!this.checked"> Ho capito, voglio eliminare il mio account</label>
+        <button id="ly-del-btn" class="lyd-btn" disabled onclick="lyDoDelete()">Elimina definitivamente</button>
+        <button class="btn-close" onclick="lyShowStep('rewards')">Annulla</button>
+      </div>
     </div>
 
     <!-- 步骤3：兑换码显示 -->
@@ -1321,7 +1375,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
       </div>
     </div>
 
-    <button class="btn-close" onclick="closeModal('loyaltyModal');lyShowStep('intro');" style="margin-top:8px">Chiudi</button>
+    <button class="btn-close" id="ly-bottom-close" onclick="closeModal('loyaltyModal');lyShowStep('intro');" style="margin-top:8px">Chiudi</button>
   </div>
 </div>
 
@@ -5131,10 +5185,13 @@ function lyShowStep(step) {
     var _ce = document.getElementById('ly-cassa-entry');
     if (_ce) _ce.style.display = (typeof SETTINGS !== 'undefined' && SETTINGS && SETTINGS.cassa_button_enabled === false) ? 'none' : '';
   }
-  ['intro','phone','rewards','code','cassa'].forEach(function(s){
+  ['intro','phone','rewards','code','cassa','delete'].forEach(function(s){
     var el = document.getElementById('ly-step-'+s);
     if (el) el.style.display = s === step ? '' : 'none';
   });
+  // v1.75.0: 积分页 / 注销页右上角有 ✕，底部不再重复放 "Chiudi"
+  var _bc = document.getElementById('ly-bottom-close');
+  if (_bc) _bc.style.display = (step === 'rewards' || step === 'delete') ? 'none' : '';
 }
 
 function lyStartFlow(flow) {
@@ -5361,7 +5418,7 @@ async function lyLookup() {
 }
 
 // PIN 辅助：确保顾客已通过 PIN 验证，返回有效 PIN 字符串或 null（取消）
-async function lyEnsurePin() {
+async function lyEnsurePin(askMsg) {
   var statusRes, statusData;
   try {
     statusRes = await fetch(WORKER_URL + '/loyalty/pin/status', {
@@ -5386,7 +5443,7 @@ async function lyEnsurePin() {
     toast('✅ PIN impostato');
     return p1;
   } else {
-    var pin = prompt('🔒 Inserisci il tuo PIN di 4 cifre per riscattare:');
+    var pin = prompt(askMsg || '🔒 Inserisci il tuo PIN di 4 cifre per riscattare:');
     if (pin === null) return null;
     pin = pin.trim();
     if (!/^\d{4}$/.test(pin)) { toast('⚠️ Il PIN deve essere di 4 cifre'); return null; }
@@ -5460,10 +5517,8 @@ function lyRenderCatalogEntry() {
   if (!el) return;
   var list = Array.isArray(_ppRewards) ? _ppRewards : [];
   var reach = list.filter(function(r){ return !ppSold(r) && ppPts() >= r.points_cost; }).length;
-  el.innerHTML = '<button class="ly-cat-btn" onclick="openPremi()">🎁 CATALOGO PREMI</button>'
-    + '<div style="font-size:11.5px;color:#7a7060;text-align:center;margin-top:7px">'
-    + (list.length ? list.length + ' premi' + (ppLogged() ? ' · <b style="color:#b8902e">' + reach + ' alla tua portata</b>' : '') : 'Nuovi premi in arrivo')
-    + '</div>';
+  el.innerHTML = '<button class="ly-cat-card" onclick="openPremi()"><span class="ic">🎁</span><span class="tx"><span class="t">CATALOGO PREMI</span>'
+    + '<span class="s">' + (list.length ? list.length + ' premi' + (ppLogged() ? ' · <b>' + reach + ' alla tua portata</b>' : '') : 'Nuovi premi in arrivo') + '</span></span><i>›</i></button>';
 }
 
 async function ppLoad() {
@@ -5827,6 +5882,48 @@ function lyCassaChange() {
   document.getElementById('ly-cassa-done').style.display = 'none';
   document.getElementById('ly-cassa-form').style.display = '';
   setTimeout(function(){ inp.focus(); }, 100);
+}
+
+
+// ════════ v1.75.0 注销账户（客人自己删）════════
+function lyAskDelete() {
+  if (!_lyPhone) return;
+  var p = document.getElementById('ly-del-pts'); if (p) p.textContent = (_lyCustomer && _lyCustomer.total_points) || 0;
+  var c = document.getElementById('ly-del-ok'); if (c) c.checked = false;
+  var b = document.getElementById('ly-del-btn'); if (b) { b.disabled = true; b.textContent = 'Elimina definitivamente'; }
+  lyShowStep('delete');
+  var sh = document.querySelector('#loyaltyModal .sheet'); if (sh) sh.scrollTop = 0;
+}
+async function lyDoDelete() {
+  var c = document.getElementById('ly-del-ok');
+  if (!c || !c.checked || !_lyPhone) return;
+  var pin = await lyEnsurePin('🔒 Inserisci il tuo PIN di 4 cifre per eliminare l\'account:');
+  if (!pin) return;
+  var b = document.getElementById('ly-del-btn');
+  b.disabled = true; b.textContent = '⏳ Eliminazione in corso…';
+  var data = {};
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/self-delete', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+      body: JSON.stringify({ phone: _lyPhone, pin: pin })
+    });
+    data = await res.json().catch(function(){ return {}; });
+    if (!res.ok || !data.ok) {
+      b.disabled = false; b.textContent = 'Elimina definitivamente';
+      toast(data.pin_error ? '❌ PIN errato' : ('❌ ' + (data.error || 'Errore, riprova')));
+      return;
+    }
+  } catch (e) {
+    b.disabled = false; b.textContent = 'Elimina definitivamente';
+    toast('❌ Errore di connessione');
+    return;
+  }
+  // 手机上记住的号码也一起忘掉
+  lySavePhone('');
+  _lyPhone = ''; _lyCustomer = null; _ppRewards = null;
+  var ph = document.getElementById('ly-phone'); if (ph) ph.value = '';
+  lyShowStep('intro');
+  toast('✅ Account eliminato. Grazie per essere stato con noi!', 4500);
 }
 
 function lyReset() {
