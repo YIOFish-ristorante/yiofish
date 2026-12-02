@@ -56,6 +56,18 @@ input:focus{border-color:var(--gold)}
 .success-icon{font-size:56px;margin-bottom:12px}
 .success-title{font-size:20px;font-weight:600;color:var(--green);margin-bottom:6px}
 .success-sub{font-size:13px;color:var(--muted);white-space:pre-line}
+/* v4.1: 加分 / 兑换后，大字显示这次加了(扣了)多少分 + 账户总积分，方便店员告诉客人 */
+.pts-box{margin:14px auto 4px;padding:14px 12px;border-radius:12px;background:#fdf8ee;border:1px solid rgba(184,144,46,.35);max-width:320px;text-align:center}
+.pts-box .pb-delta{font-size:44px;font-weight:700;line-height:1.05}
+.pts-box .pb-delta.plus{color:#27ae60}
+.pts-box .pb-delta.minus{color:#c0392b}
+.pts-box .pb-lbl{font-size:12px;color:#7a7060;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.pts-box .pb-sep{height:1px;background:rgba(184,144,46,.3);margin:12px 0}
+.pts-box .pb-total{font-size:34px;font-weight:700;color:#b8902e;line-height:1.05}
+.pts-box .pb-who{font-size:12px;color:#7a7060;margin-top:8px}
+.ck-done{position:relative;margin-top:10px}
+.ck-done .pts-box{max-width:none;margin:0}
+.ck-done .ck-x{position:absolute;top:6px;right:8px;border:none;background:transparent;font-size:18px;color:#7a7060;cursor:pointer}
 .menu-grid{display:flex;flex-direction:column;gap:10px}
 .menu-item{display:flex;align-items:center;gap:14px;padding:16px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s}
 .menu-item:hover{border-color:var(--gold);background:#fdf8ee}
@@ -283,6 +295,7 @@ input:focus{border-color:var(--gold)}
       <div class="success-box">
         <div class="success-icon">🎉</div>
         <div class="success-title">Riscattato!</div>
+        <div id="success-pts"></div>
         <div class="success-sub" id="success-msg"></div>
       </div>
       <button class="btn btn-gold" onclick="backToCode()">Nuovo codice</button>
@@ -317,6 +330,7 @@ input:focus{border-color:var(--gold)}
       <div class="success-box">
         <div class="success-icon">⭐</div>
         <div class="success-title" id="addpts-success-title">Punti aggiunti!</div>
+        <div id="addpts-success-pts"></div>
         <div class="success-sub" id="addpts-success-msg"></div>
       </div>
       <button class="btn btn-gold" onclick="resetAddPoints()">Aggiungi altri punti</button>
@@ -517,10 +531,10 @@ input:focus{border-color:var(--gold)}
 
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.0</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.1</div>
 
 <script>
-var APP_VERSION = 'v4.0';
+var APP_VERSION = 'v4.1';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 var _token = '';
 var _store = '';
@@ -773,6 +787,18 @@ async function doVerify() {
   }
 }
 
+
+// v4.1: 大字积分卡——delta>0 绿色 "+N"，<0 红色 "−N"；下面账户总积分
+function ptsBoxHTML(delta, total, deltaLbl, who) {
+  var d = parseInt(delta, 10) || 0, hasTot = (total !== undefined && total !== null && total !== '');
+  return '<div class="pts-box">'
+    + '<div class="pb-delta ' + (d >= 0 ? 'plus' : 'minus') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d) + '</div>'
+    + '<div class="pb-lbl">' + _esc(deltaLbl) + '</div>'
+    + (hasTot ? '<div class="pb-sep"></div><div class="pb-total">' + _esc(String(total)) + '</div><div class="pb-lbl">Totale punti del cliente</div>' : '')
+    + (who ? '<div class="pb-who">' + _esc(who) + '</div>' : '')
+  + '</div>';
+}
+
 async function doConfirm() {
   if (!_redemptionId) return;
   try {
@@ -785,6 +811,7 @@ async function doConfirm() {
     var data = await res.json();
     if (!res.ok) { showStep('code'); showErr('code-err', data.error || 'Errore nella conferma'); return; }
     if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: 'Riscatto −' + (data.points_deducted || '?') + ' pt', ts: Date.now() });
+    document.getElementById('success-pts').innerHTML = ptsBoxHTML(-(data.points_deducted || 0), data.remaining_points, 'punti scalati');   // v4.1
     document.getElementById('success-msg').textContent = 'Premio riscattato da ' + _username + '.\nConsegna il premio al cliente.';
     document.getElementById('inp-code').value = '';
     _redemptionId = null;
@@ -826,9 +853,9 @@ async function doAddPoints() {
     if (!res.ok) { showErr('addpts-err', data.error || 'Errore'); return; }
 
     if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: '+' + pts + ' pt a ' + phone, ts: Date.now() });
-    document.getElementById('addpts-success-title').textContent = '+' + pts + ' punti aggiunti!';
-    document.getElementById('addpts-success-msg').textContent =
-      'Cliente: ' + phone + '\nTotale punti: ' + data.total_points + '\nOperatore: ' + _username;
+    document.getElementById('addpts-success-title').textContent = 'Punti aggiunti!';
+    document.getElementById('addpts-success-pts').innerHTML = ptsBoxHTML(pts, data.total_points, pts < 0 ? 'punti tolti ora' : 'punti aggiunti ora', 'Cliente: ' + phone);   // v4.1
+    document.getElementById('addpts-success-msg').textContent = 'Operatore: ' + _username;
     showStep('addpts-success');
   } catch(e) {
     showErr('addpts-err', 'Errore: ' + e.message);
@@ -1827,7 +1854,13 @@ async function ckAward(id) {
     if (!res.ok) { showErr('ck-err', data.error || 'Errore'); if (btn) { btn.disabled = false; btn.textContent = '✅ Aggiungi'; } ckPoll(); return; }
     var ph = data.phone || row.phone || '';
     if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: '+' + pts + ' pt a ' + ph + ' (cassa)', ts: Date.now() });
-    ckToast('<div class="msg msg-ok" style="margin:10px 0 0">✅ +' + pts + ' punti a •••• ' + _esc(String(ph).slice(-4)) + (data.name ? ' (' + _esc(data.name) + ')' : '') + ' · Totale: ' + data.total_points + '</div>');
+    // v4.1: 加分结果大字显示，不再 6 秒自动消失（点 ✕ 或下一个客人来时才换掉）
+    var _ckEl = document.getElementById('ck-toast');
+    if (_ckEl) {
+      clearTimeout(ckToast._t);
+      _ckEl.innerHTML = '<div class="ck-done"><button class="ck-x" onclick="document.getElementById(\'ck-toast\').innerHTML=\'\'" aria-label="Chiudi">✕</button>'
+        + ptsBoxHTML(pts, data.total_points, 'punti aggiunti ora', '•••• ' + String(ph).slice(-4) + (data.name ? ' · ' + data.name : '')) + '</div>';
+    }
     _ckRows = _ckRows.filter(function(r){ return r.id !== id; });
     ckRender(_ckRows);
     ckPoll();
