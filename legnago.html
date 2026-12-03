@@ -683,15 +683,34 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
 /* ══════════ v1.75.0 积分页重新排版 + 注销账户 ══════════ */
 #loyaltyModal .sheet { position: relative; }
 .ly-x { position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 15px; cursor: pointer; line-height: 1; z-index: 2; }
-.lyb { background: #fdf8ee; border-radius: 14px; padding: 14px 16px 16px; margin-bottom: 14px; text-align: center; }
-.lyb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
-.lyb-top #ly-name-display { font-size: 12.5px; color: #7a7060; text-align: left; flex: 1; min-width: 0; }
-.lyb-top #ly-refresh-btn { text-decoration: none; font-size: 15px; flex: none; }
-.lyb-pts { font-size: 52px; font-weight: 700; color: #b8902e; line-height: 1; margin-top: 4px; }
-.lyb-unit { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #9a8d74; margin-top: 4px; }
-.lyb-exp { margin-top: 8px; font-size: 11.5px; color: #c0392b; }
+/* v1.76.0: 积分框改成会员卡（墨绿金卡，点一下翻到背面显示二维码） */
+.lyb { margin-bottom: 14px; text-align: center; }
+.lyc { perspective: 1200px; width: 100%; aspect-ratio: 1.586; margin: 0 auto; cursor: pointer; container-type: inline-size; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.lyc-in { position: relative; width: 100%; height: 100%; transition: transform .6s cubic-bezier(.4,.2,.2,1); transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+.lyc.flip .lyc-in { transform: rotateY(180deg); }
+.lyc-face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #0b3a24 url('/loyalty-card-bg.webp') center / cover no-repeat; box-shadow: 0 10px 28px rgba(0,0,0,.55), inset 0 0 0 1px rgba(232,200,130,.18); color: #ecd08e; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.lyc-back { transform: rotateY(180deg); }
+.lyc-front { display: flex; flex-direction: column; align-items: center; padding-top: 4.5cqw; }
+.lyc-logo { width: 21cqw; height: auto; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+.lyc-title { display: flex; align-items: center; gap: 2.4cqw; margin-top: 2.2cqw; font-size: 10px; font-size: max(9px, 2.9cqw); letter-spacing: .38em; padding-left: .38em; color: #f0d595; white-space: nowrap; }
+.lyc-title::before, .lyc-title::after { content: ''; width: 6.5cqw; height: 1px; background: #d6b878; opacity: .85; }
+.lyb-pts { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 56px; font-size: 16cqw; line-height: 1; color: #f4d692; margin-top: 1.6cqw; }
+.lyb-unit { font-size: 9px; font-size: max(8.5px, 2.5cqw); letter-spacing: .5em; padding-left: .5em; text-transform: uppercase; color: #d6b878; margin-top: .8cqw; }
+.lyc-foot { position: absolute; left: 6cqw; right: 6cqw; bottom: 6.3cqw; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; font-size: 11px; font-size: max(10px, 3cqw); letter-spacing: .06em; }
+.lyc-foot #lyc-name { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lyc-foot #lyc-num { flex: none; letter-spacing: .12em; }
+.lyc-tap { position: absolute; left: 0; right: 0; bottom: 2cqw; font-size: 8px; font-size: max(7.5px, 1.8cqw); letter-spacing: .3em; color: rgba(214,184,120,.75); }
+.lyc-back { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 4.5cqw; }
+.lyc-back .lyc-logo { position: absolute; top: 3.5cqw; left: 4.5cqw; width: 11cqw; }
+.lyc-qr { width: 36cqw; height: 36cqw; background: #fff; border-radius: 2.6cqw; padding: 2cqw; box-sizing: border-box; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.lyc-qr canvas, .lyc-qr img { width: 100% !important; height: 100% !important; display: block; }
+.lyc-phone { margin-top: 2.6cqw; font-size: 13px; font-size: max(11px, 3.4cqw); letter-spacing: .1em; color: #f0d595; }
+.lyc-show { margin-top: 1cqw; font-size: 9px; font-size: max(8.5px, 2.4cqw); letter-spacing: .32em; padding-left: .32em; color: #d6b878; }
+.lyb-welcome { margin-top: 10px; font-size: 12px; color: #7fd6a4; }
+.lyb-welcome:empty { display: none; }
+.lyb-exp { margin-top: 10px; font-size: 11.5px; color: #e07a6c; }
 .lyb-cassa { display: block; width: 100%; margin-top: 14px; padding: 13px; letter-spacing: 2px; font-size: 13.5px; border-radius: 10px; }
-.lyb-hint { font-size: 11px; color: #7a7060; margin-top: 6px; }
+.lyb-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
 .ly-cat-card { display: flex; align-items: center; width: 100%; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(191,164,111,.55); background: linear-gradient(160deg, rgba(191,164,111,.16), rgba(191,164,111,.03)); color: var(--gold); cursor: pointer; font-family: inherit; text-align: left; }
 .ly-cat-card .ic { font-size: 26px; flex: none; }
 .ly-cat-card .tx { flex: 1; min-width: 0; }
@@ -885,7 +904,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     </a>
   </div>
   <a class="scroll-hint" href="#branch-intro"><span>Scopri di più</span><i></i></a>
-  <div class="footer">©YIO_Fish · Viale Europa 20, Legnago (VR)<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.75.1 · 2026-12-03</span></div>
+  <div class="footer">©YIO_Fish · Viale Europa 20, Legnago (VR)<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.76.0 · 2026-12-03</span></div>
 </div>
 </div>
   <!-- ══════════ 下滑内容区 · PORTALE v2 ══════════ -->
@@ -1304,12 +1323,27 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     <div id="ly-step-rewards" style="display:none">
       <!-- v1.75.0: 重新排版——积分卡（积分 + ACCUMULA PUNTI）→ 奖品目录卡 → 三个小工具 → 账户 -->
       <div id="ly-balance-box" class="lyb">
-        <div class="lyb-top">
-          <span id="ly-name-display"></span>
-          <a href="#" onclick="lyRefresh();return false;" id="ly-refresh-btn" title="Aggiorna">🔄</a>
+        <!-- v1.76.0: 会员卡（正面积分 / 背面二维码，点一下翻转） -->
+        <div id="ly-card" class="lyc" onclick="lyFlipCard()">
+          <div class="lyc-in">
+            <div class="lyc-face lyc-front">
+              <img class="lyc-logo" src="/loyalty-card-logo.webp" alt="YIO Fish">
+              <div class="lyc-title">CARTA FEDELTÀ</div>
+              <div id="ly-pts-display" class="lyb-pts">0</div>
+              <div class="lyb-unit">punti</div>
+              <div class="lyc-foot"><span id="lyc-name"></span><span id="lyc-num"></span></div>
+              <div class="lyc-tap">TOCCA PER IL QR ↻</div>
+            </div>
+            <div class="lyc-face lyc-back">
+              <img class="lyc-logo" src="/loyalty-card-logo.webp" alt="">
+              <div id="lyc-qr" class="lyc-qr"></div>
+              <div id="lyc-phone" class="lyc-phone"></div>
+              <div class="lyc-show">MOSTRA ALLA CASSA</div>
+              <div class="lyc-tap">TOCCA PER GIRARE ↻</div>
+            </div>
+          </div>
         </div>
-        <div id="ly-pts-display" class="lyb-pts">0</div>
-        <div class="lyb-unit">punti</div>
+        <div id="ly-name-display" class="lyb-welcome"></div>
         <div id="ly-expiry-hint" class="lyb-exp" style="display:none"></div>
         <!-- v1.72.0: 不用扫码，在积分页直接把号码发到收银台 -->
         <div id="ly-cassa-entry">
@@ -1319,7 +1353,6 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
       </div>
       <div id="ly-rewards-list"></div>
       <div class="ly-tools">
-        <button onclick="lyShowQR()"><span>📱</span>Il mio QR</button>
         <button onclick="lyManagePin()"><span>🔒</span>PIN</button>
         <a href="/loyalty-rules.html" target="_blank" rel="noopener"><span>📋</span>Regole</a>
       </div>
@@ -5182,6 +5215,7 @@ var _lyFlow = 'login'; // 'login' or 'register'
 function lyShowStep(step) {
   // v1.72.1: 后台 FEDELTÀ 可以关掉积分页的 "ACCUMULA PUNTI" 按钮（每家店单独）
   if (step === 'rewards') {
+    try { lyCardFill(); } catch (e) {}   // v1.76.0
     var _ce = document.getElementById('ly-cassa-entry');
     if (_ce) _ce.style.display = (typeof SETTINGS !== 'undefined' && SETTINGS && SETTINGS.cassa_button_enabled === false) ? 'none' : '';
   }
@@ -5932,6 +5966,42 @@ function lyReset() {
   document.getElementById('ly-phone').value = '';
   document.getElementById('ly-phone-err').textContent = '';
   lyShowStep('intro');
+}
+
+// ══════════ v1.76.0 会员卡：填名字/号码，点一下翻转，背面二维码（内容=手机号，和原来 Il mio QR 一样） ══════════
+var _lycQrFor = '';
+function lyCardFill() {
+  var card = document.getElementById('ly-card');
+  if (card) card.classList.remove('flip');   // 每次进积分页都先显示正面
+  var nm = document.getElementById('lyc-name');
+  if (nm) nm.textContent = (_lyCustomer && _lyCustomer.name) ? _lyCustomer.name : '';
+  var digits = String(_lyPhone || '').replace(/\D/g, '');
+  var num = document.getElementById('lyc-num');
+  if (num) num.textContent = digits.length >= 4 ? '•••• ' + digits.slice(-4) : '';
+  var ph = document.getElementById('lyc-phone');
+  if (ph) ph.textContent = _lyPhone || '';
+  // 欢迎语（新注册）留在卡片下面；平时的 "👤 名字" 已经在卡上，下面不重复
+  var wl = document.getElementById('ly-name-display');
+  if (wl && wl.textContent.indexOf('Benvenuto') === -1) wl.textContent = '';
+  if (_lycQrFor !== _lyPhone) { var q = document.getElementById('lyc-qr'); if (q) q.innerHTML = ''; _lycQrFor = ''; }
+}
+function lyFlipCard() {
+  var card = document.getElementById('ly-card');
+  if (!card) return;
+  var goBack = !card.classList.contains('flip');
+  if (goBack && _lyPhone && _lycQrFor !== _lyPhone) {
+    var q = document.getElementById('lyc-qr');
+    if (q) {
+      q.innerHTML = '';
+      if (typeof QRCode === 'undefined') {
+        q.innerHTML = '<div style="color:#333;font-size:12px;padding-top:30%">QR non disponibile</div>';
+      } else {
+        new QRCode(q, { text: _lyPhone, width: 256, height: 256, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+        _lycQrFor = _lyPhone;
+      }
+    }
+  }
+  card.classList.toggle('flip', goBack);
 }
 
 function lyShowQR() {
