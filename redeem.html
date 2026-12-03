@@ -93,6 +93,11 @@ input:focus{border-color:var(--gold)}
 .ck-ok{width:auto;margin:0;padding:10px 14px;font-size:13px;background:var(--green);color:#fff;border:none;border-radius:var(--r);cursor:pointer;font-family:inherit;white-space:nowrap}
 .ck-ok:disabled{opacity:.5}
 .ck-x{width:auto;margin:0;padding:10px 10px;font-size:13px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:var(--r);cursor:pointer}
+/* v4.2 扫码枪（USB 串口 COM，Chrome/Edge 电脑版） */
+.t-right{display:flex;align-items:center;gap:10px}
+.sc-btn{background:transparent;border:1px solid rgba(212,171,72,.45);color:rgba(244,241,236,.8);border-radius:14px;padding:4px 10px;font-size:11px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.sc-btn.on{border-color:rgba(39,174,96,.7);color:#7bd88f}
+.sc-toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:2000;background:#1a1510;color:#f4f1ec;padding:10px 16px;border-radius:20px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center}
 </style>
 </head>
 <body>
@@ -102,8 +107,12 @@ input:focus{border-color:var(--gold)}
     <span class="t-logo">YIO</span>
     <span class="t-sub">AREA STAFF</span>
   </div>
-  <span class="t-staff" id="topbar-staff" style="display:none"></span>
+  <div class="t-right">
+    <span class="t-staff" id="topbar-staff" style="display:none"></span>
+    <button class="sc-btn" id="sc-btn" style="display:none" onclick="scConnect()" title="Scanner USB (COM)">🔌 Scanner</button>
+  </div>
 </div>
+<div class="sc-toast" id="sc-toast" style="display:none"></div>
 
 <div class="wrap">
 
@@ -531,10 +540,10 @@ input:focus{border-color:var(--gold)}
 
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.1</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.2</div>
 
 <script>
-var APP_VERSION = 'v4.1';
+var APP_VERSION = 'v4.2';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 var _token = '';
 var _store = '';
@@ -1662,6 +1671,146 @@ function onScanResult(raw) {
     showStep('addpts');
     document.getElementById('addpts-pts').focus();
   }
+}
+
+// ════════════════════════════════════════
+//  v4.2 · 扫码枪（Axon CS2600 等，USB 串口 COM 模式）
+//  Chrome / Edge 电脑版用 Web Serial 直接读 COM 口，扫码枪设置不用改
+//  第一次点 "🔌 Scanner" 选端口授权；以后打开页面自动连上
+//  扫到的内容：9-13 位数字 = 会员手机号 → 加积分；8 位 = 兑换码 → 核销；抽奖页 → 填入搜索
+// ════════════════════════════════════════
+var _scPort = null, _scReader = null, _scBuf = '', _scIdle = null, _scLast = '', _scLastAt = 0;
+function scSupported() { return !!(navigator && navigator.serial); }
+function scToast(msg, ms) {
+  var el = document.getElementById('sc-toast'); if (!el) return;
+  el.textContent = msg; el.style.display = '';
+  clearTimeout(scToast._t); scToast._t = setTimeout(function(){ el.style.display = 'none'; }, ms || 3000);
+}
+function scRenderBtn() {
+  var b = document.getElementById('sc-btn'); if (!b) return;
+  if (!scSupported()) { b.style.display = 'none'; return; }   // 手机 / 平板 / 非 Chrome：不显示
+  b.style.display = '';
+  b.classList.toggle('on', !!_scPort);
+  b.textContent = _scPort ? '🟢 Scanner' : '🔌 Scanner';
+  b.title = _scPort ? 'Scanner collegato · tocca per scollegare' : 'Collega lo scanner USB';
+}
+async function scOpen(port) {
+  try {
+    await port.open({ baudRate: 9600 });
+  } catch (e) {
+    // 已经打开（同一页面重复连接）不算错；被别的程序占用会到这里
+    if (!/already open/i.test(String(e && e.message))) {
+      scToast('⚠️ Scanner occupato o non disponibile. Chiudi altri programmi che usano lo scanner e riprova.', 5000);
+      return false;
+    }
+  }
+  _scPort = port; scRenderBtn(); scReadLoop(port);
+  return true;
+}
+async function scConnect() {
+  if (!scSupported()) { scToast('Usa Chrome o Edge su computer per lo scanner USB'); return; }
+  if (_scPort) {   // 已连接 → 再点一次 = 断开
+    if (!confirm('Scollegare lo scanner?')) return;
+    await scClose(); scToast('Scanner scollegato'); return;
+  }
+  try {
+    var port = await navigator.serial.requestPort();
+    if (await scOpen(port)) scToast('✅ Scanner collegato');
+  } catch (e) { /* 店员取消了选择窗口 */ }
+}
+async function scClose() {
+  var p = _scPort; _scPort = null;
+  try { if (_scReader) await _scReader.cancel(); } catch (e) {}
+  try { if (p) await p.close(); } catch (e) {}
+  _scReader = null; scRenderBtn();
+}
+async function scReadLoop(port) {
+  var dec = new TextDecoder();
+  while (port.readable && _scPort === port) {
+    try {
+      _scReader = port.readable.getReader();
+      while (true) {
+        var r = await _scReader.read();
+        if (r.done) break;
+        if (r.value) scFeed(dec.decode(r.value, { stream: true }));
+      }
+    } catch (e) {
+      break;   // 拔掉了 / 读错误
+    } finally {
+      try { _scReader.releaseLock(); } catch (e) {}
+    }
+  }
+  if (_scPort === port) { _scPort = null; scRenderBtn(); }
+}
+// 收到的字符先攒着：遇到回车/换行，或 150ms 没有新字符，就当作一次完整的扫码
+function scFeed(chunk) {
+  for (var i = 0; i < chunk.length; i++) {
+    var c = chunk.charAt(i);
+    if (c === '\r' || c === '\n') { scFlush(); }
+    else _scBuf += c;
+  }
+  clearTimeout(_scIdle);
+  if (_scBuf) _scIdle = setTimeout(scFlush, 150);
+}
+function scFlush() {
+  clearTimeout(_scIdle);
+  var raw = _scBuf.replace(/[\x00-\x1f\x7f]/g, '').trim(); _scBuf = '';
+  if (!raw) return;
+  if (raw === _scLast && Date.now() - _scLastAt < 1500) return;   // 同一个码 1.5 秒内重复扫 → 忽略
+  _scLast = raw; _scLastAt = Date.now();
+  onScannerCode(raw);
+}
+function _scVisible(step) { var el = document.getElementById('step-' + step); return !!(el && el.style.display !== 'none'); }
+function onScannerCode(raw) {
+  if (!_token) { scToast('Accedi prima di usare lo scanner'); return; }
+  var compact = raw.replace(/\s+/g, '');
+  var digits = compact.replace(/^\+/, '');
+  var isPhone = /^\+?\d{9,13}$/.test(compact);
+  var isCode8 = /^[A-Za-z0-9]{8}$/.test(compact) && !isPhone;
+  // 在抽奖页：直接填入搜索框
+  if (_scVisible('lottery')) {
+    lotSetSearchMode(isPhone ? 'phone' : (/^\d{1,4}$/.test(compact) ? 'table' : 'code'), true);
+    var li = document.getElementById('lottery-code');
+    if (li) li.value = isPhone ? compact : compact.toUpperCase();
+    lotterySearch();
+    return;
+  }
+  // 在重置 PIN 页：只填号码
+  if (_scVisible('resetpin') && isPhone) {
+    document.getElementById('resetpin-phone').value = compact;
+    document.getElementById('resetpin-pwd').focus();
+    return;
+  }
+  if (isCode8) {   // 兑换码 → 核销
+    stopScan(); stopRedeemScan();
+    document.getElementById('inp-code').value = compact.toUpperCase();
+    showStep('code');
+    doVerify();
+    return;
+  }
+  if (isPhone) {   // 会员卡（手机号）→ 加积分
+    stopScan(); stopRedeemScan();
+    if (!_scVisible('addpts')) {
+      document.getElementById('addpts-pts').value = '';
+      document.getElementById('addpts-note').value = '';
+    }
+    document.getElementById('addpts-phone').value = compact;
+    showErr('addpts-err', '');
+    showStep('addpts');
+    var p = document.getElementById('addpts-pts'); if (p) p.focus();
+    scToast('📱 •••• ' + digits.slice(-4) + ' — inserisci i punti');
+    return;
+  }
+  scToast('⚠️ Codice non riconosciuto: ' + raw.slice(0, 30), 4000);
+}
+if (scSupported()) {
+  // 以前授权过的端口：打开页面自动连上（不用再点）
+  window.addEventListener('load', function() {
+    scRenderBtn();
+    navigator.serial.getPorts().then(function(ports){ if (ports && ports.length && !_scPort) scOpen(ports[0]); }).catch(function(){});
+  });
+  navigator.serial.addEventListener('connect', function(e) { if (!_scPort && e.target) scOpen(e.target).then(function(ok){ if (ok) scToast('✅ Scanner collegato'); }); });
+  navigator.serial.addEventListener('disconnect', function(e) { if (_scPort && e.target === _scPort) { _scPort = null; _scReader = null; scRenderBtn(); scToast('🔌 Scanner scollegato'); } });
 }
 
 async function doChangePassword() {
