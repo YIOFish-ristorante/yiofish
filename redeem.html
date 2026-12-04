@@ -97,7 +97,7 @@ input:focus{border-color:var(--gold)}
 .t-right{display:flex;align-items:center;gap:10px}
 .sc-btn{background:transparent;border:1px solid rgba(212,171,72,.45);color:rgba(244,241,236,.8);border-radius:14px;padding:4px 10px;font-size:11px;font-family:inherit;cursor:pointer;white-space:nowrap}
 .sc-btn.on{border-color:rgba(39,174,96,.7);color:#7bd88f}
-.sc-toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:2000;background:#1a1510;color:#f4f1ec;padding:10px 16px;border-radius:20px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+.sc-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2000;background:#1a1510;color:#f4f1ec;padding:10px 16px;border-radius:20px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center}
 </style>
 </head>
 <body>
@@ -540,10 +540,10 @@ input:focus{border-color:var(--gold)}
 
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.2</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.3</div>
 
 <script>
-var APP_VERSION = 'v4.2';
+var APP_VERSION = 'v4.3';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 var _token = '';
 var _store = '';
@@ -1761,6 +1761,17 @@ function scFlush() {
   onScannerCode(raw);
 }
 function _scVisible(step) { var el = document.getElementById('step-' + step); return !!(el && el.style.display !== 'none'); }
+// v4.3: 扫码后把对应的那一栏滚到屏幕最上面（收银台名单很长、或者页面往下翻过时，店员不用再往上找）
+function scToTop(step) {
+  setTimeout(function(){
+    var el = document.getElementById('step-' + step);
+    try { window.focus(); } catch (e) {}
+    // 下面内容不够长时滚不上去 → 页面底部补一段空白，保证这一栏能顶到最上面
+    if (document.body.style.paddingBottom !== '75vh') document.body.style.paddingBottom = '75vh';
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else window.scrollTo(0, 0);
+  }, 30);
+}
 function onScannerCode(raw) {
   if (!_token) { scToast('Accedi prima di usare lo scanner'); return; }
   var compact = raw.replace(/\s+/g, '');
@@ -1773,12 +1784,14 @@ function onScannerCode(raw) {
     var li = document.getElementById('lottery-code');
     if (li) li.value = isPhone ? compact : compact.toUpperCase();
     lotterySearch();
+    scToTop('lottery');
     return;
   }
   // 在重置 PIN 页：只填号码
   if (_scVisible('resetpin') && isPhone) {
     document.getElementById('resetpin-phone').value = compact;
     document.getElementById('resetpin-pwd').focus();
+    scToTop('resetpin');
     return;
   }
   if (isCode8) {   // 兑换码 → 核销
@@ -1786,6 +1799,7 @@ function onScannerCode(raw) {
     document.getElementById('inp-code').value = compact.toUpperCase();
     showStep('code');
     doVerify();
+    scToTop('code');
     return;
   }
   if (isPhone) {   // 会员卡（手机号）→ 加积分
@@ -1797,7 +1811,8 @@ function onScannerCode(raw) {
     document.getElementById('addpts-phone').value = compact;
     showErr('addpts-err', '');
     showStep('addpts');
-    var p = document.getElementById('addpts-pts'); if (p) p.focus();
+    var p = document.getElementById('addpts-pts'); if (p) p.focus({ preventScroll: true });
+    scToTop('addpts');
     scToast('📱 •••• ' + digits.slice(-4) + ' — inserisci i punti');
     return;
   }
