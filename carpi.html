@@ -915,7 +915,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     </a>
   </div>
   <a class="scroll-hint" href="#branch-intro"><span>Scopri di più</span><i></i></a>
-  <div class="footer">©YIO_Fish · Viale dell&#39;Industria, 19, Carpi MO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.76.2 · 2026-12-04</span></div>
+  <div class="footer">©YIO_Fish · Viale dell&#39;Industria, 19, Carpi MO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.76.3 · 2026-12-04</span></div>
 </div>
 </div>
   <!-- ══════════ 下滑内容区 · PORTALE v2 ══════════ -->
@@ -5397,6 +5397,27 @@ async function lyPromptCreatePin() {
   } catch(e) { toast('❌ Errore di connessione'); return false; }
 }
 
+// ══════════ v1.76.3 名字记在顾客自己的手机里 ══════════
+// 服务器对外只给打码名（M***，防"输号码查姓名"）；顾客自己注册时填的名字 / PIN 验证后拿到的全名
+// 存在这台手机上，卡片和保存的图片显示全名。别的手机输这个号码，看到的仍是 M***
+var LY_NAMES_KEY = 'yio_ly_names';
+function _lyNameKey(p) { return String(p || '').replace(/\D/g, '').replace(/^(00)?39(?=\d{9,10}$)/, ''); }
+function lyLocalName(phone, setName) {
+  var k = _lyNameKey(phone); if (!k) return '';
+  var m = {}; try { m = JSON.parse(localStorage.getItem(LY_NAMES_KEY) || '{}') || {}; } catch (e) {}
+  if (setName === undefined) return m[k] || '';
+  if (setName) m[k] = String(setName).slice(0, 60); else delete m[k];
+  try { localStorage.setItem(LY_NAMES_KEY, JSON.stringify(m)); } catch (e) {}
+  return setName || '';
+}
+// 服务器给的是打码名 → 本机有同首字母的全名就用全名（首字母不同 = 换了人，不用）
+function lyApplyLocalName() {
+  if (!_lyCustomer || !_lyPhone) return;
+  var srv = String(_lyCustomer.name || ''), loc = lyLocalName(_lyPhone);
+  if (!loc) { if (srv && !/\*\*\*$/.test(srv)) lyLocalName(_lyPhone, srv); return; }   // 服务器给了全名 → 记下来
+  if (!srv || (/\*\*\*$/.test(srv) && srv.charAt(0).toUpperCase() === loc.charAt(0).toUpperCase())) _lyCustomer.name = loc;
+}
+
 async function lyLookup() {
   var phone = (document.getElementById('ly-phone').value||'').trim().replace(/\s+/g,'');
   var errEl = document.getElementById('ly-phone-err');
@@ -5423,6 +5444,8 @@ async function lyLookup() {
 
     _lyPhone = phone;
     _lyCustomer = data.customer;
+    if (regName) lyLocalName(phone, regName);   // v1.76.3
+    lyApplyLocalName();
     lySavePhone(phone);   // v1.71.5: 记住号码，下次在收银台扫码自动发送
 
     document.getElementById('ly-pts-display').textContent = _lyCustomer.total_points;
@@ -5739,6 +5762,8 @@ async function lyRedeem(rewardId) {
     // v1.71.9: 名字平时打码（M***），PIN 输对后服务器回全名 → 换成全名
     if (data.customer_name && _lyCustomer) {
       _lyCustomer.name = data.customer_name;
+      lyLocalName(_lyPhone, data.customer_name);   // v1.76.3: 记到本机，以后卡片直接显示全名
+      try { lyCardFill(); } catch (e) {}
       var _nmEl = document.getElementById('ly-name-display');
       if (_nmEl) _nmEl.textContent = '👤 ' + data.customer_name;
     }
@@ -5977,6 +6002,7 @@ async function lyDoDelete() {
     return;
   }
   // 手机上记住的号码也一起忘掉
+  lyLocalName(_lyPhone, '');   // v1.76.3: 名字也忘掉
   lySavePhone('');
   _lyPhone = ''; _lyCustomer = null; _ppRewards = null;
   var ph = document.getElementById('ly-phone'); if (ph) ph.value = '';

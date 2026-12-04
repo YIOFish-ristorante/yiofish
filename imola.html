@@ -711,6 +711,17 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
 .lyb-exp { margin-top: 10px; font-size: 11.5px; color: #e07a6c; }
 .lyb-cassa { display: block; width: 100%; margin-top: 14px; padding: 13px; letter-spacing: 2px; font-size: 13.5px; border-radius: 10px; }
 .lyb-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+/* v1.76.2: 保存会员卡图片到手机 */
+.lyb-save { display: inline-block; margin-top: 12px; padding: 8px 16px; background: transparent; border: 1px solid rgba(214,184,120,.5); border-radius: 18px; color: #d6b878; font-family: inherit; font-size: 12px; letter-spacing: .08em; cursor: pointer; }
+.lyb-save:disabled { opacity: .5; }
+.lysv { position: fixed; inset: 0; z-index: 2147483000; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); }
+.lysv img { max-width: 100%; max-height: 62vh; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.6); -webkit-touch-callout: default; }
+.lysv-tip { color: #bdb6a6; font-size: 12.5px; text-align: center; line-height: 1.5; margin: 14px 0 12px; max-width: 320px; }
+.lysv-row { display: flex; gap: 10px; width: 100%; max-width: 340px; }
+.lysv-row button, .lysv-row a { flex: 1; padding: 13px 8px; border-radius: 10px; font-family: inherit; font-size: 13.5px; letter-spacing: .05em; text-align: center; text-decoration: none; cursor: pointer; }
+.lysv-share { background: var(--gold, #bfa77a); color: #111; border: none; }
+.lysv-dl { background: transparent; color: #d6b878; border: 1px solid rgba(214,184,120,.55); }
+.lysv-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; font-size: 18px; cursor: pointer; }
 .ly-cat-card { display: flex; align-items: center; width: 100%; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(191,164,111,.55); background: linear-gradient(160deg, rgba(191,164,111,.16), rgba(191,164,111,.03)); color: var(--gold); cursor: pointer; font-family: inherit; text-align: left; }
 .ly-cat-card .ic { font-size: 26px; flex: none; }
 .ly-cat-card .tx { flex: 1; min-width: 0; }
@@ -904,7 +915,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     </a>
   </div>
   <a class="scroll-hint" href="#branch-intro"><span>Scopri di più</span><i></i></a>
-  <div class="footer">©YIO_Fish · Via Giuseppe Fanin, 21, 40026 Imola BO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.76.0 · 2026-12-03</span></div>
+  <div class="footer">©YIO_Fish · Via Giuseppe Fanin, 21, 40026 Imola BO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.76.3 · 2026-12-04</span></div>
 </div>
 </div>
   <!-- ══════════ 下滑内容区 · PORTALE v2 ══════════ -->
@@ -1286,7 +1297,10 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     <div id="ly-step-phone" style="display:none">
       <button onclick="lyShowStep('intro')" style="background:none;border:none;color:#7a7060;font-size:12px;cursor:pointer;padding:0;margin-bottom:12px;font-family:inherit">← Indietro</button>
       <p id="ly-phone-hint" style="font-size:13px;color:#757575;margin-bottom:14px"></p>
-      <input class="form-field" type="tel" id="ly-phone" placeholder="Numero di telefono">
+      <!-- v1.76.1: 注册时填名字（查积分时隐藏） -->
+      <input class="form-field" type="text" id="ly-name" placeholder="Nome" autocomplete="given-name" maxlength="40" style="display:none"
+        onkeydown="if(event.keyCode===13)document.getElementById('ly-phone').focus()">
+      <input class="form-field" type="tel" id="ly-phone" placeholder="Numero di telefono" onkeydown="if(event.keyCode===13)lyLookup()">
       <button class="btn btn-gold" style="width:100%;margin-top:6px" onclick="lyLookup()">CONTINUA</button>
       <div id="ly-phone-err" style="color:#c0392b;font-size:12px;margin-top:6px"></div>
     </div>
@@ -1343,6 +1357,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
             </div>
           </div>
         </div>
+        <button class="lyb-save" id="ly-save-btn" onclick="lySaveCard()">📥 Salva la carta nel telefono</button>
         <div id="ly-name-display" class="lyb-welcome"></div>
         <div id="ly-expiry-hint" class="lyb-exp" style="display:none"></div>
         <!-- v1.72.0: 不用扫码，在积分页直接把号码发到收银台 -->
@@ -5234,8 +5249,13 @@ function lyStartFlow(flow) {
   if (hint) hint.textContent = flow === 'register'
     ? 'Inserisci il tuo numero per creare il tuo account fedeltà.'
     : 'Inserisci il tuo numero per vedere i tuoi punti e riscattare premi.';
+  // v1.76.1: 注册 → 显示名字框
+  var nmIn = document.getElementById('ly-name');
+  if (nmIn) nmIn.style.display = flow === 'register' ? '' : 'none';
+  if (hint && flow === 'register') hint.textContent = 'Inserisci nome e numero per creare il tuo account fedeltà.';
+  var _err = document.getElementById('ly-phone-err'); if (_err) _err.textContent = '';
   lyShowStep('phone');
-  setTimeout(function(){ var el = document.getElementById('ly-phone'); if(el) el.focus(); }, 100);
+  setTimeout(function(){ var el = document.getElementById(flow === 'register' ? 'ly-name' : 'ly-phone'); if(el) el.focus(); }, 100);
 }
 
 // v1.70.1: 积分页"下拉刷新"——积分弹窗在页面上层自己滚动，手机自带的下拉刷新管不到，这里自己做一个
@@ -5377,12 +5397,37 @@ async function lyPromptCreatePin() {
   } catch(e) { toast('❌ Errore di connessione'); return false; }
 }
 
+// ══════════ v1.76.3 名字记在顾客自己的手机里 ══════════
+// 服务器对外只给打码名（M***，防"输号码查姓名"）；顾客自己注册时填的名字 / PIN 验证后拿到的全名
+// 存在这台手机上，卡片和保存的图片显示全名。别的手机输这个号码，看到的仍是 M***
+var LY_NAMES_KEY = 'yio_ly_names';
+function _lyNameKey(p) { return String(p || '').replace(/\D/g, '').replace(/^(00)?39(?=\d{9,10}$)/, ''); }
+function lyLocalName(phone, setName) {
+  var k = _lyNameKey(phone); if (!k) return '';
+  var m = {}; try { m = JSON.parse(localStorage.getItem(LY_NAMES_KEY) || '{}') || {}; } catch (e) {}
+  if (setName === undefined) return m[k] || '';
+  if (setName) m[k] = String(setName).slice(0, 60); else delete m[k];
+  try { localStorage.setItem(LY_NAMES_KEY, JSON.stringify(m)); } catch (e) {}
+  return setName || '';
+}
+// 服务器给的是打码名 → 本机有同首字母的全名就用全名（首字母不同 = 换了人，不用）
+function lyApplyLocalName() {
+  if (!_lyCustomer || !_lyPhone) return;
+  var srv = String(_lyCustomer.name || ''), loc = lyLocalName(_lyPhone);
+  if (!loc) { if (srv && !/\*\*\*$/.test(srv)) lyLocalName(_lyPhone, srv); return; }   // 服务器给了全名 → 记下来
+  if (!srv || (/\*\*\*$/.test(srv) && srv.charAt(0).toUpperCase() === loc.charAt(0).toUpperCase())) _lyCustomer.name = loc;
+}
+
 async function lyLookup() {
   var phone = (document.getElementById('ly-phone').value||'').trim().replace(/\s+/g,'');
   var errEl = document.getElementById('ly-phone-err');
   if (!phone) { errEl.textContent = 'Inserisci il numero di telefono'; return; }
   // A档校验：9-13位纯数字（可带+号），与后端 /loyalty/identify 一致
   if (!/^\+?\d{9,13}$/.test(phone)) { errEl.textContent = 'Numero non valido: servono 9-13 cifre (es. 333 123 4567)'; return; }
+  // v1.76.1: 注册时名字必填（Worker 本来就收 name：新会员保存；老会员原来没名字就补上）
+  var _nmIn = document.getElementById('ly-name');
+  var regName = (_lyFlow === 'register' && _nmIn) ? _nmIn.value.trim().replace(/\s+/g, ' ') : '';
+  if (_lyFlow === 'register' && regName.length < 2) { errEl.textContent = 'Inserisci il tuo nome'; if (_nmIn) _nmIn.focus(); return; }
   errEl.textContent = '';
 
   var _stage = 'identify', _http = 0;   // v1.69.16 诊断：记录卡在哪一步
@@ -5390,7 +5435,7 @@ async function lyLookup() {
     // 先 identify（查或创建会员）
     var res = await fetch(WORKER_URL + '/loyalty/identify', {
       method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({phone: phone})
+      body: JSON.stringify(regName ? {phone: phone, name: regName} : {phone: phone})
     });
     _http = res.status; _stage = 'identify-json';
     var data = await res.json();
@@ -5399,6 +5444,8 @@ async function lyLookup() {
 
     _lyPhone = phone;
     _lyCustomer = data.customer;
+    if (regName) lyLocalName(phone, regName);   // v1.76.3
+    lyApplyLocalName();
     lySavePhone(phone);   // v1.71.5: 记住号码，下次在收银台扫码自动发送
 
     document.getElementById('ly-pts-display').textContent = _lyCustomer.total_points;
@@ -5715,6 +5762,8 @@ async function lyRedeem(rewardId) {
     // v1.71.9: 名字平时打码（M***），PIN 输对后服务器回全名 → 换成全名
     if (data.customer_name && _lyCustomer) {
       _lyCustomer.name = data.customer_name;
+      lyLocalName(_lyPhone, data.customer_name);   // v1.76.3: 记到本机，以后卡片直接显示全名
+      try { lyCardFill(); } catch (e) {}
       var _nmEl = document.getElementById('ly-name-display');
       if (_nmEl) _nmEl.textContent = '👤 ' + data.customer_name;
     }
@@ -5953,6 +6002,7 @@ async function lyDoDelete() {
     return;
   }
   // 手机上记住的号码也一起忘掉
+  lyLocalName(_lyPhone, '');   // v1.76.3: 名字也忘掉
   lySavePhone('');
   _lyPhone = ''; _lyCustomer = null; _ppRewards = null;
   var ph = document.getElementById('ly-phone'); if (ph) ph.value = '';
@@ -6002,6 +6052,115 @@ function lyFlipCard() {
     }
   }
   card.classList.toggle('flip', goBack);
+}
+
+// ══════════ v1.76.2 保存会员卡图片（竖版：上=卡片正面，下=白底大二维码）══════════
+// 图片里不放积分（积分会变，图片不会变）；二维码内容 = 手机号，和卡片背面一样
+function _lyLoadImg(src) {
+  return new Promise(function(ok, no){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = no; i.src = src; });
+}
+function _lyRRect(c, x, y, w, h, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function _lySpaced(c, text, cx, y, sp) {   // 画字间距拉开的文字（居中）
+  var ws = [], tw = 0; for (var i = 0; i < text.length; i++) { var w = c.measureText(text[i]).width; ws.push(w); tw += w; }
+  tw += sp * (text.length - 1); var x = cx - tw / 2;
+  c.textAlign = 'left'; for (var j = 0; j < text.length; j++) { c.fillText(text[j], x, y); x += ws[j] + sp; }
+  return tw;
+}
+async function _lyQrCanvas(text, size) {
+  var box = document.createElement('div');
+  new QRCode(box, { text: text, width: size, height: size, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  var cv = box.querySelector('canvas');
+  if (cv) return cv;
+  var im = box.querySelector('img');
+  if (im && !im.complete) await new Promise(function(r){ im.onload = r; setTimeout(r, 1500); });
+  return im;
+}
+async function lyBuildCardImage() {
+  var W = 1080, P = 60, CW = W - 2 * P, CH = Math.round(CW / 1.586), PANEL = 880, H = P + CH + 40 + PANEL + P;
+  try { await Promise.all([document.fonts.load('400 80px "Cormorant Garamond"'), document.fonts.load('400 30px "DM Sans"')]); } catch (e) {}
+  var bg = null, logo = null;
+  try { bg = await _lyLoadImg('/loyalty-card-bg.webp'); } catch (e) {}
+  try { logo = await _lyLoadImg('/loyalty-card-logo.webp'); } catch (e) {}
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var c = cv.getContext('2d');
+  c.fillStyle = '#0d0d0d'; c.fillRect(0, 0, W, H);
+  // —— 卡片正面 ——
+  c.save(); _lyRRect(c, P, P, CW, CH, 36); c.clip();
+  c.fillStyle = '#0b3a24'; c.fillRect(P, P, CW, CH);
+  if (bg) { var sc = Math.max(CW / bg.width, CH / bg.height), bw = bg.width * sc, bh = bg.height * sc; c.drawImage(bg, P + (CW - bw) / 2, P + (CH - bh) / 2, bw, bh); }
+  c.restore();
+  c.save(); _lyRRect(c, P, P, CW, CH, 36); c.strokeStyle = 'rgba(232,200,130,.25)'; c.lineWidth = 2; c.stroke(); c.restore();
+  var y = P + Math.round(CW * 0.045);
+  if (logo) { var lw = Math.round(CW * 0.21), lh = Math.round(lw * logo.height / logo.width); c.drawImage(logo, W / 2 - lw / 2, y, lw, lh); y += lh; }
+  c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 6; c.shadowOffsetY = 2;
+  c.fillStyle = '#f0d595'; c.font = '400 28px "DM Sans", sans-serif'; c.textBaseline = 'middle';
+  y += 50; var tw = _lySpaced(c, 'CARTA FEDELTÀ', W / 2, y, 11);
+  c.fillStyle = '#d6b878'; c.fillRect(W / 2 - tw / 2 - 86, y, 62, 2); c.fillRect(W / 2 + tw / 2 + 24, y, 62, 2);
+  var nm = (_lyCustomer && _lyCustomer.name) ? String(_lyCustomer.name) : '';
+  c.fillStyle = '#f4d692'; c.textAlign = 'center';
+  var fs = 96; c.font = '400 ' + fs + 'px "Cormorant Garamond", serif';
+  while (nm && c.measureText(nm).width > CW - 160 && fs > 48) { fs -= 6; c.font = '400 ' + fs + 'px "Cormorant Garamond", serif'; }
+  if (nm) c.fillText(nm, W / 2, y + 120);
+  var digits = String(_lyPhone || '').replace(/\D/g, '');
+  c.font = '400 30px "DM Sans", sans-serif'; c.fillStyle = '#ecd08e'; c.textBaseline = 'alphabetic';
+  c.textAlign = 'left'; c.fillText('•••• ' + digits.slice(-4), P + 64, P + CH - 60);
+  var city = ((document.querySelector('.branch-city') || {}).textContent || '').trim().toUpperCase();
+  c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+  // —— 白底二维码 ——
+  var py = P + CH + 40;
+  c.fillStyle = '#ffffff'; _lyRRect(c, P, py, CW, PANEL, 36); c.fill();
+  var qs = 560, q = await _lyQrCanvas(_lyPhone || '', qs);
+  if (q) c.drawImage(q, W / 2 - qs / 2, py + 70, qs, qs);
+  c.textBaseline = 'alphabetic'; c.fillStyle = '#1a1510'; c.font = '400 40px "DM Sans", sans-serif';
+  _lySpaced(c, String(_lyPhone || ''), W / 2, py + 70 + qs + 75, 4);
+  c.fillStyle = '#8a7a55'; c.font = '400 24px "DM Sans", sans-serif';
+  _lySpaced(c, 'MOSTRA ALLA CASSA', W / 2, py + 70 + qs + 125, 8);
+  c.fillStyle = '#b0a898'; c.font = '400 20px "DM Sans", sans-serif'; c.textAlign = 'center';
+  c.fillText('YIO Fish' + (city ? ' · ' + city.charAt(0) + city.slice(1).toLowerCase() : '') + ' · www.yio.it', W / 2, py + PANEL - 40);
+  return await new Promise(function(r){ cv.toBlob(r, 'image/png'); });
+}
+var _lySaveBusy = false;
+async function lySaveCard() {
+  if (_lySaveBusy) return;
+  if (!_lyPhone) { toast('⚠️ Inserisci prima il tuo numero'); return; }
+  if (typeof QRCode === 'undefined') { toast('❌ QR non disponibile, riprova'); return; }
+  var btn = document.getElementById('ly-save-btn');
+  _lySaveBusy = true; if (btn) { btn.disabled = true; btn.textContent = '⏳ Preparazione…'; }
+  try {
+    var blob = await lyBuildCardImage();
+    if (!blob) throw new Error('no blob');
+    lyShowSavedCard(blob);
+  } catch (e) {
+    toast('❌ Impossibile creare l\'immagine, riprova');
+  } finally {
+    _lySaveBusy = false; if (btn) { btn.disabled = false; btn.textContent = '📥 Salva la carta nel telefono'; }
+  }
+}
+// 预览层：长按图片可直接存相册；"Condividi / Salva" 用手机自带分享菜单；"Scarica" 直接下载
+function lyShowSavedCard(blob) {
+  var old = document.getElementById('ly-save-ov'); if (old) old.remove();
+  var url = URL.createObjectURL(blob), fname = 'YIO-Fish-carta-fedelta.png';
+  var file = null; try { file = new File([blob], fname, { type: 'image/png' }); } catch (e) {}
+  var canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+  var ov = document.createElement('div'); ov.className = 'lysv'; ov.id = 'ly-save-ov';
+  ov.innerHTML = '<button class="lysv-x" aria-label="Chiudi">✕</button>'
+    + '<img alt="Carta fedeltà YIO Fish">'
+    + '<div class="lysv-tip">Tieni premuto sull\'immagine e scegli <b>Salva immagine</b>,<br>oppure usa i pulsanti qui sotto.<br>Alla cassa basta mostrare il QR.</div>'
+    + '<div class="lysv-row">' + (canShare ? '<button class="lysv-share">📤 Condividi / Salva</button>' : '')
+    + '<a class="lysv-dl" download="' + fname + '">📥 Scarica</a></div>';
+  ov.querySelector('img').src = url;
+  ov.querySelector('.lysv-dl').href = url;
+  function close() { ov.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000); }
+  ov.querySelector('.lysv-x').onclick = close;
+  ov.addEventListener('click', function(e){ if (e.target === ov) close(); });
+  var sb = ov.querySelector('.lysv-share');
+  if (sb) sb.onclick = function(){
+    navigator.share({ files: [file], title: 'Carta fedeltà YIO Fish' }).catch(function(){ /* 取消分享 */ });
+  };
+  document.body.appendChild(ov);
 }
 
 function lyShowQR() {
