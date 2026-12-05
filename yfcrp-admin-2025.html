@@ -1,7 +1,7 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.58.4</title>
+<title>Yio Fish Admin v5.59.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&amp;family=Cormorant+Garamond:wght@300;400&amp;display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -70,6 +70,14 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
 .s-cnt{margin-left:auto;background:var(--border);border-radius:8px;padding:1px 7px;font-size:10px;color:var(--muted);}
 .s-btn.active .s-cnt{background:rgba(184,144,46,.15);color:var(--gold);}
 .s-div{height:1px;background:var(--border);margin:10px 18px;}
+/* v5.59.0: 侧栏分组标题右边的小标记（本店 / 通用 / 超管） */
+.s-scope{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;font-size:9px;letter-spacing:.5px;text-transform:none;background:rgba(184,144,46,.12);color:#b8902e;vertical-align:1px}
+.s-scope.all{background:rgba(39,174,96,.12);color:#27ae60}
+.s-scope.sys{background:rgba(192,57,43,.1);color:#c0392b}
+/* v5.59.0: Fedeltà 页面标签 */
+.ly-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.ly-tab{padding:7px 14px;border-radius:18px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-size:13px;cursor:pointer;font-family:inherit}
+.ly-tab.on{background:var(--gold);border-color:var(--gold);color:#1a1510;font-weight:600}
 
 /* CONTENT */
 .content{flex:1;padding:26px 26px 80px;max-width:980px;}
@@ -265,7 +273,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.58.4</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.59.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -321,7 +329,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.58.4</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.59.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -342,56 +350,64 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
 
 <div class="layout">
   <aside class="sidebar">
-    <div class="s-label">管理</div>
+    <!-- v5.59.0: 侧栏按用途分组（意大利语主 · 中文辅）；按钮 id 不变，权限开关照旧 -->
+    <div class="s-label" data-grp="menu">Menu · 菜单<span class="s-scope">本店</span></div>
     <button class="s-btn" id="nav-dishes" onclick="showPage('dishes')">
-      <span class="s-ico">🍣</span>菜品数据库<span class="s-cnt" id="cnt-d">366</span>
+      <span class="s-ico">🍣</span>Piatti · 菜品<span class="s-cnt" id="cnt-d">366</span>
     </button>
     <button class="s-btn" id="nav-cats" onclick="showPage('cats')">
-      <span class="s-ico">📂</span>分类管理<span class="s-cnt" id="cnt-c">28</span>
+      <span class="s-ico">📂</span>Categorie · 分类<span class="s-cnt" id="cnt-c">28</span>
     </button>
     <button class="s-btn" id="nav-tags" onclick="showPage('tags')">
-      <span class="s-ico">🏷️</span>标签管理<span class="s-cnt" id="cnt-t">12</span>
-    </button>
-    <button class="s-btn" id="nav-restaurant" onclick="showPage('restaurant')">
-      <span class="s-ico">🏪</span>餐厅信息
-    </button>
-    <div class="s-div"></div>
-    <div class="s-label">Excel</div>
-    <button class="s-btn" id="nav-export" onclick="showPage('export')">
-      <span class="s-ico">📊</span>菜单 Excel
-    </button>
-    <button class="s-btn" id="nav-tables" onclick="showPage('tables')">
-      <span class="s-ico">🪑</span>桌号管理
-    </button>
-    <button class="s-btn" id="nav-consegna" onclick="showPage('consegna-schedule')">
-      <span class="s-ico">🛵</span>Consegna 排班
+      <span class="s-ico">🏷️</span>Tag · 标签<span class="s-cnt" id="cnt-t">12</span>
     </button>
     <button class="s-btn" id="nav-boxes" onclick="showPage('boxes')">
-      <span class="s-ico">🍱</span>BOX 套餐
+      <span class="s-ico">🍱</span>BOX · 套餐
     </button>
+    <button class="s-btn" id="nav-export" onclick="showPage('export')">
+      <span class="s-ico">📊</span>Excel · 导入导出
+    </button>
+    <div class="s-div" data-grp="negozio"></div>
+    <div class="s-label" data-grp="negozio">Negozio · 门店<span class="s-scope">本店</span></div>
     <button class="s-btn" id="nav-settings" onclick="showPage('settings')">
-      <span class="s-ico">⚙️</span>设置
+      <span class="s-ico">⚙️</span>Servizio · 营业设置
     </button>
-    <button class="s-btn" id="nav-permissions" onclick="showPage('permissions')" style="display:none;">
-      <span class="s-ico">🔐</span>权限管理
+    <button class="s-btn" id="nav-tables" onclick="showPage('tables')">
+      <span class="s-ico">🪑</span>Tavoli · 桌号
     </button>
-    <button class="s-btn" id="nav-store-admin" onclick="showPage('store-admin')" style="display:none;">
-      <span class="s-ico">👥</span>店铺管理员
-    </button>
-    <button class="s-btn" id="nav-backup" onclick="downloadBackup()" style="display:none;">
-      <span class="s-ico">📦</span>数据备份
-    </button>
-    <button class="s-btn" id="nav-errorlog" onclick="showPage('errorlog')" style="display:none;">
-      <span class="s-ico">📋</span>错误日志
-    </button>
-    <button class="s-btn" id="nav-loyalty" onclick="showPage('loyalty')" style="display:none;">
-      <span class="s-ico">⭐</span>Fedeltà
-    </button>
-    <button class="s-btn" id="nav-lottery" onclick="showPage('lottery')" style="display:none;">
-      <span class="s-ico">🎡</span>Lotteria
+    <button class="s-btn" id="nav-consegna" onclick="showPage('consegna-schedule')">
+      <span class="s-ico">🛵</span>Consegna · 外送排班
     </button>
     <button class="s-btn" id="nav-reservations" onclick="showPage('reservations')" style="display:none;">
-      <span class="s-ico">📅</span>PRENOTAZIONI
+      <span class="s-ico">📅</span>Prenotazioni · 预订
+    </button>
+    <button class="s-btn" id="nav-eventi" onclick="showPage('eventi')" style="display:none;">
+      <span class="s-ico">🎉</span>Eventi · 首页活动
+    </button>
+    <button class="s-btn" id="nav-restaurant" onclick="showPage('restaurant')">
+      <span class="s-ico">🏪</span>Info · 餐厅信息
+    </button>
+    <div class="s-div" data-grp="clienti"></div>
+    <div class="s-label" data-grp="clienti">Clienti · 顾客</div>
+    <button class="s-btn" id="nav-loyalty" onclick="showPage('loyalty')" style="display:none;">
+      <span class="s-ico">⭐</span>Fedeltà · 积分<span class="s-scope all">通用</span>
+    </button>
+    <button class="s-btn" id="nav-lottery" onclick="showPage('lottery')" style="display:none;">
+      <span class="s-ico">🎡</span>Lotteria · 抽奖<span class="s-scope">本店</span>
+    </button>
+    <div class="s-div" data-grp="sistema"></div>
+    <div class="s-label" data-grp="sistema">Sistema · 系统<span class="s-scope sys">超管</span></div>
+    <button class="s-btn" id="nav-permissions" onclick="showPage('permissions')" style="display:none;">
+      <span class="s-ico">🔐</span>Permessi · 权限
+    </button>
+    <button class="s-btn" id="nav-store-admin" onclick="showPage('store-admin')" style="display:none;">
+      <span class="s-ico">👥</span>Account · 店铺账号
+    </button>
+    <button class="s-btn" id="nav-errorlog" onclick="showPage('errorlog')" style="display:none;">
+      <span class="s-ico">📋</span>Errori · 错误日志
+    </button>
+    <button class="s-btn" id="nav-backup" onclick="showPage('backup')" style="display:none;">
+      <span class="s-ico">📦</span>Backup · 备份
     </button>
   </aside>
   <main class="content" id="content"></main>
@@ -708,14 +724,15 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.4</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.59.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
   // v5.58.3: 明确隐藏超管专属的界面（店铺切换框、新建餐厅、超管菜单），不管页面之前是什么状态
-  ['store-switcher', 'create-store-btn', 'nav-permissions', 'nav-store-admin', 'nav-backup', 'nav-errorlog', 'nav-lottery', 'nav-boxes'].forEach(function(id){
+  ['store-switcher', 'create-store-btn', 'nav-permissions', 'nav-store-admin', 'nav-backup', 'nav-errorlog', 'nav-lottery', 'nav-boxes', 'nav-eventi'].forEach(function(id){
     var el = document.getElementById(id); if (el) el.style.display = 'none';
   });
+  try { refreshNavGroups(); } catch (e) {}
 }
 
 // v5.56.5: 分页读取整张表——每页 1000 行（Supabase 单次上限），一直读到不满一页为止。
@@ -1089,6 +1106,8 @@ async function loadAll() {
       if (lotteryBtn) lotteryBtn.style.display = '';
       var resBtn = document.getElementById('nav-reservations');
       if (resBtn) resBtn.style.display = '';
+      var evBtn = document.getElementById('nav-eventi');   // v5.59.0
+      if (evBtn) evBtn.style.display = '';
       // 显示店铺切换器
       var switcher = document.getElementById('store-switcher');
       if (switcher) {
@@ -1104,6 +1123,7 @@ async function loadAll() {
       if (saBtn) saBtn.style.display = '';
       _permActiveStore = RESTAURANT_ID || STORES[0].id;  // v5.44.0: 默认跟随顶部当前店
       loadPermissions();
+      refreshNavGroups();   // v5.59.0
     } else if (CURRENT_ROLE === 'store_admin') {
       loadMyPermissions();
     }
@@ -1230,6 +1250,21 @@ async function loadMyPermissions() {
   } catch(e) { console.error('loadMyPermissions:', e); }
 }
 
+// v5.59.0: 按 data-grp 分组；一组里没有可见按钮 → 隐藏这组的标题和分隔线
+function refreshNavGroups() {
+  var side = document.querySelector('.sidebar'); if (!side) return;
+  var groups = {}, cur = null;
+  Array.prototype.forEach.call(side.children, function(el){
+    var g = el.getAttribute && el.getAttribute('data-grp');
+    if (g) { cur = g; (groups[g] = groups[g] || { heads: [], btns: [] }).heads.push(el); }
+    else if (cur && el.classList && el.classList.contains('s-btn')) groups[cur].btns.push(el);
+  });
+  Object.keys(groups).forEach(function(g){
+    var any = groups[g].btns.some(function(b){ return b.style.display !== 'none'; });
+    groups[g].heads.forEach(function(h){ h.style.display = any ? '' : 'none'; });
+  });
+}
+
 function applyPermissions(myPerms) {
   if (CURRENT_ROLE !== 'store_admin') return;
   var btnMap = {
@@ -1255,7 +1290,7 @@ function applyPermissions(myPerms) {
   var _csBtn = document.getElementById('nav-consegna');
   if (_csBtn) _csBtn.style.display = (myPerms['nav_consegna'] === false) ? 'none' : '';
   // v5.58.2/v5.58.4: 超管专属菜单——店铺管理员一律隐藏（BOX 套餐保存只有超管能做，也归这里）
-  ['nav-permissions', 'nav-store-admin', 'nav-backup', 'nav-errorlog', 'nav-boxes'].forEach(function(id){
+  ['nav-permissions', 'nav-store-admin', 'nav-backup', 'nav-errorlog', 'nav-boxes', 'nav-eventi'].forEach(function(id){
     var el = document.getElementById(id); if (el) el.style.display = 'none';
   });
   // v5.56.0: 预订清单——super 始终可见，store_admin 默认可见（缺失=允许）
@@ -1264,21 +1299,8 @@ function applyPermissions(myPerms) {
   // 保存权限供settings渲染后使用
   window._myPerms = myPerms;
 
-  // 分组标题/分隔线智能隐藏：当整个"Excel"分组下 3 个按钮都隐藏时，连标题和分隔线也隐藏
-  var excelKeys = ['nav_export','nav_tables','nav_settings'];
-  var hasAnyExcel = excelKeys.some(function(k){ return myPerms[k] !== false; });
-  document.querySelectorAll('.sidebar .s-div, .sidebar .s-label').forEach(function(el){
-    // 找到 Excel 标题（紧跟在 s-div 后面的 s-label）和它前面的 s-div
-    var txt = (el.textContent || '').trim();
-    if (txt === 'Excel') {
-      el.style.display = hasAnyExcel ? '' : 'none';
-      // 它前面的 s-div 也跟着隐藏
-      var prev = el.previousElementSibling;
-      if (prev && prev.classList.contains('s-div')) {
-        prev.style.display = hasAnyExcel ? '' : 'none';
-      }
-    }
-  });
+  // v5.59.0: 分组里的按钮全隐藏时，连分组标题和分隔线一起隐藏
+  refreshNavGroups();
 
   // 自动跳到第一个有权限的页面
   var firstPerm = ['nav_dishes','nav_cats','nav_tags','nav_restaurant','nav_export','nav_tables','nav_settings']
@@ -1552,7 +1574,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.4</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.59.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -1877,7 +1899,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function showPage(p){
   // v5.58.2: 超管专属页面，店铺管理员直接打开也不让进
-  if (CURRENT_ROLE !== 'super' && ['permissions', 'store-admin', 'errorlog', 'boxes'].indexOf(p) >= 0) {
+  if (CURRENT_ROLE !== 'super' && ['permissions', 'store-admin', 'errorlog', 'boxes', 'eventi', 'backup'].indexOf(p) >= 0) {
     toast('⛔ Solo amministratore principale · 仅总管理员可用');
     return;
   }
@@ -1911,6 +1933,31 @@ function showPage(p){
       _permActiveStore = RESTAURANT_ID || STORES[0].id;  // v5.44.0: 默认跟随顶部当前店
       loadPermissions();
     }
+    return;
+  }
+  // v5.59.0: 首页活动（从"设置"页拆出来）
+  if (p === 'eventi') {
+    _page = 'eventi';
+    document.querySelectorAll('.s-btn').forEach(function(b){ b.classList.remove('active'); });
+    var nbe = document.getElementById('nav-eventi'); if (nbe) nbe.classList.add('active');
+    $('content').innerHTML = '<div class="page-head"><div><h1>🎉 Eventi · 首页活动</h1><p>每家店分店页面上的弹窗海报和活动区块 · 实时生效</p></div></div>'
+      + siteSettingsCardHTML();
+    loadSiteSettings();
+    return;
+  }
+  // v5.59.0: 备份——先看说明，再点下载（以前点侧栏就直接开始下载）
+  if (p === 'backup') {
+    _page = 'backup';
+    document.querySelectorAll('.s-btn').forEach(function(b){ b.classList.remove('active'); });
+    var nbb = document.getElementById('nav-backup'); if (nbb) nbb.classList.add('active');
+    $('content').innerHTML = '<div class="page-head"><div><h1>📦 Backup · 备份</h1><p>下载三家店的全部数据（一个文件）</p></div></div>'
+      + '<div class="card" style="padding:20px 22px;max-width:620px">'
+      + '<div style="font-size:13px;line-height:1.8;color:var(--text2);margin-bottom:16px">'
+      + '• 会逐表读取所有数据，大约需要 <b>1–2 分钟</b>，期间不要关闭页面。<br>'
+      + '• 文件里有<b>全部客人数据和管理员密码记录（加密后的）</b>，请存在安全的地方，不要发给别人。<br>'
+      + '• 建议<b>每周</b>下载一次。</div>'
+      + '<button class="btn btn-gold" onclick="downloadBackup()">📥 Scarica backup · 下载备份</button>'
+      + '</div>';
     return;
   }
   if (p === 'errorlog') {
@@ -1970,7 +2017,8 @@ function showPage(p){
     return;
   }
   _page = p;
-  ['dishes','cats','restaurant','export','settings','tables'].forEach(function(x){
+  document.querySelectorAll('.s-btn').forEach(function(b){ b.classList.remove('active'); });   // v5.59.0: 先清掉所有高亮（以前切回菜品页时 Fedeltà 等还亮着）
+  ['dishes','cats','tags','restaurant','export','settings','tables'].forEach(function(x){
     var b = $('nav-'+x);
     if(b) b.className = 's-btn' + (x===p ? ' active' : '');
   });
@@ -4070,7 +4118,7 @@ function renderSettings(){
   });
 
   $('content').innerHTML =
-    '<div class="page-head"><div><h1>⚙️ 设置</h1><p>实时生效，无需刷新页面</p></div></div>'
+    '<div class="page-head"><div><h1>⚙️ Servizio · 营业设置</h1><p>实时生效，无需刷新页面 · 首页活动在左边 🎉 Eventi</p></div></div>'
     +'<div class="card" id="section-is-open" style="padding:20px 22px;margin-bottom:16px">'
       +'<div class="s-label" style="padding:0 0 12px">CARPI 分店控制</div>'
       +'<div style="display:flex;flex-direction:column;gap:12px">'
@@ -4163,12 +4211,11 @@ function renderSettings(){
       +'<textarea id="announcement-input" style="width:100%;background:var(--s2);border:1px solid var(--border2);border-radius:var(--r);padding:10px 12px;font-size:13px;color:var(--text2);outline:none;resize:none;height:80px;font-family:inherit;">'+(s.announcement||'')+'</textarea>'
       +'<button onclick="saveAnnouncement()" style="margin-top:8px;background:var(--gold);border:none;border-radius:var(--r);padding:8px 20px;font-size:12px;letter-spacing:1px;color:#1a1510;cursor:pointer;">💾 保存公告</button>'
     +'</div>'
-    + siteSettingsCardHTML()
+    // v5.59.0: 首页活动搬到侧栏 "🎉 Eventi · 首页活动" 单独一页
     +'<div class="card" style="padding:20px 22px">'
       +'<div class="s-label" style="padding:0 0 12px">菜单分类控制（勾选=显示）</div>'
       +menuConfigHTML
     +'</div>';
-  loadSiteSettings();   // v5.38.1: 异步填充"首页活动"卡片（仅超管有此卡）
   // 店铺管理员：根据权限隐藏不该显示的section
   if (CURRENT_ROLE === 'store_admin') {
     setTimeout(applySettingsSections, 50);
@@ -5099,8 +5146,10 @@ async function renderLoyaltyPage() {
   var content = document.getElementById('content');
   if (!content) return;
   content.innerHTML = '<div style="padding:0">'
-    + '<div class="page-head"><div><h1>⭐ Fedeltà</h1><p>Gestione punti fedeltà clienti</p></div></div>'
+    + '<div class="page-head"><div><h1>⭐ Fedeltà · 积分</h1><p>Gestione punti fedeltà clienti · 三家店通用</p></div></div>'
+    + '<div id="ly-tabs" class="ly-tabs"></div>'   // v5.59.0: 分标签
 
+    + '<div class="ly-pane" data-lytab="regole">'
     // ── 积分设置区块（仅 super_admin）──
     + (CURRENT_ROLE === 'super' ? '<div class="card" style="padding:18px 22px;margin-bottom:20px;border-left:3px solid #d4af37">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">'
@@ -5152,6 +5201,7 @@ async function renderLoyaltyPage() {
       + '</div>'
     + '</div>' : '')
 
+    + '</div><div class="ly-pane" data-lytab="pending">'
     // ── 待确认积分（打包订单）──
     + '<div class="card" style="padding:18px 22px;margin-bottom:20px">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
@@ -5165,6 +5215,7 @@ async function renderLoyaltyPage() {
       + '<div id="ly-pending-list">Caricamento...</div>'
     + '</div>'
 
+    + '</div><div class="ly-pane" data-lytab="clienti">'
     // ── 搜索会员 ──
     + '<div class="card" style="padding:18px 22px;margin-bottom:20px">'
       + '<div style="font-size:14px;font-weight:600;margin-bottom:12px">🔍 Cerca cliente</div>'
@@ -5178,6 +5229,7 @@ async function renderLoyaltyPage() {
     // ── 会员详情区（默认空）──
     + '<div id="ly-customer-detail"></div>'
 
+    + '</div><div class="ly-pane" data-lytab="premi">'
     // ── 奖品档位管理（仅 super_admin）──
     + (CURRENT_ROLE === 'super' ? '<div class="card" style="padding:18px 22px;margin-bottom:20px">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">'
@@ -5187,6 +5239,7 @@ async function renderLoyaltyPage() {
       + '<div id="ly-rewards-list">Caricamento...</div>'
     + '</div>' : '')
 
+    + '</div><div class="ly-pane" data-lytab="clienti">'
     // ── 会员列表 ──
     + '<div class="card" style="padding:18px 22px">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">'
@@ -5198,7 +5251,9 @@ async function renderLoyaltyPage() {
       + '</div>'
       + '<div id="ly-list">Caricamento...</div>'
     + '</div>'
+    + '</div>'   // v5.59.0: 最后一个 ly-pane
   + '</div>';
+  lyRenderTabs();   // v5.59.0
 
   // 加载积分设置
   if (CURRENT_ROLE === 'super') loadLoyaltySettings();
@@ -5208,6 +5263,27 @@ async function renderLoyaltyPage() {
   loadPendingPoints();
   // 加载会员列表
   loadLoyaltyList();
+}
+
+// v5.59.0: Fedeltà 页面分标签——👥 客人（查客人 + 名单）/ 📦 外卖待确认 / 🎁 奖品（超管）/ ⚙️ 规则（超管）
+var _lyTab = 'clienti';
+try { _lyTab = sessionStorage.getItem('yf_ly_tab') || 'clienti'; } catch (e) {}
+function lyRenderTabs() {
+  var bar = document.getElementById('ly-tabs'); if (!bar) return;
+  var tabs = [['clienti', '👥 Clienti · 客人'], ['pending', '📦 Asporto da confermare · 外卖待确认']];
+  if (CURRENT_ROLE === 'super') tabs.push(['premi', '🎁 Premi · 奖品目录'], ['regole', '⚙️ Regole · 积分规则']);
+  if (!tabs.some(function(t){ return t[0] === _lyTab; })) _lyTab = 'clienti';
+  bar.innerHTML = tabs.map(function(t){
+    return '<button type="button" class="ly-tab' + (t[0] === _lyTab ? ' on' : '') + '" onclick="lySwitchTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+  }).join('');
+  document.querySelectorAll('.ly-pane').forEach(function(el){
+    el.style.display = (el.getAttribute('data-lytab') === _lyTab) ? '' : 'none';
+  });
+}
+function lySwitchTab(t) {
+  _lyTab = t;
+  try { sessionStorage.setItem('yf_ly_tab', t); } catch (e) {}
+  lyRenderTabs();
 }
 
 async function runExpirePoints() {
