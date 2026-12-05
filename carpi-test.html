@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YIO Fish · Carpi</title>
+<script>
+/* v1.76.5: 测试页面——文件名以 -test.html 结尾（例如 carpi-test.html）时：顶部红条、标题加 [TEST]、不被搜索引擎收录 */
+var YIO_TEST = /-test\.html$/i.test(location.pathname);
+if (YIO_TEST) {
+  try {
+    document.title = '[TEST] ' + document.title;
+    var _rm = document.createElement('meta'); _rm.name = 'robots'; _rm.content = 'noindex,nofollow'; document.head.appendChild(_rm);
+    document.addEventListener('DOMContentLoaded', function () {
+      var b = document.createElement('div');
+      b.id = 'yio-test-bar';
+      b.textContent = '⚠️ TEST · pagina di prova — dati REALI · 测试页面（连的是真实数据）';
+      b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#c0392b;color:#fff;font:600 11px/1.3 system-ui,sans-serif;text-align:center;padding:4px 8px;pointer-events:none;opacity:.9;letter-spacing:.3px';
+      document.body.appendChild(b);
+    });
+  } catch (e) {}
+}
+</script>
+
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="YIO Fish">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+  <!-- yio-error-log -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="/yio-error-log.js?app=carpi"></script>
+<script>
+/* ── v1.77.0 · 三家合一：本店资料（每家店只有这一段不一样）──
+   功能代码都在 yio-app.js（三家共用）；测试页面（xxx-test.html）读 yio-app-test.js */
+window.YIO_STORE = {
+  "id": "carpi",
+  "city": "Carpi",
+  "wa": "393391406020",
+  "tel": "0598726624",
+  "instagram": "yio_fish_carpi",
+  "maps": "https://www.google.com/maps/dir/?api=1&destination=YIO+Fish+Restaurant+-+Sushi+Carpi&destination_place_id=ChIJZYFFEdiNf0cRrsH3-9a0o2M",
+  "footer_address": "Viale dell'Industria, 19, Carpi MO",
+  "lat": 44.7852782,
+  "lng": 10.8631876,
+  "subtitle": "Ristorante Giapponese · Carpi",
+  "phone": "339 140 6020",
+  "address": "Viale dell’Industria, 19 — 41012 Carpi (MO)",
+  "hours": "Lun–Dom: 12:00–15:00 / 19:00–23:30",
+  "lead_html": "Da oltre quindici anni dedichiamo la nostra vita a un'unica arte: l'autentica cucina giapponese. Un percorso che, da quasi quattro anni, ha trovato casa in YIO Fish. Ogni piatto è il risultato di un profondo rispetto per il tempo e per la materia prima: dalla scelta meticolosa degli ingredienti alla precisione millimetrica del taglio. Non offriamo solo una cena, ma un dialogo silenzioso tra la maestria dello chef e il palato dell'ospite. Benvenuti dove il tempo si trasforma in sapore."
+};
+</script>
+</head>
+<body>
+<script>
+/* 每 10 分钟换一次参数：更新 yio-app.js 后最多 10 分钟所有手机都拿到新版 */
+document.write('<script src="' + (YIO_TEST ? 'yio-app-test.js' : 'yio-app.js') + '?t=' + Math.floor(Date.now() / 600000) + '"><\/script>');
+</script>
+<noscript><p style="color:#fff;padding:30px">Per usare il menù attiva JavaScript.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YIO Fish · Legnago</title>
+<script>
+/* v1.76.5: 测试页面——文件名以 -test.html 结尾（例如 carpi-test.html）时：顶部红条、标题加 [TEST]、不被搜索引擎收录 */
+var YIO_TEST = /-test\.html$/i.test(location.pathname);
+if (YIO_TEST) {
+  try {
+    document.title = '[TEST] ' + document.title;
+    var _rm = document.createElement('meta'); _rm.name = 'robots'; _rm.content = 'noindex,nofollow'; document.head.appendChild(_rm);
+    document.addEventListener('DOMContentLoaded', function () {
+      var b = document.createElement('div');
+      b.id = 'yio-test-bar';
+      b.textContent = '⚠️ TEST · pagina di prova — dati REALI · 测试页面（连的是真实数据）';
+      b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#c0392b;color:#fff;font:600 11px/1.3 system-ui,sans-serif;text-align:center;padding:4px 8px;pointer-events:none;opacity:.9;letter-spacing:.3px';
+      document.body.appendChild(b);
+    });
+  } catch (e) {}
+}
+</script>
+
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="YIO Fish">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+  <!-- yio-error-log -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="/yio-error-log.js?app=legnago"></script>
+<script>
+/* ── v1.77.0 · 三家合一：本店资料（每家店只有这一段不一样）──
+   功能代码都在 yio-app.js（三家共用）；测试页面（xxx-test.html）读 yio-app-test.js */
+window.YIO_STORE = {
+  "id": "legnago",
+  "city": "Legnago",
+  "wa": "393773476774",
+  "tel": "+393773476774",
+  "instagram": "yio.fish_legnago",
+  "maps": "https://www.google.com/maps/dir/?api=1&destination=Yio+Fish+Legnago+Viale+Europa+20",
+  "footer_address": "Viale Europa 20, Legnago (VR)",
+  "lat": 45.1852781,
+  "lng": 11.2624608,
+  "subtitle": "Ristorante Giapponese · Legnago",
+  "phone": "377 347 6774",
+  "address": "Viale Europa 20 — Legnago (VR)",
+  "hours": "Lun–Dom: 12:00–15:00 / 19:00–23:30",
+  "lead_html": "Autentica cucina giapponese nel cuore di Legnago: sushi, sashimi e specialità preparati ogni giorno con materie prime fresche e selezionate. \u003c!-- TODO Legnago: 替换为专属介绍文案 -->"
+};
+</script>
+</head>
+<body>
+<script>
+/* 每 10 分钟换一次参数：更新 yio-app.js 后最多 10 分钟所有手机都拿到新版 */
+document.write('<script src="' + (YIO_TEST ? 'yio-app-test.js' : 'yio-app.js') + '?t=' + Math.floor(Date.now() / 600000) + '"><\/script>');
+</script>
+<noscript><p style="color:#fff;padding:30px">Per usare il menù attiva JavaScript.</p></noscript>
+</body>
+</html>
