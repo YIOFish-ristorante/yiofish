@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v4.6: 写请求带 X-Yio-Src=redeem（操作记录里显示"Staff"；Worker v5.48.0 起才带） */
 /* redeem v4.5: 测试页面——文件名以 -test.html 结尾（例如 carpi-test.html）时：顶部红条、标题加 [TEST]、不被搜索引擎收录 */
 var YIO_TEST = /-test\.html$/i.test(location.pathname);
 if (YIO_TEST) {
@@ -558,11 +559,32 @@ input:focus{border-color:var(--gold)}
 
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.5</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.6</div>
 
 <script>
-var APP_VERSION = 'v4.5';
+var APP_VERSION = 'v4.6';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
+// v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
+var _yioSrcOk = false;
+(function(){
+  try {
+    fetch(WORKER_URL + '/', { cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(j){ if (j && j.audit) _yioSrcOk = true; }).catch(function(){});
+    var _of = window.fetch;
+    window.fetch = function(u, o) {
+      try {
+        var m = (o && o.method ? String(o.method) : 'GET').toUpperCase();
+        if (_yioSrcOk && m !== 'GET' && m !== 'HEAD' && typeof u === 'string' && u.indexOf(WORKER_URL) === 0) {
+          o = Object.assign({}, o);
+          var h = new Headers(o.headers || {});
+          h.set('X-Yio-Src', 'redeem');
+          o.headers = h;
+        }
+      } catch (e) {}
+      return _of.apply(this, [u, o]);
+    };
+  } catch (e) {}
+})();
 var _token = '';
 var _store = '';
 var _username = '';
@@ -907,7 +929,7 @@ async function doResetPin() {
   showErr('resetpin-err', '');
   try {
     var res = await fetch(WORKER_URL + '/loyalty/pin/reset-staff', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
+      method: 'POST', headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},   // v4.6: 带上登录凭证，操作记录里能看到是哪个账号重置的
       body: JSON.stringify({ phone: phone, restaurant_id: _store, waiter_password: pwd }),
       cache: 'no-store'
     });

@@ -1,8 +1,9 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.60.0</title>
+<title>Yio Fish Admin v5.61.0</title>
 <script>
+/* admin v5.61.0: 操作记录「📋 Registro · 操作记录」（需 Worker v5.48.0 + SQL_registro_operazioni.sql）；写请求带 X-Yio-Src=admin */
 /* admin v5.60.0: 外卖外送合成一页「🛵 Asporto & Consegna」；营业设置变短；Info 营业时间改名 */
 /* admin v5.59.2: 测试页面——文件名以 -test.html 结尾（例如 carpi-test.html）时：顶部红条、标题加 [TEST]、不被搜索引擎收录 */
 var YIO_TEST = /-test\.html$/i.test(location.pathname);
@@ -292,7 +293,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.60.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.61.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -348,7 +349,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.60.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.61.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -415,7 +416,10 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       <span class="s-ico">🎡</span>Lotteria · 抽奖<span class="s-scope">本店</span>
     </button>
     <div class="s-div" data-grp="sistema"></div>
-    <div class="s-label" data-grp="sistema">Sistema · 系统<span class="s-scope sys">超管</span></div>
+    <div class="s-label" data-grp="sistema">Sistema · 系统</div>
+    <button class="s-btn" id="nav-auditlog" onclick="showPage('auditlog')">
+      <span class="s-ico">📝</span>Registro · 操作记录
+    </button>
     <button class="s-btn" id="nav-permissions" onclick="showPage('permissions')" style="display:none;">
       <span class="s-ico">🔐</span>Permessi · 权限
     </button>
@@ -677,6 +681,29 @@ var RESTAURANT_ID = 'carpi'; // 默认，会被showStoreSelect覆盖
 var CURRENT_ROLE = 'super'; // 'super' 或 'store_admin'
 var ADMIN_TOKEN = '';        // 登录后从 Worker 拿到
 
+// v5.61.0: 操作记录——写请求加上 X-Yio-Src=admin，Worker 记录"来自后台"。
+// 先问 Worker 是否支持（v5.48.0 起健康检查回 audit:1）；旧 Worker 不认这个请求头，带了会被浏览器拦下，所以不支持就不带。
+var _yioSrcOk = false;
+(function(){
+  try {
+    fetch(WORKER_URL + '/', { cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(j){ if (j && j.audit) _yioSrcOk = true; }).catch(function(){});
+    var _of = window.fetch;
+    window.fetch = function(u, o) {
+      try {
+        var m = (o && o.method ? String(o.method) : 'GET').toUpperCase();
+        if (_yioSrcOk && m !== 'GET' && m !== 'HEAD' && typeof u === 'string' && u.indexOf(WORKER_URL) === 0) {
+          o = Object.assign({}, o);
+          var h = new Headers(o.headers || {});
+          h.set('X-Yio-Src', 'admin');
+          o.headers = h;
+        }
+      } catch (e) {}
+      return _of.apply(this, [u, o]);
+    };
+  } catch (e) {}
+})();
+
 // ── v5.56.5: 登录过期检测 ──
 // 登录令牌 7 天有效。后台一直开着（如店里平板）超过 7 天后，旧版所有保存都会失败、只提示"保存失败"。
 // 现在：每个带令牌发往 Worker 的请求，发出前先看令牌是否过期；过期就提示并回到登录页，不再发出请求。
@@ -743,7 +770,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.60.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.61.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1166,7 +1193,8 @@ var PERM_DEFS = [
   // v5.58.4: 侧栏功能分店开关（BOX 套餐 / 错误日志 / 权限管理 / 店铺管理员 / 数据备份 一律只给超管，不做开关）
   ['nav_consegna','🛵 外卖外送：Consegna 排班'],
   ['nav_reservations','📅 PRENOTAZIONI'],
-  ['nav_lottery','🎡 Lotteria (solo il proprio ristorante)']
+  ['nav_lottery','🎡 Lotteria (solo il proprio ristorante)'],
+  ['nav_auditlog','📝 Registro operazioni · 操作记录（只看本店）']
 ];
 // v5.58.4: 默认关闭的权限（没记录 = 不给）；其余没记录 = 给
 var PERM_DEFAULT_OFF = ['loyalty_correction', 'nav_lottery'];
@@ -1266,7 +1294,7 @@ async function loadMyPermissions() {
     if (typeof renderSettings === 'function' && typeof _page !== 'undefined' && _page === 'settings') {
       renderSettings();
     }
-    if (typeof _page !== 'undefined' && _page === 'consegna-schedule') renderConsegnaSchedulePage();   // v5.60.0
+    if (typeof _page !== 'undefined' && _page === 'consegna-schedule') renderConsegnaSchedulePage();   // v5.61.0
   } catch(e) { console.error('loadMyPermissions:', e); }
 }
 
@@ -1308,7 +1336,10 @@ function applyPermissions(myPerms) {
   if (_lotBtn) _lotBtn.style.display = (CURRENT_ROLE === 'super' || myPerms['nav_lottery'] === true) ? '' : 'none';
   // v5.58.4: Consegna 排班开关（默认开）
   var _csBtn = document.getElementById('nav-consegna');
-  if (_csBtn) _csBtn.style.display = _asportoPageAllowed(myPerms) ? '' : 'none';   // v5.60.0: 合并页，有一块能看就显示
+  if (_csBtn) _csBtn.style.display = _asportoPageAllowed(myPerms) ? '' : 'none';   // v5.61.0: 合并页，有一块能看就显示
+  // v5.61.0: 操作记录（默认开，分店只看本店——Worker 强制）
+  var _alBtn = document.getElementById('nav-auditlog');
+  if (_alBtn) _alBtn.style.display = (myPerms['nav_auditlog'] === false) ? 'none' : '';
   // v5.58.2/v5.58.4: 超管专属菜单——店铺管理员一律隐藏（BOX 套餐保存只有超管能做，也归这里）
   ['nav-permissions', 'nav-store-admin', 'nav-backup', 'nav-errorlog', 'nav-boxes', 'nav-eventi'].forEach(function(id){
     var el = document.getElementById(id); if (el) el.style.display = 'none';
@@ -1476,6 +1507,146 @@ function escapeHtml(s) {
     .replace(/'/g, '&#39;');
 }
 
+// ════════════════════════════════════════════════════════════
+// v5.61.0 · 📝 Registro · 操作记录（Worker v5.48.0 /admin/audit-log）
+// ════════════════════════════════════════════════════════════
+var _alF = { store: '', actor: '', days: '7', kind: '' };
+var _alRows = [], _alNext = null, _alBusy = false;
+function _alStoreName(id) {
+  if (!id) return '—';
+  try { var st = (STORES || []).find(function(x){ return x.id === id; }); if (st) return st.name.replace(/^Yio Fish\s*/i, ''); } catch (e) {}
+  return String(id).toUpperCase();
+}
+function _alSrc(s) {
+  s = String(s || '');
+  if (/redeem/i.test(s)) return '🧾 Staff';
+  if (/admin/i.test(s)) return '🖥 Admin';
+  if (/lottery/i.test(s)) return '🎡 Lotteria';
+  return s ? _lyEsc(s) : '';
+}
+function _alTime(t) {
+  try {
+    var d = new Date(t);
+    return d.toLocaleString('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  } catch (e) { return String(t || ''); }
+}
+function _alDishName(target) {
+  var m = /^dishes_v2 .*\bid=eq\.([^&\s]+)/.exec(String(target || ''));
+  if (!m) return '';
+  try { var d = I.find(function(x){ return String(x.id) === decodeURIComponent(m[1]); }); return d ? d.name : ''; } catch (e) { return ''; }
+}
+function renderAuditLogPage() {
+  var isSuper = CURRENT_ROLE === 'super';
+  var storeSel = '';
+  if (isSuper) {
+    storeSel = '<select id="al-store" class="form-control" style="width:auto;padding:6px 10px" onchange="alFilter()">'
+      + '<option value="">Tutti i ristoranti · 全部店</option>'
+      + (STORES || []).map(function(st){ return '<option value="' + _lyEsc(st.id) + '"' + (_alF.store === st.id ? ' selected' : '') + '>' + _lyEsc(st.name) + '</option>'; }).join('')
+      + '</select>';
+  }
+  var opt = function(v, l, cur){ return '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + l + '</option>'; };
+  $('content').innerHTML =
+    '<div class="page-head"><div><h1>📝 Registro · 操作记录</h1><p>'
+    + (isSuper ? '所有店' : _lyEsc(_curStoreName()) + ' · 只显示本店')
+    + ' · 后台和员工端（redeem）每一次成功的修改，最新的在最上面</p></div></div>'
+    + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">'
+    + storeSel
+    + '<select id="al-days" class="form-control" style="width:auto;padding:6px 10px" onchange="alFilter()">'
+    +   opt('1', 'Oggi · 今天', _alF.days) + opt('7', 'Ultimi 7 giorni · 7 天', _alF.days) + opt('30', 'Ultimi 30 giorni · 30 天', _alF.days)
+    +   opt('90', 'Ultimi 90 giorni · 90 天', _alF.days) + opt('all', 'Tutto · 全部', _alF.days)
+    + '</select>'
+    + '<select id="al-kind" class="form-control" style="width:auto;padding:6px 10px" onchange="alFilter()">'
+    +   opt('', 'Tutte le azioni · 全部', _alF.kind) + opt('punti', '⭐ Punti, PIN, premi · 积分', _alF.kind)
+    +   opt('menu', '🍣 Menu e piatti · 菜单', _alF.kind) + opt('impostazioni', '⚙️ Impostazioni · 设置', _alF.kind)
+    +   opt('login', '🔑 Accessi · 登录', _alF.kind)
+    + '</select>'
+    + '<input id="al-actor" class="form-control" style="width:160px;padding:6px 10px" placeholder="Account · 账号" value="' + _lyEsc(_alF.actor) + '" onkeydown="if(event.key===\'Enter\')alFilter()">'
+    + '<button class="btn btn-sm" onclick="alFilter()">🔍 Cerca · 查</button>'
+    + '</div>'
+    + '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.6">点一行看详细内容。密码、PIN 一律显示 ***。记录保留约 400 天。'
+    + '分店员工共用一个账号时，这里只能看到账号名（员工端加分如填了服务员名字会一起显示）。</div>'
+    + '<div id="al-list" style="display:flex;flex-direction:column;gap:6px">Caricamento… · 加载中…</div>'
+    + '<div id="al-more" style="margin-top:12px"></div>';
+  alLoad(true);
+}
+function alFilter() {
+  var g = function(id){ var e = document.getElementById(id); return e ? e.value : ''; };
+  _alF.store = g('al-store'); _alF.days = g('al-days') || '7'; _alF.kind = g('al-kind'); _alF.actor = (g('al-actor') || '').trim();
+  alLoad(true);
+}
+async function alLoad(reset) {
+  if (_alBusy) return;
+  _alBusy = true;
+  if (reset) { _alRows = []; _alNext = 0; }
+  try {
+    var q = new URLSearchParams();
+    if (_alF.store) q.set('restaurant_id', _alF.store);
+    if (_alF.actor) q.set('actor', _alF.actor);
+    if (_alF.kind) q.set('kind', _alF.kind);
+    if (_alF.days !== 'all') {
+      // 从意大利时间"今天 0 点"往前算
+      var now = new Date();
+      var romeToday = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Rome' }));
+      var offMs = Math.round((romeToday.getTime() - now.getTime()) / 60000) * 60000;
+      var start = new Date(romeToday.getFullYear(), romeToday.getMonth(), romeToday.getDate()).getTime() - offMs;
+      start -= (parseInt(_alF.days, 10) - 1) * 86400000;
+      q.set('from', new Date(start).toISOString());
+    }
+    q.set('offset', String(_alNext || 0));
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var r = await fetch(WORKER_URL + '/admin/audit-log?' + q.toString(), { headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' });
+    var j = {};
+    try { j = await r.json(); } catch (e) {}
+    var list = document.getElementById('al-list');
+    if (!list) return;
+    if (r.status === 404 && !j.rows) {
+      list.innerHTML = '<div class="card" style="padding:16px 20px;color:#c0392b">⚠️ Worker 还是旧版本：请先部署 Worker v5.48.0。</div>';
+      return;
+    }
+    if (!r.ok) { list.innerHTML = '<div class="card" style="padding:16px 20px;color:#c0392b">❌ ' + _lyEsc(j.error || ('HTTP ' + r.status)) + '</div>'; return; }
+    if (j.need_sql) {
+      list.innerHTML = '<div class="card" style="padding:16px 20px;color:#c0392b">⚠️ 数据库里还没有操作记录表：请在 Supabase → SQL Editor 跑 <b>SQL_registro_operazioni.sql</b>（跑完以后的修改才会被记录）。</div>';
+      document.getElementById('al-more').innerHTML = '';
+      return;
+    }
+    _alRows = _alRows.concat(j.rows || []);
+    _alNext = j.next_offset;
+    alRender();
+  } catch (e) {
+    var l2 = document.getElementById('al-list'); if (l2) l2.innerHTML = '❌ ' + _lyEsc(e.message);
+  } finally { _alBusy = false; }
+}
+function alRender() {
+  var list = document.getElementById('al-list'); if (!list) return;
+  if (!_alRows.length) { list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:10px 0">Nessuna operazione · 这段时间没有记录</div>'; }
+  else list.innerHTML = _alRows.map(function(r, i){
+    var dn = _alDishName(r.target);
+    var isLogin = /^Accesso/.test(r.action || '');
+    var del = /elimina|删除/i.test(r.action || '');
+    var color = isLogin ? 'var(--muted)' : (del ? '#c0392b' : 'var(--text)');
+    return '<div class="card" style="padding:10px 14px;cursor:pointer" onclick="alToggle(' + i + ')">'
+      + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;font-size:12px;color:var(--muted)">'
+      +   '<span style="font-variant-numeric:tabular-nums">' + _alTime(r.created_at) + '</span>'
+      +   '<span style="color:var(--gold);font-weight:600">' + _lyEsc(_alStoreName(r.restaurant_id)) + '</span>'
+      +   '<span>👤 ' + _lyEsc(r.actor || '?') + (r.actor_role === 'super_admin' ? ' <span style="font-size:10px">(super)</span>' : '') + '</span>'
+      +   '<span>' + _alSrc(r.source) + '</span>'
+      + '</div>'
+      + '<div style="font-size:14px;margin-top:4px;color:' + color + '">' + _lyEsc(r.action || '')
+      +   (dn ? ' · <b>' + _lyEsc(dn) + '</b>' : '') + '</div>'
+      + (r.summary ? '<div style="font-size:12px;color:var(--text2);margin-top:2px">' + _lyEsc(r.summary) + '</div>' : '')
+      + '<pre id="al-d-' + i + '" style="display:none;margin:8px 0 0;font-size:11px;white-space:pre-wrap;word-break:break-all;background:var(--s2);padding:8px 10px;border-radius:6px;color:var(--text2)">'
+      +   _lyEsc((r.target ? 'target: ' + r.target + '\n' : '') + (r.detail ? JSON.stringify(r.detail, null, 2) : '')) + '</pre>'
+      + '</div>';
+  }).join('');
+  var more = document.getElementById('al-more');
+  if (more) more.innerHTML = (_alNext !== null && _alNext !== undefined)
+    ? '<button class="btn btn-sm" onclick="alLoad(false)">⬇ Carica altri · 加载更多</button>' : '';
+}
+function alToggle(i) {
+  var e = document.getElementById('al-d-' + i);
+  if (e) e.style.display = (e.style.display === 'none') ? 'block' : 'none';
+}
+
 async function renderErrorLogPage() {
   var content = document.getElementById('content');
   if (!content) return;
@@ -1594,7 +1765,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.60.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.61.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -1605,6 +1776,7 @@ async function switchStore(storeId) {
   if (_page === 'loyalty' && typeof renderLoyaltyPage === 'function') {
     renderLoyaltyPage();
   }
+  if (_page === 'auditlog' && typeof renderAuditLogPage === 'function') renderAuditLogPage();   // v5.61.0
   if (_page === 'lottery' && typeof renderLotteryPage === 'function') {
     renderLotteryPage();
   }
@@ -1929,7 +2101,8 @@ function showPage(p){
     var _off = (p === 'lottery' && _mp['nav_lottery'] !== true)
       || (p === 'consegna-schedule' && !_asportoPageAllowed(_mp))
       || (p === 'reservations' && _mp['nav_reservations'] === false)
-      || (p === 'loyalty' && _mp['loyalty_correction'] !== true);
+      || (p === 'loyalty' && _mp['loyalty_correction'] !== true)
+      || (p === 'auditlog' && _mp['nav_auditlog'] === false);
     if (_off) { toast('⛔ Funzione non abilitata per questo ristorante · 本店未开通'); return; }
   }
   if (p==='permissions') {
@@ -1978,6 +2151,13 @@ function showPage(p){
       + '• 建议<b>每周</b>下载一次。</div>'
       + '<button class="btn btn-gold" onclick="downloadBackup()">📥 Scarica backup · 下载备份</button>'
       + '</div>';
+    return;
+  }
+  if (p === 'auditlog') {   // v5.61.0
+    _page = 'auditlog';
+    document.querySelectorAll('.s-btn').forEach(function(b){ b.classList.remove('active'); });
+    var nbal = document.getElementById('nav-auditlog'); if (nbal) nbal.classList.add('active');
+    renderAuditLogPage();
     return;
   }
   if (p === 'errorlog') {
@@ -4974,7 +5154,7 @@ async function deleteBox(boxId, boxName) {
   } catch(e) { toast('❌ ' + e.message); }
 }
 
-// v5.60.0: 外卖外送合成一页——开关 + Asporto 折扣门槛 + 外送距离价格 + Consegna 排班
+// v5.61.0: 外卖外送合成一页——开关 + Asporto 折扣门槛 + 外送距离价格 + Consegna 排班
 function _curStoreName() {
   try {
     var st = (typeof STORES !== 'undefined') && STORES.find(function(x){ return x.id === RESTAURANT_ID; });
@@ -5178,7 +5358,7 @@ async function toggleSetting(key, val){
     patch[key] = _SETTINGS[key];
     await saveSettingsToDB(patch);
     toast(_SETTINGS[key] ? '✅ 已开启' : '✅ 已关闭');
-    if (_page === 'consegna-schedule') renderConsegnaSchedulePage(); else renderSettings();   // v5.60.0
+    if (_page === 'consegna-schedule') renderConsegnaSchedulePage(); else renderSettings();   // v5.61.0
   } catch(e) { toast('❌ 保存失败: '+e.message); }
 }
 
