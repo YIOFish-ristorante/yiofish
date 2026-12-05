@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>YIO Fish · Staff Fedeltà</title>
+<script>
+/* redeem v5.0: 界面重新设计——底部 4 个按钮（Cassa 收银 / Richieste 待处理 / Prenotazioni 预订 / Oggi 今日）、右上角 ☰ 放不常用功能；
+   电脑宽屏左右两栏（左边一直是 Cassa）；新增「Oggi」：营业/外卖/外送开关 + 菜品售罄；顶部输入框可输入手机号或兑换码。流程和接口不变 */
+/* redeem v4.6: 写请求带 X-Yio-Src=redeem（操作记录里显示"Staff"；Worker v5.48.0 起才带） */
+/* redeem v4.5: 测试页面——文件名以 -test.html 结尾（例如 carpi-test.html）时：顶部红条、标题加 [TEST]、不被搜索引擎收录 */
+var YIO_TEST = /-test\.html$/i.test(location.pathname);
+if (YIO_TEST) {
+  try {
+    document.title = '[TEST] ' + document.title;
+    var _rm = document.createElement('meta'); _rm.name = 'robots'; _rm.content = 'noindex,nofollow'; document.head.appendChild(_rm);
+    document.addEventListener('DOMContentLoaded', function () {
+      var b = document.createElement('div');
+      b.id = 'yio-test-bar';
+      b.textContent = '⚠️ TEST · pagina di prova — dati REALI · 测试页面（连的是真实数据）';
+      b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#c0392b;color:#fff;font:600 11px/1.3 system-ui,sans-serif;text-align:center;padding:4px 8px;pointer-events:none;opacity:.9;letter-spacing:.3px';
+      document.body.appendChild(b);
+    });
+  } catch (e) {}
+}
+</script>
+
+<link rel="icon" type="image/png" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f1ec;--surface:#fff;
+  --gold:#b8902e;--gold-lt:#d4ab48;
+  --green:#27ae60;--red:#c0392b;
+  --text:#1a1510;--muted:#7a7060;--muted2:#b0a898;
+  --border:#e2ddd4;--r:6px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0 0 40px}
+.topbar{width:100%;background:#1a1510;color:#f4f1ec;padding:0 20px;height:54px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:28px}
+.t-left{display:flex;align-items:center;gap:10px}
+.t-logo{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;letter-spacing:4px}
+.t-sub{font-size:11px;color:rgba(244,241,236,.4);letter-spacing:1px}
+.t-staff{font-size:11px;color:rgba(212,171,72,.8);letter-spacing:.5px}
+.wrap{width:100%;max-width:420px;padding:0 16px}
+.card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:24px;width:100%;margin-bottom:16px}
+.logo-area{text-align:center;margin-bottom:28px}
+.logo-area .brand{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;letter-spacing:6px;color:#1a1510}
+.logo-area .sub{font-size:12px;color:var(--muted);letter-spacing:2px;margin-top:4px}
+h2{font-size:16px;font-weight:600;margin-bottom:16px;color:var(--text)}
+.field-label{font-size:11px;color:var(--muted);margin-bottom:4px;letter-spacing:.5px}
+input[type=text],input[type=password],input[type=tel],input[type=number]{
+  width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r);
+  font-size:15px;font-family:inherit;background:var(--bg);color:var(--text);
+  outline:none;transition:border-color .2s;margin-bottom:12px
+}
+input:focus{border-color:var(--gold)}
+.btn{display:block;width:100%;padding:12px;border:none;border-radius:var(--r);
+  font-size:14px;font-family:inherit;font-weight:500;cursor:pointer;transition:all .15s;letter-spacing:.5px}
+.btn-gold{background:var(--gold);color:#fff}
+.btn-gold:hover{background:var(--gold-lt)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);margin-top:8px}
+.btn-ghost:hover{background:var(--bg)}
+.btn-green{background:var(--green);color:#fff;margin-top:8px}
+.btn-green:hover{opacity:.9}
+.msg{padding:12px 14px;border-radius:var(--r);font-size:13px;margin-bottom:12px;line-height:1.5}
+.msg-err{background:#fdf0ee;color:var(--red);border:1px solid rgba(192,57,43,.2)}
+.msg-ok{background:#edfaf3;color:var(--green);border:1px solid rgba(39,174,96,.2)}
+.msg-info{background:#fdf8ee;color:#7a6020;border:1px solid rgba(184,144,46,.2)}
+.reward-box{background:var(--bg);border-radius:var(--r);padding:16px;margin-bottom:16px;border:1px solid var(--border)}
+.reward-name{font-size:18px;font-weight:600;color:var(--text);margin-bottom:4px}
+.reward-desc{font-size:13px;color:var(--muted);margin-bottom:8px}
+.reward-pts{font-size:13px;color:var(--gold);font-weight:500}
+.customer-info{font-size:12px;color:var(--muted);margin-top:6px}
+.success-box{text-align:center;padding:24px 0}
+.success-icon{font-size:56px;margin-bottom:12px}
+.success-title{font-size:20px;font-weight:600;color:var(--green);margin-bottom:6px}
+.success-sub{font-size:13px;color:var(--muted);white-space:pre-line}
+/* v4.1: 加分 / 兑换后，大字显示这次加了(扣了)多少分 + 账户总积分，方便店员告诉客人 */
+.pts-box{margin:14px auto 4px;padding:14px 12px;border-radius:12px;background:#fdf8ee;border:1px solid rgba(184,144,46,.35);max-width:320px;text-align:center}
+.pts-box .pb-delta{font-size:44px;font-weight:700;line-height:1.05}
+.pts-box .pb-delta.plus{color:#27ae60}
+.pts-box .pb-delta.minus{color:#c0392b}
+.pts-box .pb-lbl{font-size:12px;color:#7a7060;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.pts-box .pb-sep{height:1px;background:rgba(184,144,46,.3);margin:12px 0}
+.pts-box .pb-total{font-size:34px;font-weight:700;color:#b8902e;line-height:1.05}
+.pts-box .pb-who{font-size:12px;color:#7a7060;margin-top:8px}
+.ck-done{position:relative;margin-top:10px}
+.ck-done .pts-box{max-width:none;margin:0}
+.ck-done .ck-x{position:absolute;top:6px;right:8px;border:none;background:transparent;font-size:18px;color:#7a7060;cursor:pointer}
+.menu-grid{display:flex;flex-direction:column;gap:10px}
+.menu-item{display:flex;align-items:center;gap:14px;padding:16px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s}
+.menu-item:hover{border-color:var(--gold);background:#fdf8ee}
+.menu-icon{font-size:26px;flex-shrink:0}
+.menu-label{font-size:14px;font-weight:500;letter-spacing:.5px}
+.menu-desc{font-size:11px;color:var(--muted);margin-top:2px}
+/* v3.8 收银台扫码客人名单 */
+#cassa-panel{width:100%;margin-bottom:16px}
+.ck-card{background:var(--surface);border:2px solid var(--gold);border-radius:var(--r);padding:14px 16px}
+.ck-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ck-title{font-size:14px;font-weight:600}
+.ck-count{background:var(--red);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;margin-left:6px;vertical-align:1px}
+.ck-toggle{background:none;border:1px solid var(--border);border-radius:14px;padding:3px 10px;font-size:11px;color:var(--muted);cursor:pointer;font-family:inherit;white-space:nowrap}
+.ck-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border);flex-wrap:wrap}
+.ck-row:first-of-type{border-top:none}
+.ck-who{flex:1 1 150px;min-width:0}
+.ck-last4{font-size:22px;font-weight:700;letter-spacing:2px;color:var(--text)}
+.ck-sub{font-size:11px;color:var(--muted)}
+.ck-new{animation:ckFlash 1.2s ease 3}
+@keyframes ckFlash{0%,100%{background:transparent}50%{background:#fdf3d8}}
+.ck-act{display:flex;align-items:center;gap:6px}
+.ck-act input{width:82px;margin:0;padding:9px 10px;font-size:18px;text-align:center;font-weight:600}
+.ck-ok{width:auto;margin:0;padding:10px 14px;font-size:13px;background:var(--green);color:#fff;border:none;border-radius:var(--r);cursor:pointer;font-family:inherit;white-space:nowrap}
+.ck-ok:disabled{opacity:.5}
+.ck-x{width:auto;margin:0;padding:10px 10px;font-size:13px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:var(--r);cursor:pointer}
+/* v4.2 扫码枪（USB 串口 COM，Chrome/Edge 电脑版） */
+.t-right{display:flex;align-items:center;gap:10px}
+.sc-btn{background:transparent;border:1px solid rgba(212,171,72,.45);color:rgba(244,241,236,.8);border-radius:14px;padding:4px 10px;font-size:11px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.sc-btn.on{border-color:rgba(39,174,96,.7);color:#7bd88f}
+.sc-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2000;background:#1a1510;color:#f4f1ec;padding:10px 16px;border-radius:20px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+
+/* ═══ v5.0 新界面 ═══ */
+body{padding:0 0 calc(84px + env(safe-area-inset-bottom,0px))}
+.topbar{position:sticky;top:0;z-index:50;margin-bottom:16px;padding:0 14px}
+.t-store{font-size:12px;color:var(--gold-lt);letter-spacing:1px;font-weight:500}
+.more-btn{background:transparent;border:1px solid rgba(244,241,236,.25);color:#f4f1ec;border-radius:8px;width:38px;height:34px;font-size:18px;cursor:pointer;line-height:1}
+.more-menu{position:fixed;right:10px;top:58px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);min-width:250px;z-index:70;padding:6px}
+.more-menu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:none;background:none;font:inherit;font-size:14px;color:var(--text);border-radius:8px;cursor:pointer}
+.more-menu button:hover{background:var(--bg)}
+.more-menu .mm-sep{height:1px;background:var(--border);margin:4px 8px}
+.more-menu .mm-who{font-size:11px;color:var(--muted);padding:8px 14px 4px}
+.more-bg{position:fixed;inset:0;z-index:65}
+.app{width:100%;max-width:460px;padding:0 14px;margin:0 auto}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#1a1510;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.tab{background:none;border:none;color:rgba(244,241,236,.55);font:inherit;font-size:11px;letter-spacing:.3px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.tab .tb-ic{font-size:21px;line-height:1;filter:grayscale(1);opacity:.75}
+.tab.on{color:var(--gold-lt)}
+.tab.on .tb-ic{filter:none;opacity:1}
+.tb-badge{position:absolute;top:1px;left:56%;background:var(--red);color:#fff;border-radius:9px;font-size:10px;font-weight:600;padding:0 6px;line-height:17px;min-width:17px;text-align:center}
+body:not([data-tab="cassa"]) #col-left{display:none}
+body[data-step="login"] #app{display:none}
+body:not([data-step="login"]) #login-wrap{display:none}
+body[data-step="login"] .more-btn{display:none}
+.omni-card{border:2px solid var(--gold)}
+.omni{display:flex;gap:8px}
+.omni input{margin:0;font-size:20px;letter-spacing:1px;padding:13px 14px;font-weight:600;background:#fff}
+.omni .btn{width:auto;padding:0 18px;font-size:15px}
+.omni-hint{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+.big-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.big-act{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:18px 8px 16px;text-align:center;cursor:pointer;font:inherit;color:var(--text);transition:all .15s}
+.big-act:hover{border-color:var(--gold);background:#fdf8ee}
+.big-act .ba-ic{font-size:30px;line-height:1}
+.big-act .ba-t{font-size:13px;font-weight:600;margin-top:8px;letter-spacing:.8px}
+.big-act .ba-s{font-size:11px;color:var(--muted);margin-top:2px}
+.sec-title{font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin:4px 2px 8px}
+.back-btn{width:auto !important;padding:5px 12px !important;font-size:12px !important;margin-top:0 !important}
+#inbox-items .back-btn,#step-reservations .back-btn,#step-oggi .back-btn{display:none}
+/* Oggi */
+.og-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.og-row:last-child{border-bottom:none}
+.og-lbl{font-size:15px;font-weight:500}
+.og-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.og-sw{min-width:92px;padding:9px 12px;border-radius:20px;border:1px solid transparent;font:inherit;font-weight:600;font-size:13px;cursor:pointer;flex-shrink:0}
+.og-sw.on{background:#e8f6ee;color:#1e8449;border-color:rgba(30,132,73,.25)}
+.og-sw.off{background:#fdecea;color:var(--red);border-color:rgba(192,57,43,.25)}
+.og-sw:disabled{opacity:.5}
+.og-search{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.og-search input{margin:0}
+.og-filter{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;margin:6px 0 4px;cursor:pointer}
+.og-dish{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.og-dname{font-size:14px;min-width:0}
+.og-dname .no{color:var(--muted);font-size:12px;margin-right:6px}
+.og-dname .off{color:var(--muted2);font-size:11px;margin-left:6px}
+.og-dbtn{flex-shrink:0;border-radius:16px;padding:7px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--muted)}
+.og-dbtn.so{background:#fff;border-color:#1e8449;color:#1e8449}
+.og-sold .og-dname{color:var(--red);font-weight:500}
+@media (max-width:600px){.t-sub,#topbar-staff{display:none !important}}
+.sc-toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+@media (min-width:980px){.sc-toast{bottom:28px}}
+.og-cat{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid var(--border);cursor:pointer;font-weight:500;font-size:14px}
+.og-cat .cnt{font-size:11px;color:var(--muted);font-weight:400}
+.og-sold{background:#fdf0ee;border:1px solid rgba(192,57,43,.2);border-radius:10px;padding:4px 12px;margin:10px 0}
+.og-sold .og-dish:last-child{border-bottom:none}
+@media (min-width:980px){
+  body{padding-bottom:30px}
+  .app{max-width:1200px;display:grid;grid-template-columns:420px minmax(0,1fr);gap:24px;align-items:start}
+  #col-left{display:block !important;position:sticky;top:70px;max-height:calc(100vh - 80px);overflow-y:auto}
+  body:not([data-step="login"]) #step-home{display:block !important}
+  .tabbar{position:sticky;top:62px;bottom:auto;z-index:30;border-radius:12px;grid-template-columns:repeat(3,1fr);margin-bottom:16px;padding:4px}
+  .tab[data-tab="cassa"]{display:none}
+  .tab{flex-direction:row;justify-content:center;gap:8px;font-size:13px;padding:10px 0}
+  .tb-badge{position:static;margin-left:2px}
+}
+</style>
+</head>
+<body data-step="login">
+
+<div class="topbar">
+  <div class="t-left">
+    <span class="t-logo">YIO</span>
+    <span class="t-sub">AREA STAFF</span>
+  </div>
+  <div class="t-right">
+    <span class="t-staff" id="topbar-staff" style="display:none"></span>
+    <button class="sc-btn" id="sc-btn" style="display:none" onclick="scConnect()" title="Scanner USB (COM)">🔌 Scanner</button>
+    <button class="more-btn" id="more-btn" onclick="moreToggle()" aria-label="Altro">☰</button>
+  </div>
+</div>
+<div class="sc-toast" id="sc-toast" style="display:none"></div>
+<div class="more-bg" id="more-bg" style="display:none" onclick="moreToggle(false)"></div>
+<div class="more-menu" id="more-menu" style="display:none">
+  <div class="mm-who" id="mm-who"></div>
+  <button onclick="moreGo('lotwins')">🎡 <span>Lotteria · premi e ricerca</span></button>
+  <button onclick="moreGo('resetpin')">🔑 <span>Reset PIN cliente</span></button>
+  <button onclick="moreGo('changepwd')">🔒 <span>Cambia password</span></button>
+  <button onclick="moreGo('ordine')">↕️ <span>Riordina pulsanti e sezioni</span></button>
+  <button id="mm-scanner" onclick="moreToggle(false);scConnect()">🔌 <span>Scanner USB</span></button>
+  <div class="mm-sep"></div>
+  <button onclick="moreToggle(false);doLogout()" style="color:var(--red)">⎋ <span>Esci</span></button>
+</div>
+
+<div class="wrap" id="login-wrap">
+  <!-- STEP: login -->
+  <div id="step-login">
+    <div class="logo-area">
+      <div class="brand">YIO FISH</div>
+      <div class="sub">AREA STAFF · FEDELTÀ</div>
+    </div>
+    <div class="card">
+      <h2>🔐 Accesso Staff</h2>
+      <div id="login-err"></div>
+      <div id="saved-hint" style="display:none;background:#fdf8ee;border-radius:var(--r);padding:10px 12px;margin-bottom:12px;font-size:12px;color:#7a6020;display:none;justify-content:space-between;align-items:center">
+        <span id="saved-hint-text"></span>
+        <button onclick="clearSavedCredentials()" style="background:none;border:none;color:#c0392b;font-size:11px;cursor:pointer;font-family:inherit;padding:0;margin-left:8px;white-space:nowrap">✕ Dimentica</button>
+      </div>
+      <div class="field-label">Username</div>
+      <input type="text" id="inp-user" placeholder="Es. marco" autocomplete="username"
+        onkeydown="if(event.keyCode===13)document.getElementById('inp-pwd').focus()">
+      <div class="field-label">Password</div>
+      <input type="password" id="inp-pwd" placeholder="••••••" autocomplete="current-password"
+        onkeydown="if(event.keyCode===13)doLogin()">
+      <button class="btn btn-gold" onclick="doLogin()">Accedi</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="app" id="app">
+  <div class="col-left" id="col-left">
+  <!-- STEP: home（Cassa 首页） v5.0 -->
+  <div id="step-home" style="display:none">
+    <div id="home-items">
+  <!-- v3.8: 收银台扫码客人名单（登录后在每个页面顶部显示） -->
+  <div id="cassa-panel" data-mv="cassa" style="display:none">
+    <div class="ck-card">
+      <div class="ck-head">
+        <div class="ck-title">🧾 Clienti in cassa <span class="ck-count" id="ck-count" style="display:none"></span></div>
+        <button class="ck-toggle" id="ck-toggle" onclick="ckToggle()"></button>
+      </div>
+      <div id="ck-toast"></div>
+      <div id="ck-err"></div>
+      <div id="ck-list"></div>
+    </div>
+  </div>
+
+    <div class="card omni-card" data-mv="omni">
+      <div class="omni">
+        <input type="text" id="omni" placeholder="Telefono o codice" autocomplete="off" inputmode="text"
+          onkeydown="if(event.keyCode===13)omniGo()">
+        <button class="btn btn-gold" onclick="omniGo()">Vai</button>
+      </div>
+      <div class="omni-hint">📱 Numero del cliente → aggiungi punti · 🎁 Codice di 8 cifre → riscatta premio<span id="omni-sc-hint"></span></div>
+    </div>
+    <div class="big-actions" data-mv="azioni">
+      <button class="big-act" onclick="showStep('addpunti-choose')"><div class="ba-ic">⭐</div><div class="ba-t">AGGIUNGI PUNTI</div><div class="ba-s">QR o numero</div></button>
+      <button class="big-act" onclick="showStep('riscatta-choose')"><div class="ba-ic">🎁</div><div class="ba-t">RISCATTA PREMIO</div><div class="ba-s">QR o codice</div></button>
+    </div>
+    </div>
+    <div id="undo-banner"></div>
+  </div>
+
+  </div>
+
+  <div class="col-right" id="col-right">
+    <nav class="tabbar" id="tabbar" data-mvgroup="tabs">
+      <button class="tab" data-mv="cassa" data-tab="cassa" onclick="goTab('cassa')"><span class="tb-ic">🧾</span><span>Cassa</span></button>
+      <button class="tab" data-mv="richieste" data-tab="richieste" onclick="goTab('richieste')"><span class="tb-ic">📥</span><span>Richieste</span><span class="tb-badge" id="tb-req-badge" style="display:none"></span></button>
+      <button class="tab" data-mv="prenotazioni" data-tab="prenotazioni" onclick="goTab('prenotazioni')"><span class="tb-ic">📅</span><span>Prenotazioni</span></button>
+      <button class="tab" data-mv="oggi" data-tab="oggi" onclick="goTab('oggi')"><span class="tb-ic">☀️</span><span>Oggi</span></button>
+    </nav>
+    <div style="display:none"><span id="pinreq-badge" style="display:none"></span><span id="lottery-badge" style="display:none"></span></div>
+
+  <!-- v5.0: Richieste（待处理）= 外卖积分 + PIN + 抽奖，三块顺序可调 -->
+  <div id="inbox-items">
+  <!-- STEP: pending (待确认积分列表) -->
+  <div id="step-pending" data-mv="asporto" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">📦 Punti asporto da confermare</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Conferma per assegnare i punti al cliente, oppure annulla se l'ordine non è stato ritirato.</div>
+      <div id="pending-toast"></div>
+      <div id="pending-err"></div>
+      <div id="pending-list">Caricamento...</div>
+      <button class="btn btn-ghost" style="margin-top:12px" onclick="loadPending()">🔄 Aggiorna</button>
+    </div>
+  </div>
+
+  <!-- STEP: pinreq (PIN 首设确认，方案B) -->
+  <div id="step-pinreq" data-mv="pin" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">🔐 Richieste primo PIN</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Il cliente ha già punti e sta impostando il primo PIN. Conferma <b>solo se è presente in cassa</b>: il PIN scelto dal cliente diventerà attivo subito. Le richieste arrivano da tutte le sedi (🏷️ = sede di origine).</div>
+      <div id="pinreq-toast"></div>
+      <div id="pinreq-err"></div>
+      <div id="pinreq-list">Caricamento...</div>
+      <button class="btn btn-ghost" style="margin-top:12px" onclick="loadPinReqs()">🔄 Aggiorna</button>
+    </div>
+  </div>
+
+
+  <!-- STEP: lottery (抽奖确认 + 中奖核销) -->
+  <div id="step-lottery" data-mv="lotteria" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">🎡 Lotteria — richieste</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Approva <b>solo clienti presenti al tavolo</b>. Dopo l'approvazione il cliente ha 15 minuti per girare. Ogni tavolo: max 5 numeri ogni 4 ore.</div>
+      <div id="lottery-toast"></div>
+      <div id="lottery-err"></div>
+      <div id="lottery-list">Caricamento...</div>
+      <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+        <button class="btn btn-ghost" style="margin-top:0" onclick="loadLotteryReqs()">🔄 Aggiorna</button>
+        <input type="text" id="lottery-reset-table" placeholder="N. tavolo" maxlength="10" style="width:90px;padding:9px 12px;margin-bottom:0;font-size:14px">
+        <button class="btn btn-ghost" style="margin-top:0;width:auto" onclick="lotteryResetTable()">🔄 Reset tavolo</button>
+      </div>
+    </div>
+  </div>
+
+  </div>
+
+  <!-- STEP: riscatta-choose (核销：选扫码或手动) -->
+  <div id="step-riscatta-choose" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+        <h2 style="margin:0">🎁 Riscatta premio</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:16px">Come vuoi riscattare il premio?</div>
+      <div class="menu-grid">
+        <div class="menu-item" onclick="startRedeemScan()">
+          <span class="menu-icon">📷</span>
+          <div>
+            <div class="menu-label">SCANSIONA QR</div>
+            <div class="menu-desc">Inquadra il QR del cliente</div>
+          </div>
+        </div>
+        <div class="menu-item" onclick="showStep('code')">
+          <span class="menu-icon">⌨️</span>
+          <div>
+            <div class="menu-label">INSERISCI CODICE</div>
+            <div class="menu-desc">Digita il codice di 8 cifre</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP: addpunti-choose (加积分：选扫码或手动) -->
+  <div id="step-addpunti-choose" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+        <h2 style="margin:0">⭐ Aggiungi punti</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:16px">Come vuoi aggiungere i punti?</div>
+      <div class="menu-grid">
+        <div class="menu-item" onclick="startScan()">
+          <span class="menu-icon">📷</span>
+          <div>
+            <div class="menu-label">SCANSIONA QR</div>
+            <div class="menu-desc">Inquadra il QR del cliente</div>
+          </div>
+        </div>
+        <div class="menu-item" onclick="showStep('addpts')">
+          <span class="menu-icon">⌨️</span>
+          <div>
+            <div class="menu-label">INSERISCI NUMERO</div>
+            <div class="menu-desc">Inserisci manualmente il numero del cliente</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP: code -->
+  <div id="step-code" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">🎁 Riscatta premio</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div id="code-err"></div>
+      <div class="field-label">Codice riscatto (8 cifre)</div>
+      <input type="tel" id="inp-code" placeholder="Es. 48392071" maxlength="8"
+        style="text-transform:uppercase;letter-spacing:4px;font-size:20px;text-align:center;font-weight:600"
+        oninput="this.value=this.value.toUpperCase()"
+        onkeydown="if(event.keyCode===13)doVerify()">
+      <button class="btn btn-gold" onclick="doVerify()">Verifica codice</button>
+    </div>
+  </div>
+
+  <!-- STEP: confirm -->
+  <div id="step-confirm" style="display:none">
+    <div class="card">
+      <h2>✅ Conferma riscatto</h2>
+      <div id="confirm-detail"></div>
+      <button class="btn btn-green" onclick="doConfirm()">✅ Conferma e riscatta</button>
+      <button class="btn btn-ghost" onclick="backToCode()">← Indietro</button>
+    </div>
+  </div>
+
+  <!-- STEP: success -->
+  <div id="step-success" style="display:none">
+    <div class="card">
+      <div class="success-box">
+        <div class="success-icon">🎉</div>
+        <div class="success-title">Riscattato!</div>
+        <div id="success-pts"></div>
+        <div class="success-sub" id="success-msg"></div>
+      </div>
+      <button class="btn btn-gold" onclick="backToCode()">Nuovo codice</button>
+      <button class="btn btn-ghost" onclick="showStep('home')">← Cassa</button>
+    </div>
+  </div>
+
+  <!-- STEP: addpts -->
+  <div id="step-addpts" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">⭐ Aggiungi punti</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div id="addpts-err"></div>
+      <div class="field-label">Numero di telefono cliente</div>
+      <input type="tel" id="addpts-phone" placeholder="Es. 3771234567"
+        onkeydown="if(event.keyCode===13)document.getElementById('addpts-pts').focus()">
+      <div class="field-label">Punti da aggiungere</div>
+      <input type="number" id="addpts-pts" placeholder="Es. 50" min="1"
+        onkeydown="if(event.keyCode===13)document.getElementById('addpts-note').focus()">
+      <div class="field-label">Nota (opzionale)</div>
+      <input type="text" id="addpts-note" placeholder="Es. Pranzo €35"
+        onkeydown="if(event.keyCode===13)doAddPoints()">
+      <button class="btn btn-gold" onclick="doAddPoints()">Aggiungi punti</button>
+    </div>
+  </div>
+
+  <!-- STEP: addpts-success -->
+  <div id="step-addpts-success" style="display:none">
+    <div class="card">
+      <div class="success-box">
+        <div class="success-icon">⭐</div>
+        <div class="success-title" id="addpts-success-title">Punti aggiunti!</div>
+        <div id="addpts-success-pts"></div>
+        <div class="success-sub" id="addpts-success-msg"></div>
+      </div>
+      <button class="btn btn-gold" onclick="resetAddPoints()">Aggiungi altri punti</button>
+      <button class="btn btn-ghost" onclick="showStep('home')">← Cassa</button>
+    </div>
+  </div>
+
+
+  <!-- STEP: changepwd -->
+  <div id="step-changepwd" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">🔑 Cambia password</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div id="changepwd-err"></div>
+      <div class="field-label">Password attuale</div>
+      <input type="password" id="cp-old" placeholder="••••••"
+        onkeydown="if(event.keyCode===13)document.getElementById('cp-new1').focus()">
+      <div class="field-label">Nuova password (minimo 6 caratteri)</div>
+      <input type="password" id="cp-new1" placeholder="••••••"
+        onkeydown="if(event.keyCode===13)document.getElementById('cp-new2').focus()">
+      <div class="field-label">Ripeti nuova password</div>
+      <input type="password" id="cp-new2" placeholder="••••••"
+        onkeydown="if(event.keyCode===13)doChangePassword()">
+      <button class="btn btn-gold" onclick="doChangePassword()">Salva nuova password</button>
+    </div>
+  </div>
+
+  <!-- STEP: changepwd-success -->
+  <div id="step-changepwd-success" style="display:none">
+    <div class="card">
+      <div class="success-box">
+        <div class="success-icon">🔑</div>
+        <div class="success-title">Password aggiornata!</div>
+        <div class="success-sub">La tua password è stata modificata con successo.</div>
+      </div>
+      <button class="btn btn-gold" onclick="showStep('home')">← Cassa</button>
+    </div>
+  </div>
+
+  <!-- STEP: lotwins（抽奖：搜索 + 有效奖品，从 ☰ 打开） v5.0 -->
+  <div id="step-lotwins" style="display:none">
+    <div class="card">
+      <h2>🔍 Cerca</h2>
+      <div style="display:flex;gap:6px;margin-bottom:12px">
+        <button class="btn btn-ghost" id="lsm-table" style="margin-top:0;flex:1" onclick="lotSetSearchMode('table')">🪑 Tavolo</button>
+        <button class="btn btn-ghost" id="lsm-code" style="margin-top:0;flex:1" onclick="lotSetSearchMode('code')">🔤 Codice</button>
+        <button class="btn btn-ghost" id="lsm-phone" style="margin-top:0;flex:1" onclick="lotSetSearchMode('phone')">📱 Telefono</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="lottery-code" placeholder="N. tavolo…" maxlength=20 style="flex:1;letter-spacing:1px;text-transform:uppercase;margin-bottom:0" onkeydown="if(event.key===String.fromCharCode(13))lotterySearch()">
+        <button class="btn btn-gold" style="width:auto" onclick="lotterySearch()">Cerca</button>
+      </div>
+      <div id="lottery-lookup" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h2 style="margin:0">🎁 Premi attivi</h2>
+        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="loadLotteryActiveWins()">🔄</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Vincite ancora da riscattare: il cliente dice il premio (o il telefono), tu tocchi ✓ per confermare. ✕ = annulla ( premi di test / sbagliati ).</div>
+      <div id="lottery-active-list">Caricamento...</div>
+    </div>
+  </div>
+
+  <!-- STEP: reservations (今日预订) -->
+  <div id="step-reservations" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">📅 Prenotazioni</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+        <input type="date" id="res-filter-date" value="" autocomplete="off" onchange="resDateChanged()" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card-bg);color:var(--text);font-size:14px">
+        <button class="btn btn-ghost" style="width:auto;padding:8px 12px;font-size:12px" onclick="resGoToday()">Oggi</button>
+        <button class="btn btn-ghost" style="width:auto;padding:8px 12px;font-size:12px" onclick="loadStaffReservations()">🔄</button>
+      </div>
+      <div id="res-err"></div>
+      <div id="res-list">Caricamento...</div>
+    </div>
+  </div>
+
+  <!-- STEP: scan (加积分扫码) -->
+  <div id="step-scan" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">📷 Scansiona QR punti</h2>
+        <button class="btn btn-ghost back-btn" onclick="stopScan();showStep('home')">← Cassa</button>
+      </div>
+      <div id="scan-err"></div>
+      <div style="position:relative;width:100%;border-radius:var(--r);overflow:hidden;background:#000;margin-bottom:12px">
+        <video id="scan-video" style="width:100%;display:block" playsinline autoplay muted></video>
+        <canvas id="scan-canvas" style="display:none"></canvas>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none">
+          <div style="width:200px;height:200px;border:2px solid rgba(212,171,72,.8);border-radius:8px;box-shadow:0 0 0 999px rgba(0,0,0,.4)"></div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);text-align:center">Inquadra il QR del cliente per aggiungere punti</div>
+    </div>
+  </div>
+
+  <!-- STEP: redeem-scan (核销扫码) -->
+  <div id="step-redeem-scan" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">📷 Scansiona QR riscatto</h2>
+        <button class="btn btn-ghost back-btn" onclick="stopRedeemScan();showStep('home')">← Cassa</button>
+      </div>
+      <div id="redeem-scan-err"></div>
+      <div style="position:relative;width:100%;border-radius:var(--r);overflow:hidden;background:#000;margin-bottom:12px">
+        <video id="redeem-scan-video" style="width:100%;display:block" playsinline autoplay muted></video>
+        <canvas id="redeem-scan-canvas" style="display:none"></canvas>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none">
+          <div style="width:200px;height:200px;border:2px solid rgba(39,174,96,.8);border-radius:8px;box-shadow:0 0 0 999px rgba(0,0,0,.4)"></div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);text-align:center">Inquadra il QR riscatto del cliente</div>
+    </div>
+  </div>
+
+  <!-- STEP: resetpin（重置顾客 PIN，需服务员密码） -->
+  <div id="step-resetpin" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">🔑 Reset PIN cliente</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Azzera il PIN del cliente: lo reimposterà lui al prossimo riscatto. Richiede il codice cameriere.</div>
+      <div id="resetpin-err"></div>
+      <div class="field-label">Numero di telefono cliente</div>
+      <input type="tel" id="resetpin-phone" placeholder="Es. 3771234567"
+        onkeydown="if(event.keyCode===13)document.getElementById('resetpin-pwd').focus()">
+      <div class="field-label">Codice cameriere</div>
+      <input type="password" id="resetpin-pwd" placeholder="••••••"
+        onkeydown="if(event.keyCode===13)doResetPin()">
+      <button class="btn btn-gold" onclick="doResetPin()">Reset PIN</button>
+    </div>
+  </div>
+
+  <!-- STEP: resetpin-success -->
+  <div id="step-resetpin-success" style="display:none">
+    <div class="card">
+      <div class="success-box">
+        <div class="success-icon">✅</div>
+        <div class="success-title">PIN resettato</div>
+        <div class="success-sub" id="resetpin-success-msg"></div>
+      </div>
+      <button class="btn btn-ghost" onclick="showStep('home')">← Cassa</button>
+    </div>
+  </div>
+
+  <!-- STEP: ordine（自己调整顺序，存在这台设备） v5.0 -->
+  <div id="step-ordine" style="display:none">
+    <div class="card">
+      <h2>↕️ Riordina</h2>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5">Sposta in su o in giù con le frecce. L'ordine resta salvato su questo dispositivo.</div>
+      <div id="ord-list"></div>
+      <button class="btn btn-ghost" onclick="ordReset()">Ripristina ordine iniziale</button>
+    </div>
+  </div>
+
+  <!-- STEP: oggi（今日：营业开关 + 售罄） v5.0 -->
+  <div id="step-oggi" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h2 style="margin:0">☀️ Oggi</h2>
+        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px;margin-top:0" onclick="ogLoad()">🔄</button>
+      </div>
+      <div id="og-err"></div>
+      <div id="og-switches">Caricamento...</div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">🍣 Piatti esauriti</h2>
+        <span id="og-count" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <div class="og-search">
+        <input type="text" id="og-q" placeholder="Cerca piatto (nome o numero)" autocomplete="off" oninput="ogRenderDishes()">
+      </div>
+      <label class="og-filter"><input type="checkbox" id="og-onmenu" checked onchange="ogRenderDishes()" style="width:auto;margin:0"> Solo piatti attivi nel menu</label>
+      <div id="og-sold"></div>
+      <div id="og-list">Caricamento...</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5">I clienti vedono la modifica appena aprono o ricaricano il menu.</div>
+    </div>
+  </div>
+
+  </div>
+</div>
+
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.0</div>
+
+<script>
+var APP_VERSION = 'v5.0';
+var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
+// v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
+var _yioSrcOk = false;
+(function(){
+  try {
+    fetch(WORKER_URL + '/', { cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(j){ if (j && j.audit) _yioSrcOk = true; }).catch(function(){});
+    var _of = window.fetch;
+    window.fetch = function(u, o) {
+      try {
+        var m = (o && o.method ? String(o.method) : 'GET').toUpperCase();
+        if (_yioSrcOk && m !== 'GET' && m !== 'HEAD' && typeof u === 'string' && u.indexOf(WORKER_URL) === 0) {
+          o = Object.assign({}, o);
+          var h = new Headers(o.headers || {});
+          h.set('X-Yio-Src', 'redeem');
+          o.headers = h;
+        }
+      } catch (e) {}
+      return _of.apply(this, [u, o]);
+    };
+  } catch (e) {}
+})();
+var _token = '';
+var _store = '';
+var _username = '';
+var _redemptionId = null;
+
+// ══════════════════════════════════════
+// v1.3.0 撤销上一笔（Annulla ultima operazione）
+// 本机 15 分钟内可一键冲正刚做的加分/核销/确认订单
+// ══════════════════════════════════════
+var UNDO_WINDOW_MS = 15 * 60 * 1000;
+function _undoKey() { return 'yio_staff_lastop_' + _store; }
+function saveLastOp(op) {
+  try { localStorage.setItem(_undoKey(), JSON.stringify(op)); } catch (e) {}
+  renderUndoBanner();
+}
+function getLastOp() {
+  try {
+    var raw = localStorage.getItem(_undoKey());
+    if (!raw) return null;
+    var op = JSON.parse(raw);
+    if (!op || !op.tx_id || (Date.now() - op.ts) > UNDO_WINDOW_MS) return null;
+    return op;
+  } catch (e) { return null; }
+}
+function clearLastOp() {
+  try { localStorage.removeItem(_undoKey()); } catch (e) {}
+  renderUndoBanner();
+}
+function renderUndoBanner() {
+  var box = document.getElementById('undo-banner');
+  if (!box) return;
+  var op = getLastOp();
+  if (!op) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div style="background:#fdf8ee;border:1px solid rgba(184,144,46,.25);border-radius:var(--r);padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px">'
+    + '<span style="font-size:12px;color:#7a6020">Ultima: ' + _esc(op.label) + '</span>'
+    + '<button class="btn" style="width:auto;background:#fdf0ee;color:var(--red);border:1px solid rgba(192,57,43,.3);padding:6px 10px;font-size:12px" onclick="undoLastOp()">↩️ Annulla</button>'
+  + '</div>';
+}
+async function undoLastOp() {
+  var op = getLastOp();
+  if (!op) { clearLastOp(); return; }
+  if (!confirm('Annullare l\'ultima operazione?\n' + op.label)) return;
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/storno', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},
+      body: JSON.stringify({ tx_id: op.tx_id, note: 'Annulla ultima (staff ' + _username + ')' }),
+      cache: 'no-store'
+    });
+    var data = await res.json();
+    if (!res.ok) { alert('❌ ' + (data.error || 'Errore')); return; }
+    clearLastOp();
+    alert('✅ Operazione annullata.\nPunti attuali del cliente: ' + data.total_points);
+    showStep('menu');
+  } catch (e) { alert('❌ Errore: ' + e.message); }
+}
+
+var ALL_STEPS = ['login','home','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','pending','pinreq','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
+
+// 页面加载时自动填入已保存的用户名
+// v3.9: 刷新页面不退出登录——登录凭证（7 天有效）存在本机，打开页面直接回到菜单
+// v4.0: 浏览器里不再保存密码。凭证快到期时向服务器换一个新的（/store-admin/refresh），
+//       只要这台设备 7 天内用过一次就一直不用重新登录；改了密码 / 账号被删 → 必须重新登录
+window.addEventListener('load', function() {
+  try { localStorage.removeItem('yio_staff_pwd'); localStorage.removeItem('yio_staff_loggedout'); } catch (e) {}   // 清掉旧版存的明文密码
+  loadSavedCredentials();
+  if (restoreSession()) refreshTokenIfNeeded();
+});
+var STAFF_SESSION_KEY = 'yio_staff_session';
+function _jwtExpMs(t) {
+  try {
+    var p = String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (p.length % 4) p += '=';
+    var o = JSON.parse(atob(p));
+    return o.exp ? o.exp * 1000 : 0;
+  } catch (e) { return 0; }
+}
+function saveSession() {
+  try { localStorage.setItem(STAFF_SESSION_KEY, JSON.stringify({ t: _token, s: _store, u: _username })); } catch (e) {}
+}
+function clearSession() { try { localStorage.removeItem(STAFF_SESSION_KEY); } catch (e) {} }
+function restoreSession() {
+  try {
+    var o = JSON.parse(localStorage.getItem(STAFF_SESSION_KEY) || 'null');
+    if (!o || !o.t || !o.s) return false;
+    if (_jwtExpMs(o.t) - Date.now() < 10 * 60 * 1000) { clearSession(); return false; }   // 10 分钟内过期 → 当作已过期
+    _token = o.t; _store = o.s; _username = o.u || '';
+    showStaffName();
+    showStep('menu');
+    return true;
+  } catch (e) { return false; }
+}
+// 凭证剩不到 5 天 → 向服务器换一个新的 7 天凭证（不跳页面、不需要密码）
+var _refreshing = false;
+async function refreshTokenIfNeeded() {
+  if (!_token || _refreshing) return;
+  if (_jwtExpMs(_token) - Date.now() > 5 * 24 * 3600 * 1000) return;
+  _refreshing = true;
+  try {
+    var res = await fetch(WORKER_URL + '/store-admin/refresh', {
+      method: 'POST', headers: { 'Authorization': 'Bearer ' + _token }, cache: 'no-store'
+    });
+    var data = await res.json().catch(function(){ return {}; });
+    if (res.ok && data.token) { _token = data.token; saveSession(); }
+    else if (res.status === 401 && data.relogin) { sessionExpired(data.error); }
+    // 其他情况（网络问题 / 服务器还是旧版）：保留现在的凭证，下次再试
+  } catch (e) {} finally { _refreshing = false; }
+}
+function sessionExpired(msg) {
+  doLogout();
+  showErr('login-err', (msg || 'Sessione scaduta, accedi di nuovo'));
+}
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) refreshTokenIfNeeded(); });
+setInterval(refreshTokenIfNeeded, 60 * 60 * 1000);
+function showStaffName() {
+  var storeNames = {carpi:'Carpi', imola:'Imola', legnago:'Legnago'};
+  var staffEl = document.getElementById('topbar-staff');
+  if (staffEl) {
+    staffEl.textContent = '👤 ' + _username + ' · ' + (storeNames[_store] || _store);
+    staffEl.style.display = '';
+  }
+}
+
+// ════════════════════════════════════════
+//  v5.0 · 新界面：底部 4 个按钮 + 电脑左右两栏
+// ════════════════════════════════════════
+var TAB_OF = {
+  home:'cassa', 'addpunti-choose':'cassa', 'riscatta-choose':'cassa', addpts:'cassa', 'addpts-success':'cassa',
+  code:'cassa', confirm:'cassa', success:'cassa', scan:'cassa', 'redeem-scan':'cassa',
+  inbox:'richieste', pending:'richieste', pinreq:'richieste', lottery:'richieste',
+  reservations:'prenotazioni', oggi:'oggi',
+  lotwins:'altro', resetpin:'altro', 'resetpin-success':'altro', changepwd:'altro', 'changepwd-success':'altro', ordine:'altro'
+};
+var _curStep = 'login', _rightStep = 'inbox', _shownSet = {};
+function isWide() { try { return window.matchMedia('(min-width: 980px)').matches; } catch (e) { return false; } }
+function _expand(step) { return step === 'inbox' ? ['pending', 'pinreq', 'lottery'] : [step]; }
+function showStep(step) {
+  if (step === 'menu') step = 'home';
+  if (step === 'pending' || step === 'pinreq' || step === 'lottery') step = 'inbox';
+  // 离开扫码页时停止摄像头
+  if (step !== 'scan') stopScan();
+  if (step !== 'redeem-scan') stopRedeemScan();
+  _curStep = step;
+  var wide = isWide();
+  var vis = {};
+  var tab = TAB_OF[step] || '';
+  if (step === 'login') vis.login = 1;
+  else {
+    if (TAB_OF[step] !== 'cassa') _rightStep = step;
+    if (wide) {
+      vis.home = 1;
+      _expand(step === 'home' ? _rightStep : step).forEach(function(x){ vis[x] = 1; });
+      if (step === 'home') tab = TAB_OF[_rightStep] || 'richieste';
+    } else {
+      _expand(step).forEach(function(x){ vis[x] = 1; });
+    }
+  }
+  ALL_STEPS.forEach(function(s){
+    var el = document.getElementById('step-' + s);
+    if (el) el.style.display = vis[s] ? '' : 'none';
+  });
+  document.body.setAttribute('data-step', step);
+  document.body.setAttribute('data-tab', step === 'login' ? '' : (TAB_OF[step] || ''));
+  document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
+  // 刚出现的页面才加载（不重复加载已经显示着的）
+  var was = _shownSet; _shownSet = vis;
+  if (vis.home && !was.home) { try { renderUndoBanner(); } catch (e) {} }
+  if (vis.pending && !was.pending) { try { loadPending(); } catch (e) {} }
+  if (vis.pinreq && !was.pinreq) { try { loadPinReqs(); } catch (e) {} }
+  if (vis.lottery && !was.lottery) { try { loadLotteryReqs(); } catch (e) {} }
+  if (vis.reservations && !was.reservations) { try { loadStaffReservations(); } catch (e) {} }
+  if (vis.oggi && !was.oggi) { try { ogLoad(); } catch (e) {} }
+  if (vis.lotwins && !was.lotwins) { try { lotSetSearchMode('table', true); loadLotteryActiveWins(); } catch (e) {} }
+  if (vis.ordine && !was.ordine) { try { ordRender(); } catch (e) {} }
+  // 自动刷新
+  if (vis.pinreq) { if (!_pinreqTimer) _pinreqTimer = setInterval(function(){ try { loadPinReqs(true); } catch(e){} }, 10000); }
+  else if (_pinreqTimer) { clearInterval(_pinreqTimer); _pinreqTimer = null; }
+  if (vis.lottery) { if (!_lotteryTimer) _lotteryTimer = setInterval(function(){ try { loadLotteryReqs(true); } catch(e){} }, 10000); }
+  else if (_lotteryTimer) { clearInterval(_lotteryTimer); _lotteryTimer = null; }
+  if (vis.reservations) { if (!_resTimer) _resTimer = setInterval(function(){ try { loadStaffReservations(true); } catch(e){} }, 30000); }
+  else if (_resTimer) { clearInterval(_resTimer); _resTimer = null; }
+  if (step !== 'login') { try { updateReqBadge(); } catch (e) {} }
+  try { ckOnStep(step); } catch (e) {}   // v3.8 收银台名单
+  if (!wide && step !== 'login') { try { window.scrollTo(0, 0); } catch (e) {} }
+}
+function goTab(t) {
+  moreToggle(false);
+  if (t === 'cassa') showStep('home');
+  else if (t === 'richieste') showStep('inbox');
+  else if (t === 'prenotazioni') showStep('reservations');
+  else if (t === 'oggi') showStep('oggi');
+}
+// 屏幕宽窄变化（电脑窗口拉大拉小）→ 重新排一次
+var _wasWide = isWide();
+window.addEventListener('resize', function(){ var w = isWide(); if (w !== _wasWide) { _wasWide = w; if (_curStep !== 'login') { _shownSet = {}; showStep(_curStep); } } });
+
+// ☰ 菜单
+function moreToggle(open) {
+  var m = document.getElementById('more-menu'), bg = document.getElementById('more-bg');
+  if (!m) return;
+  if (open === undefined) open = m.style.display === 'none';
+  m.style.display = open ? '' : 'none';
+  if (bg) bg.style.display = open ? '' : 'none';
+  if (open) {
+    var w = document.getElementById('mm-who');
+    var names = {carpi:'Carpi', imola:'Imola', legnago:'Legnago'};
+    if (w) w.textContent = '👤 ' + (_username || '') + ' · ' + (names[_store] || _store || '') + ' · ' + APP_VERSION;
+    var sc = document.getElementById('mm-scanner');
+    if (sc) { sc.style.display = scSupported() ? '' : 'none'; sc.querySelector('span').textContent = _scPort ? 'Scanner collegato · scollega' : 'Collega scanner USB'; }
+  }
+}
+function moreGo(step) { moreToggle(false); showStep(step); }
+
+// 顶部输入框：手机号 → 加积分；8 位码 → 兑换
+function omniGo() {
+  var inp = document.getElementById('omni');
+  var raw = (inp && inp.value || '').trim();
+  if (!raw) { if (inp) inp.focus(); return; }
+  var compact = raw.replace(/\s+/g, '');
+  var isPhone = /^\+?\d{9,13}$/.test(compact);
+  var isCode8 = /^[A-Za-z0-9]{8}$/.test(compact) && !isPhone;
+  if (isCode8) {
+    inp.value = '';
+    document.getElementById('inp-code').value = compact.toUpperCase();
+    showStep('code');
+    doVerify();
+    return;
+  }
+  if (isPhone) {
+    inp.value = '';
+    document.getElementById('addpts-pts').value = '';
+    document.getElementById('addpts-note').value = '';
+    document.getElementById('addpts-phone').value = compact;
+    showErr('addpts-err', '');
+    showStep('addpts');
+    var p = document.getElementById('addpts-pts'); if (p) p.focus();
+    return;
+  }
+  scToast('⚠️ Inserisci un numero di telefono (9-13 cifre) o un codice di 8 caratteri', 4000);
+}
+
+// 「Richieste」角标 = 外卖待确认 + 本店 PIN 请求 + 抽奖待批准
+var _reqBusy = false;
+async function updateReqBadge() {
+  if (!_token || _reqBusy) return;
+  _reqBusy = true;
+  try {
+    var nPend = 0;
+    var r = await Promise.all([
+      fetch(WORKER_URL + '/loyalty/pending/list?restaurant_id=' + encodeURIComponent(_store), { headers: {'Authorization':'Bearer '+_token}, cache: 'no-store' })
+        .then(function(x){ return x.json(); }).then(function(d){ nPend = (d && d.pending) ? d.pending.length : 0; }).catch(function(){}),
+      Promise.resolve(updatePinBadge()).catch(function(){}),
+      Promise.resolve(updateLotteryBadge()).catch(function(){})
+    ]);
+    var num = function(id){ var e = document.getElementById(id); return (e && e.style.display !== 'none') ? (parseInt(e.textContent, 10) || 0) : 0; };
+    var n = nPend + num('pinreq-badge') + num('lottery-badge');
+    var b = document.getElementById('tb-req-badge');
+    if (b) { b.style.display = n > 0 ? '' : 'none'; b.textContent = n; }
+  } catch (e) {} finally { _reqBusy = false; }
+}
+setInterval(function(){ if (_token && !document.hidden) updateReqBadge(); }, 30000);
+
+// 预订页等处调用的提示（v5.0 补上：以前没有这个函数，确认预订后会报错）
+function toast(msg) { scToast(msg, 3000); }
+
+// ════════════════════════════════════════
+//  v5.0 · ☀️ Oggi：营业 / 外卖 / 外送开关 + 菜品售罄（直接写本店设置和菜品，和后台同一张表）
+// ════════════════════════════════════════
+var _og = { set: null, dishes: [], cats: {}, catOrder: [], onMenu: null, open: {} };
+function _ogH() { return { 'Authorization': 'Bearer ' + _token, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }; }
+function _ogUrl(p) { return WORKER_URL + '/public/rest/v1/' + p; }
+async function ogLoad() {
+  showErr('og-err', '');
+  var sw = document.getElementById('og-switches'); if (sw && !_og.set) sw.innerHTML = 'Caricamento...';
+  var rid = encodeURIComponent(_store);
+  try {
+    var res = await Promise.all([
+      fetch(_ogUrl('restaurant_settings?restaurant_id=eq.' + rid + '&select=is_open,takeaway_enabled,consegna_enabled'), { headers: _ogH(), cache: 'no-store' }),
+      fetch(_ogUrl('dishes_v2?restaurant_id=eq.' + rid + '&select=id,dish_no,name,category_id,sold_out&order=dish_no&limit=2000'), { headers: _ogH(), cache: 'no-store' }),
+      fetch(_ogUrl('categories?restaurant_id=eq.' + rid + '&select=id,name,icon,sort_order&order=sort_order'), { headers: _ogH(), cache: 'no-store' })
+    ]);
+    if (res[0].status === 401 || res[0].status === 403) { sessionExpired(); return; }
+    if (!res[0].ok || !res[1].ok) throw new Error('HTTP ' + res[0].status + '/' + res[1].status);
+    var st = await res[0].json(); _og.set = (Array.isArray(st) && st[0]) || {};
+    _og.dishes = await res[1].json();
+    var cats = res[2].ok ? await res[2].json() : [];
+    _og.cats = {}; _og.catOrder = [];
+    (cats || []).forEach(function(c){ _og.cats[c.id] = c; _og.catOrder.push(c.id); });
+    ogRenderSwitches();
+    ogRenderDishes();
+    // 哪些菜现在在菜单里（任意一个菜单开着）——分页读
+    var on = {}, off = 0;
+    for (var g = 0; g < 10; g++) {
+      var r = await fetch(_ogUrl('dish_menus_v2?restaurant_id=eq.' + rid + '&enabled=eq.true&select=dish_id&limit=1000&offset=' + off), { headers: _ogH(), cache: 'no-store' });
+      if (!r.ok) { on = null; break; }
+      var rows = await r.json();
+      rows.forEach(function(x){ on[String(x.dish_id)] = 1; });
+      if (rows.length < 1000) break;
+      off += 1000;
+    }
+    _og.onMenu = on;
+    ogRenderDishes();
+  } catch (e) {
+    showErr('og-err', 'Errore di caricamento: ' + e.message);
+  }
+}
+function ogRenderSwitches() {
+  var s = _og.set || {};
+  var row = function(key, val, lbl, onTxt, offTxt, sub) {
+    return '<div class="og-row"><div><div class="og-lbl">' + lbl + '</div><div class="og-sub">' + sub + '</div></div>'
+      + '<button class="og-sw ' + (val ? 'on' : 'off') + '" id="og-sw-' + key + '" onclick="ogToggle(\'' + key + '\')">' + (val ? onTxt : offTxt) + '</button></div>';
+  };
+  document.getElementById('og-switches').innerHTML =
+      row('is_open', s.is_open !== false, '🟢 Ristorante', '● Aperto', '● Chiuso', 'Chiuso = il menu mostra "chiuso"')
+    + row('takeaway_enabled', s.takeaway_enabled !== false, '📦 Asporto', '● Attivo', '● Sospeso', 'Ordini da asporto via WhatsApp')
+    + row('consegna_enabled', s.consegna_enabled !== false, '🛵 Consegna', '● Attiva', '● Sospesa', 'Sospesa = solo ritiro (poco personale)');
+}
+async function ogToggle(key) {
+  var s = _og.set || {};
+  var cur = s[key] !== false, next = !cur;
+  var names = { is_open: 'il ristorante', takeaway_enabled: "l'asporto", consegna_enabled: 'la consegna' };
+  if (!next && !confirm('Sospendere ' + names[key] + '?\nI clienti lo vedranno subito.')) return;
+  var b = document.getElementById('og-sw-' + key); if (b) b.disabled = true;
+  try {
+    var body = {}; body[key] = next;
+    var r = await fetch(_ogUrl('restaurant_settings?restaurant_id=eq.' + encodeURIComponent(_store)), { method: 'PATCH', headers: _ogH(), body: JSON.stringify(body), cache: 'no-store' });
+    if (!r.ok) { var d = await r.json().catch(function(){ return {}; }); throw new Error(d.error || ('HTTP ' + r.status)); }
+    s[key] = next; _og.set = s;
+    scToast(next ? '✅ Attivato' : '⏸ Sospeso');
+  } catch (e) { showErr('og-err', 'Non salvato: ' + e.message); }
+  ogRenderSwitches();
+}
+function _ogDishRow(d) {
+  var so = !!d.sold_out;
+  var notOn = _og.onMenu && !_og.onMenu[String(d.id)];
+  return '<div class="og-dish"><div class="og-dname"><span class="no">' + _esc(d.dish_no || '') + '</span>' + _esc(d.name || '') + (notOn ? '<span class="off">(non nel menu)</span>' : '') + '</div>'
+    + '<button class="og-dbtn' + (so ? ' so' : '') + '" onclick="ogDish(' + Number(d.id) + ')">' + (so ? '↺ Disponibile' : 'Esaurito') + '</button></div>';
+}
+function ogRenderDishes() {
+  var list = document.getElementById('og-list'), soldBox = document.getElementById('og-sold');
+  if (!list) return;
+  var q = (document.getElementById('og-q').value || '').trim().toLowerCase();
+  var onlyMenu = document.getElementById('og-onmenu').checked && _og.onMenu;
+  var sold = _og.dishes.filter(function(d){ return d.sold_out; });
+  var cnt = document.getElementById('og-count'); if (cnt) cnt.textContent = sold.length ? (sold.length + ' esauriti') : 'nessuno esaurito';
+  soldBox.innerHTML = sold.length
+    ? '<div class="og-sold">' + sold.map(_ogDishRow).join('') + '<div style="text-align:right;padding:8px 0"><button class="btn btn-ghost" style="width:auto;margin:0;padding:6px 12px;font-size:12px" onclick="ogRestoreAll()">↺ Ripristina tutti (' + sold.length + ')</button></div></div>'
+    : '';
+  var rows = _og.dishes.filter(function(d){
+    if (d.sold_out) return false;
+    if (onlyMenu && !_og.onMenu[String(d.id)]) return false;
+    if (q) return String(d.name || '').toLowerCase().indexOf(q) >= 0 || String(d.dish_no || '') === q;
+    return true;
+  });
+  if (q) {
+    list.innerHTML = rows.length ? rows.slice(0, 80).map(_ogDishRow).join('') : '<div style="color:var(--muted);font-size:13px;padding:12px 0">Nessun piatto trovato</div>';
+    return;
+  }
+  var byCat = {};
+  rows.forEach(function(d){ var k = d.category_id == null ? '_' : String(d.category_id); (byCat[k] = byCat[k] || []).push(d); });
+  var order = _og.catOrder.map(String).filter(function(k){ return byCat[k]; });
+  Object.keys(byCat).forEach(function(k){ if (order.indexOf(k) < 0) order.push(k); });
+  list.innerHTML = order.map(function(k){
+    var c = _og.cats[k] || {}, open = !!_og.open[k];
+    return '<div class="og-cat" onclick="ogCat(\'' + _esc(k) + '\')"><span>' + _esc((c.icon ? c.icon + ' ' : '') + (c.name || 'Altro')) + ' <span class="cnt">· ' + byCat[k].length + '</span></span><span>' + (open ? '▾' : '▸') + '</span></div>'
+      + (open ? byCat[k].map(_ogDishRow).join('') : '');
+  }).join('') || '<div style="color:var(--muted);font-size:13px;padding:12px 0">Nessun piatto</div>';
+}
+function ogCat(k) { _og.open[k] = !_og.open[k]; ogRenderDishes(); }
+async function ogDish(id) {
+  var d = _og.dishes.filter(function(x){ return x.id === id; })[0]; if (!d) return;
+  var next = !d.sold_out;
+  d.sold_out = next; ogRenderDishes();
+  try {
+    var r = await fetch(_ogUrl('dishes_v2?id=eq.' + id), { method: 'PATCH', headers: _ogH(), body: JSON.stringify({ sold_out: next }), cache: 'no-store' });
+    if (!r.ok) { var e = await r.json().catch(function(){ return {}; }); throw new Error(e.error || ('HTTP ' + r.status)); }
+    scToast(next ? '⛔ ' + d.name + ': esaurito' : '✅ ' + d.name + ': di nuovo disponibile');
+  } catch (e) {
+    d.sold_out = !next; ogRenderDishes();
+    showErr('og-err', 'Non salvato: ' + e.message);
+  }
+}
+async function ogRestoreAll() {
+  var n = _og.dishes.filter(function(d){ return d.sold_out; }).length;
+  if (!n || !confirm('Rendere di nuovo disponibili tutti i ' + n + ' piatti esauriti?')) return;
+  try {
+    var r = await fetch(_ogUrl('dishes_v2?restaurant_id=eq.' + encodeURIComponent(_store) + '&sold_out=eq.true'), { method: 'PATCH', headers: _ogH(), body: JSON.stringify({ sold_out: false }), cache: 'no-store' });
+    if (!r.ok) { var e = await r.json().catch(function(){ return {}; }); throw new Error(e.error || ('HTTP ' + r.status)); }
+    _og.dishes.forEach(function(d){ d.sold_out = false; });
+    ogRenderDishes();
+    scToast('✅ Tutti i piatti di nuovo disponibili');
+  } catch (e) { showErr('og-err', 'Non salvato: ' + e.message); }
+}
+
+// ════════════════════════════════════════
+//  v5.0 · ↕️ 自己调整顺序（底部按钮 / Cassa 里的三块 / Richieste 里的三块），存在这台设备
+// ════════════════════════════════════════
+var ORD_GROUPS = [
+  { key: 'tabs', title: 'Pulsanti in basso', box: 'tabbar', names: { cassa: '🧾 Cassa', richieste: '📥 Richieste', prenotazioni: '📅 Prenotazioni', oggi: '☀️ Oggi' } },
+  { key: 'home', title: 'Pagina Cassa', box: 'home-items', names: { cassa: '🧾 Clienti in cassa', omni: '⌨️ Telefono o codice', azioni: '⭐🎁 Aggiungi / Riscatta' } },
+  { key: 'inbox', title: 'Pagina Richieste', box: 'inbox-items', names: { asporto: '📦 Punti asporto', pin: '🔐 Richieste PIN', lotteria: '🎡 Lotteria' } }
+];
+function _ordKey(g) { return 'yio_staff_order_' + g; }
+function _ordItems(box) { return Array.prototype.filter.call(document.getElementById(box).children, function(el){ return el.hasAttribute('data-mv'); }); }
+function ordApply() {
+  ORD_GROUPS.forEach(function(g){
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(_ordKey(g.key)) || 'null'); } catch (e) {}
+    if (!Array.isArray(saved)) return;
+    var box = document.getElementById(g.box); if (!box) return;
+    var items = _ordItems(g.box);
+    var anchor = items.length ? items[items.length - 1].nextSibling : null;
+    saved.forEach(function(k){ var el = items.filter(function(x){ return x.getAttribute('data-mv') === k; })[0]; if (el) box.insertBefore(el, anchor); });
+  });
+}
+function ordMove(gk, k, dir) {
+  var g = ORD_GROUPS.filter(function(x){ return x.key === gk; })[0]; if (!g) return;
+  var items = _ordItems(g.box);
+  var i = items.map(function(x){ return x.getAttribute('data-mv'); }).indexOf(k), j = i + dir;
+  if (i < 0 || j < 0 || j >= items.length) return;
+  var box = document.getElementById(g.box);
+  if (dir < 0) box.insertBefore(items[i], items[j]); else box.insertBefore(items[j], items[i]);
+  try { localStorage.setItem(_ordKey(gk), JSON.stringify(_ordItems(g.box).map(function(x){ return x.getAttribute('data-mv'); }))); } catch (e) {}
+  ordRender();
+}
+function ordReset() {
+  if (!confirm("Ripristinare l'ordine iniziale?")) return;
+  ORD_GROUPS.forEach(function(g){ try { localStorage.removeItem(_ordKey(g.key)); } catch (e) {} });
+  location.reload();
+}
+function ordRender() {
+  var box = document.getElementById('ord-list'); if (!box) return;
+  box.innerHTML = ORD_GROUPS.map(function(g){
+    var keys = _ordItems(g.box).map(function(x){ return x.getAttribute('data-mv'); });
+    return '<div class="sec-title" style="margin-top:12px">' + g.title + '</div>'
+      + keys.map(function(k, i){
+        return '<div class="og-dish"><div class="og-dname" style="font-size:15px">' + (g.names[k] || k) + '</div><div style="display:flex;gap:6px">'
+          + '<button class="og-dbtn" ' + (i === 0 ? 'disabled style="opacity:.3"' : '') + ' onclick="ordMove(\'' + g.key + '\',\'' + k + '\',-1)">▲</button>'
+          + '<button class="og-dbtn" ' + (i === keys.length - 1 ? 'disabled style="opacity:.3"' : '') + ' onclick="ordMove(\'' + g.key + '\',\'' + k + '\',1)">▼</button>'
+          + '</div></div>';
+      }).join('');
+  }).join('');
+}
+document.addEventListener('DOMContentLoaded', ordApply);
+
+function showErr(elId, msg) {
+  var el = document.getElementById(elId);
+  // v4.0: 提示文字一律转义后再显示（服务器/客人数据不能当成网页代码执行）
+  if (el) el.innerHTML = msg ? '<div class="msg msg-err">'+_esc(msg)+'</div>' : '';
+}
+
+async function doLogin() {
+  var username = document.getElementById('inp-user').value.trim();
+  var pwd = document.getElementById('inp-pwd').value;
+  if (!username) { showErr('login-err', 'Inserisci il tuo username'); return; }
+  if (!pwd) { showErr('login-err', 'Inserisci la password'); return; }
+
+  try {
+    var res = await fetch(WORKER_URL + '/store-admin/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username: username, password: pwd}),
+      cache: 'no-store'
+    });
+    var data = await res.json();
+    if (!res.ok) {
+      showErr('login-err', (data.error || 'Username o password errati'));
+      return;
+    }
+    _token = data.token;
+    _store = data.restaurantId;
+    _username = data.username;
+    saveSession();   // v3.9: 刷新页面不退出
+
+    // v4.0: 只记住用户名（方便下次登录），密码不保存
+    try { localStorage.setItem('yio_staff_user', username); localStorage.removeItem('yio_staff_pwd'); } catch(e) {}
+    document.getElementById('inp-pwd').value = '';
+
+    // topbar 显示店员名 + 店铺
+    showStaffName();
+
+    showErr('login-err', '');
+    showStep('menu');
+  } catch(e) {
+    showErr('login-err', 'Errore di connessione: ' + (e.message));
+  }
+}
+
+function doLogout() {
+  clearSession();   // v3.9: 按 "Esci" 才真正退出
+  _token = ''; _store = ''; _username = ''; _redemptionId = null;
+  document.getElementById('inp-code').value = '';
+  var staffEl = document.getElementById('topbar-staff');
+  if (staffEl) staffEl.style.display = 'none';
+  showStep('login');
+  // 退出后重新读取已保存凭证
+  loadSavedCredentials();
+}
+
+function loadSavedCredentials() {
+  try {
+    var savedUser = localStorage.getItem('yio_staff_user');
+    if (savedUser) {
+      document.getElementById('inp-user').value = savedUser;
+      document.getElementById('inp-pwd').value = '';
+      var hint = document.getElementById('saved-hint');
+      var hintText = document.getElementById('saved-hint-text');
+      if (hint) hint.style.display = 'flex';
+      if (hintText) hintText.textContent = '👤 Utente salvato: ' + savedUser;
+    }
+  } catch(e) {}
+}
+
+function clearSavedCredentials() {
+  try {
+    localStorage.removeItem('yio_staff_user');
+    localStorage.removeItem('yio_staff_pwd');
+  } catch(e) {}
+  document.getElementById('inp-user').value = '';
+  document.getElementById('inp-pwd').value = '';
+  var hint = document.getElementById('saved-hint');
+  if (hint) hint.style.display = 'none';
+}
+
+async function doVerify() {
+  var code = (document.getElementById('inp-code').value || '').trim().toUpperCase();
+  if (code.length !== 8) { showErr('code-err', 'Il codice deve essere di 8 cifre'); return; }
+  showErr('code-err', '');
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/redeem/verify-staff', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer '+_token},
+      body: JSON.stringify({code: code, restaurant_id: _store}),
+      cache: 'no-store'
+    });
+    var data = await res.json();
+    if (!res.ok) { showErr('code-err', data.error || 'Codice non valido'); return; }
+
+    _redemptionId = data.redemption_id;
+    var expires = new Date(data.expires_at);
+    var expStr = expires.getHours()+':'+(expires.getMinutes()<10?'0':'')+expires.getMinutes();
+    document.getElementById('confirm-detail').innerHTML =
+      '<div class="reward-box">'
+        + '<div class="reward-name">🎁 ' + _esc(data.reward_name) + '</div>'
+        + (data.reward_description ? '<div class="reward-desc">' + _esc(data.reward_description) + '</div>' : '')
+        + '<div class="reward-pts">− ' + _esc(data.points_cost) + ' punti</div>'
+        + '<div class="customer-info">👤 ' + _esc(data.customer_name || '—') + ' · 📱 ' + _esc(data.customer_phone) + '</div>'
+      + '</div>'
+      + '<div class="msg msg-info">⏱ Codice valido fino alle ' + expStr + '</div>';
+    showStep('confirm');
+  } catch(e) {
+    showErr('code-err', 'Errore: ' + e.message);
+  }
+}
+
+
+// v4.1: 大字积分卡——delta>0 绿色 "+N"，<0 红色 "−N"；下面账户总积分
+function ptsBoxHTML(delta, total, deltaLbl, who) {
+  var d = parseInt(delta, 10) || 0, hasTot = (total !== undefined && total !== null && total !== '');
+  return '<div class="pts-box">'
+    + '<div class="pb-delta ' + (d >= 0 ? 'plus' : 'minus') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d) + '</div>'
+    + '<div class="pb-lbl">' + _esc(deltaLbl) + '</div>'
+    + (hasTot ? '<div class="pb-sep"></div><div class="pb-total">' + _esc(String(total)) + '</div><div class="pb-lbl">Totale punti del cliente</div>' : '')
+    + (who ? '<div class="pb-who">' + _esc(who) + '</div>' : '')
+  + '</div>';
+}
+
+async function doConfirm() {
+  if (!_redemptionId) return;
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/redeem/confirm-staff', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer '+_token},
+      body: JSON.stringify({redemption_id: _redemptionId, restaurant_id: _store}),
+      cache: 'no-store'
+    });
+    var data = await res.json();
+    if (!res.ok) { showStep('code'); showErr('code-err', data.error || 'Errore nella conferma'); return; }
+    if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: 'Riscatto −' + (data.points_deducted || '?') + ' pt', ts: Date.now() });
+    document.getElementById('success-pts').innerHTML = ptsBoxHTML(-(data.points_deducted || 0), data.remaining_points, 'punti scalati');   // v4.1
+    document.getElementById('success-msg').textContent = 'Premio riscattato da ' + _username + '.\nConsegna il premio al cliente.';
+    document.getElementById('inp-code').value = '';
+    _redemptionId = null;
+    showStep('success');
+  } catch(e) {
+    showStep('code');
+    showErr('code-err', 'Errore: ' + e.message);
+  }
+}
+
+function backToCode() {
+  document.getElementById('inp-code').value = '';
+  showErr('code-err', '');
+  _redemptionId = null;
+  showStep('code');
+}
+
+async function doAddPoints() {
+  var phone = (document.getElementById('addpts-phone').value || '').trim().replace(/\s+/g,'');
+  var pts = parseInt(document.getElementById('addpts-pts').value || '0');
+  var note = (document.getElementById('addpts-note').value || '').trim();
+  if (!phone) { showErr('addpts-err', 'Inserisci il numero di telefono'); return; }
+  if (!pts || pts < 1) { showErr('addpts-err', 'Inserisci un numero di punti valido (minimo 1)'); return; }
+  showErr('addpts-err', '');
+
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/adjust', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer '+_token},
+      body: JSON.stringify({
+        phone: phone,
+        restaurant_id: _store,
+        points: pts,
+        description: note || 'Aggiunta punti da staff'
+      }),
+      cache: 'no-store'
+    });
+    var data = await res.json();
+    if (!res.ok) { showErr('addpts-err', data.error || 'Errore'); return; }
+
+    if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: '+' + pts + ' pt a ' + phone, ts: Date.now() });
+    document.getElementById('addpts-success-title').textContent = 'Punti aggiunti!';
+    document.getElementById('addpts-success-pts').innerHTML = ptsBoxHTML(pts, data.total_points, pts < 0 ? 'punti tolti ora' : 'punti aggiunti ora', 'Cliente: ' + phone);   // v4.1
+    document.getElementById('addpts-success-msg').textContent = 'Operatore: ' + _username;
+    showStep('addpts-success');
+  } catch(e) {
+    showErr('addpts-err', 'Errore: ' + e.message);
+  }
+}
+
+function resetAddPoints() {
+  document.getElementById('addpts-phone').value = '';
+  document.getElementById('addpts-pts').value = '';
+  document.getElementById('addpts-note').value = '';
+  showErr('addpts-err', '');
+  showStep('addpts');
+}
+
+// v1.4.0: 店员重置顾客 PIN（需服务员密码）
+async function doResetPin() {
+  var phone = (document.getElementById('resetpin-phone').value || '').trim().replace(/\s+/g,'');
+  var pwd = document.getElementById('resetpin-pwd').value;
+  if (!phone) { showErr('resetpin-err', 'Inserisci il numero di telefono'); return; }
+  if (!pwd) { showErr('resetpin-err', 'Inserisci il codice cameriere'); return; }
+  if (!confirm('Azzerare il PIN di ' + phone + '?\nIl cliente dovrà impostarne uno nuovo al prossimo riscatto.')) return;
+  showErr('resetpin-err', '');
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/pin/reset-staff', {
+      method: 'POST', headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},   // v4.6: 带上登录凭证，操作记录里能看到是哪个账号重置的
+      body: JSON.stringify({ phone: phone, restaurant_id: _store, waiter_password: pwd }),
+      cache: 'no-store'
+    });
+    var data = await res.json();
+    if (!res.ok) { showErr('resetpin-err', data.error || 'Errore'); return; }
+    document.getElementById('resetpin-success-msg').textContent =
+      'Cliente: ' + (data.customer_name ? data.customer_name + ' (' + phone + ')' : phone)
+      + '\nImposterà un nuovo PIN al prossimo riscatto.';
+    document.getElementById('resetpin-phone').value = '';
+    document.getElementById('resetpin-pwd').value = '';
+    showStep('resetpin-success');
+  } catch(e) { showErr('resetpin-err', 'Errore: ' + e.message); }
+}
+
+// ════════════════════════════════════════
+//  待确认积分（打包订单）
+// ════════════════════════════════════════
+function _esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function _euro(n) { return '€ ' + Number(n).toFixed(2).replace('.', ','); }
+
+async function loadPending() {
+  var box = document.getElementById('pending-list');
+  if (box) box.innerHTML = 'Caricamento...';
+  showErr('pending-err', '');
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/pending/list?restaurant_id=' + encodeURIComponent(_store), {
+      headers: {'Authorization':'Bearer '+_token},
+      cache: 'no-store'
+    });
+    var data = await res.json();
+    if (!res.ok) { showErr('pending-err', data.error || 'Errore'); if(box) box.innerHTML=''; return; }
+    var list = data.pending || [];
+    if (!list.length) {
+      box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px 0">Nessun ordine in attesa 🎉</div>';
+      return;
+    }
+    var html = '';
+    list.forEach(function(p){
+      var when = '';
+      try { when = new Date(p.created_at).toLocaleString('it-IT', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); } catch(e){}
+      html += '<div style="border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:10px">'
+        + '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">'
+          + '<span style="font-weight:500">' + _esc(p.phone) + '</span>'
+          + '<span style="color:var(--gold);font-weight:500">' + _euro(p.amount) + '</span>'
+        + '</div>'
+        + (p.items_summary ? '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">' + _esc(p.items_summary) + '</div>' : '')
+        + '<div style="font-size:11px;color:var(--muted2);margin-bottom:8px">' + when + '</div>'
+        + '<div style="display:flex;gap:8px">'
+          + '<button class="btn btn-green" style="flex:1;padding:8px;font-size:13px" onclick="confirmPending(' + p.id + ',\'confirm\',this)">✅ Conferma</button>'
+          + '<button class="btn btn-ghost" style="flex:1;padding:8px;font-size:13px" onclick="confirmPending(' + p.id + ',\'cancel\',this)">✕ Annulla</button>'
+        + '</div>'
+      + '</div>';
+    });
+    box.innerHTML = html;
+  } catch(e) {
+    showErr('pending-err', e.message);
+    if (box) box.innerHTML = '';
+  }
+}
+
+// ───── PIN 首设确认（方案B，v5.32.5 Worker）─────
+let _pinreqTimer = null;
+
+async function loadPinReqs(silent) {
+  var list = document.getElementById('pinreq-list');
+  showErr('pinreq-err', '');
+  if (!silent) list.innerHTML = 'Caricamento...';
+  try {
+    const res = await fetch(WORKER_URL + '/loyalty/pin/pending-list?restaurant_id=all', {
+      headers: {'Authorization':'Bearer ' + _token}
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      if (!silent) list.innerHTML = '<div style="color:#c0392b;font-size:13px">Errore caricamento</div>';
+      return;
+    }
+    const reqs = data.requests || [];
+    if (!reqs.length) {
+      list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px">Nessuna richiesta in attesa ✓</div>';
+      return;
+    }
+    // v4.4: 本店的请求在上面；其他店的放下面、变灰，确认前多问一句"客人在你面前吗"
+    const own = reqs.filter(function(r){ return r.restaurant_id === _store; });
+    const other = reqs.filter(function(r){ return r.restaurant_id !== _store; });
+    _pinReqStore = {};
+    reqs.forEach(function(r){ _pinReqStore[r.id] = r.restaurant_id || ''; });
+    function row(r, isOther) {
+      const mins = Math.max(0, Math.round((Date.now() - new Date(r.created_at).getTime()) / 60000));
+      const tag = escHtml((r.restaurant_id || '?').toUpperCase());
+      return '<div style="border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px' + (isOther ? ';opacity:.6;background:#f7f5f1' : '') + '">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+        + '<div>'
+        + '<div style="font-weight:500;font-size:15px">📱 ' + escHtml(r.phone) + '</div>'
+        + '<div style="font-size:11px;color:var(--muted);margin-top:3px">' + (mins < 1 ? 'adesso' : mins + ' min fa') + ' · 🏷️ ' + tag
+          + (isOther ? ' · <b style="color:#b8902e">altra sede</b>' : '') + '</div>'
+        + '</div>'
+        + '<div style="display:flex;gap:8px">'
+        + '<button class="btn ' + (isOther ? 'btn-ghost' : 'btn-green') + '" style="width:auto;padding:8px 14px;font-size:12px' + (isOther ? ';margin-top:0' : '') + '" onclick="decidePinReq(\'' + r.id + '\',\'confirm\',this)">✓ Conferma</button>'
+        + '<button class="btn btn-ghost" style="width:auto;padding:8px 14px;font-size:12px' + (isOther ? ';margin-top:0' : '') + '" onclick="decidePinReq(\'' + r.id + '\',\'reject\',this)">✕</button>'
+        + '</div></div></div>';
+    }
+    var html = own.length ? own.map(function(r){ return row(r, false); }).join('')
+      : '<div style="text-align:center;color:var(--muted);padding:14px;font-size:13px">Nessuna richiesta di questa sede ✓</div>';
+    if (other.length) {
+      html += '<div style="font-size:11px;color:var(--muted);letter-spacing:1px;margin:16px 0 8px;text-transform:uppercase">Altre sedi — conferma solo se il cliente è qui in cassa</div>'
+        + other.map(function(r){ return row(r, true); }).join('');
+    }
+    list.innerHTML = html;
+  } catch (e) {
+    if (!silent) list.innerHTML = '<div style="color:#c0392b;font-size:13px">Errore di rete</div>';
+  }
+}
+
+var _pinReqStore = {};   // v4.4: request id → 归属店
+async function decidePinReq(id, action, btn) {
+  if (action === 'reject' && !confirm('Rifiutare questa richiesta PIN?')) return;
+  var _rs = _pinReqStore[id];
+  if (action === 'confirm' && _rs && _rs !== _store) {
+    if (!confirm('⚠️ Richiesta di un\'altra sede (' + String(_rs).toUpperCase() + ').\n\nIl cliente è davanti a te in cassa?\nConferma solo se lo è: il suo PIN diventerà attivo subito.')) return;
+  }
+  btn.disabled = true;
+  var toast = document.getElementById('pinreq-toast');
+  toast.innerHTML = ''; showErr('pinreq-err', '');
+  try {
+    const res = await fetch(WORKER_URL + '/loyalty/pin/pending-' + action, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},
+      body: JSON.stringify({request_id: id})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      toast.innerHTML = '<div style="background:rgba(46,160,67,.12);border:1px solid rgba(46,160,67,.35);color:#7bd88f;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:10px">'
+        + (action === 'confirm' ? '✅ PIN attivato per ' + escHtml(data.phone || '') : '✕ Richiesta rifiutata') + '</div>';
+      loadPinReqs(true);
+      updatePinBadge();
+    } else {
+      showErr('pinreq-err', (data.error || ('Errore ' + res.status)));
+      btn.disabled = false;
+      loadPinReqs(true);
+    }
+  } catch (e) {
+    showErr('pinreq-err', 'Errore di rete');
+    btn.disabled = false;
+  }
+}
+
+// 菜单页角标：有待确认 PIN 请求时显示数量
+async function updatePinBadge() {
+  var badge = document.getElementById('pinreq-badge');
+  if (!badge || !_token) return;
+  try {
+    const res = await fetch(WORKER_URL + '/loyalty/pin/pending-list?restaurant_id=all', {
+      headers: {'Authorization':'Bearer ' + _token}
+    });
+    const data = await res.json().catch(() => ({}));
+    const n = (data && data.ok && data.requests) ? data.requests.filter(function(q){ return q.restaurant_id === _store; }).length : 0;   // v4.4: 只算本店
+    badge.style.display = n > 0 ? '' : 'none';
+    badge.textContent = n;
+  } catch (e) {}
+}
+
+
+// ───── 🎡 抽奖确认 + 中奖核销（v5.34.1 Worker）─────
+let _lotteryTimer = null;
+
+async function loadLotteryReqs(silent) {
+  var list = document.getElementById('lottery-list');
+  showErr('lottery-err', '');
+  if (!silent) list.innerHTML = 'Caricamento...';
+  try {
+    const res = await fetch(WORKER_URL + '/lottery/requests?restaurant_id=' + encodeURIComponent(_store), {
+      headers: {'Authorization':'Bearer ' + _token}
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      if (!silent) list.innerHTML = '<div style="color:#c0392b;font-size:13px">' + escHtml(data.error || 'Errore caricamento') + '</div>';
+      return;
+    }
+    const reqs = data.requests || [];
+    if (!reqs.length) {
+      list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px">Nessuna richiesta in attesa ✓</div>';
+      return;
+    }
+    list.innerHTML = reqs.map(function(r) {
+      const mins = Math.max(0, Math.round((Date.now() - new Date(r.created_at).getTime()) / 60000));
+      const tav = r.table_no ? '<span style="display:inline-block;background:var(--gold);color:#fff;font-size:12px;font-weight:600;border-radius:5px;padding:2px 9px;margin-right:8px">🪑 ' + escHtml(r.table_no) + '</span>' : '';
+      const paidTag = r.kind === 'paid' ? '<span style="display:inline-block;background:#2e8b57;color:#fff;font-size:12px;font-weight:600;border-radius:5px;padding:2px 9px;margin-right:8px">💶 GIRO A PAGAMENTO</span>' : '';
+      if (r.status === 'approved') {
+        return '<div style="border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px">'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+          + '<div><div style="font-weight:500;font-size:15px">' + tav + paidTag + '📱 ' + escHtml(r.phone) + '</div>'
+          + '<div style="font-size:11px;color:var(--muted);margin-top:3px">' + (mins < 1 ? 'adesso' : mins + ' min fa') + '</div></div>'
+          + '<span style="font-size:12px;color:var(--green)">✓ approvato · in attesa del giro</span>'
+          + '</div></div>';
+      }
+      return '<div style="border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+        + '<div><div style="font-weight:500;font-size:15px">' + tav + paidTag + '📱 ' + escHtml(r.phone) + '</div>'
+        + '<div style="font-size:11px;color:var(--muted);margin-top:3px">' + (mins < 1 ? 'adesso' : mins + ' min fa') + (r.kind === 'paid' ? ' · <span style="color:#2e8b57">确认已收款再批准</span>' : '') + '</div></div>'
+        + '<div style="display:flex;gap:8px">'
+        + '<button class="btn btn-green" style="width:auto;padding:8px 14px;font-size:12px" onclick="decideLotteryReq(\'' + r.id + '\',\'approve\',this)">✓ Approva</button>'
+        + '<button class="btn btn-ghost" style="width:auto;padding:8px 14px;font-size:12px" onclick="decideLotteryReq(\'' + r.id + '\',\'reject\',this)">✕</button>'
+        + '</div></div></div>';
+    }).join('');
+  } catch (e) {
+    if (!silent) list.innerHTML = '<div style="color:#c0392b;font-size:13px">Errore di rete</div>';
+  }
+}
+
+async function decideLotteryReq(id, action, btn) {
+  if (action === 'reject' && !confirm('Rifiutare questa richiesta?')) return;
+  btn.disabled = true;
+  var toast = document.getElementById('lottery-toast');
+  toast.innerHTML = ''; showErr('lottery-err', '');
+  try {
+    const res = await fetch(WORKER_URL + '/lottery/requests/' + action, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},
+      body: JSON.stringify({request_id: id})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      toast.innerHTML = '<div style="background:rgba(46,160,67,.12);border:1px solid rgba(46,160,67,.35);color:#7bd88f;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:10px">'
+        + (action === 'approve' ? '✅ Approvato — il cliente può girare (15 min)' : '✕ Richiesta rifiutata') + '</div>';
+      loadLotteryReqs(true);
+      updateLotteryBadge();
+    } else {
+      showErr('lottery-err', (data.error || ('Errore ' + res.status)));
+      btn.disabled = false;
+      loadLotteryReqs(true);
+    }
+  } catch (e) {
+    showErr('lottery-err', 'Errore di rete');
+    btn.disabled = false;
+  }
+}
+
+async function lotteryResetTable() {
+  var t = (document.getElementById('lottery-reset-table').value || '').trim();
+  if (!t) { showErr('lottery-err', 'Inserisci il numero del tavolo'); return; }
+  if (!confirm('Resettare i giri del tavolo ' + t + '? I premi già vinti restano validi.')) return;
+  try {
+    const res = await fetch(WORKER_URL + '/lottery/tables/reset', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},
+      body: JSON.stringify({restaurant_id: _store, table_no: t})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      document.getElementById('lottery-toast').innerHTML = '<div style="background:rgba(46,160,67,.12);border:1px solid rgba(46,160,67,.35);color:#7bd88f;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:10px">✅ Tavolo ' + escHtml(t) + ' resettato (' + (data.cleared || 0) + ' richieste)</div>';
+      document.getElementById('lottery-reset-table').value = '';
+    } else {
+      showErr('lottery-err', (data.error || 'Errore'));
+    }
+    loadLotteryReqs(true);
+  } catch (e) { showErr('lottery-err', 'Errore di rete'); }
+}
+
+
+// 有效中奖列表：客人报奖品/手机号，店员点 ✓ 一键核销
+// v3.2 · 今日预订查询（店员端）
+var _resData = [];
+var _resTimer = null;
+// v3.7: 日期默认跟随"今天"（罗马时间）。店员当天手动选了别的日期才保留；过了午夜自动回到今天
+var _resManualDay = null;   // 店员手动选日期的那一天（YYYY-MM-DD）；null = 跟随今天
+function resToday(){
+  try {
+    var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p)) return p;
+  } catch(e) {}
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function resDateChanged(){
+  var el = document.getElementById('res-filter-date');
+  _resManualDay = (el && el.value && el.value !== resToday()) ? resToday() : null;
+  loadStaffReservations();
+}
+function resGoToday(){
+  _resManualDay = null;
+  var el = document.getElementById('res-filter-date');
+  if (el) el.value = resToday();
+  loadStaffReservations();
+}
+async function loadStaffReservations(silent){
+  var listEl = document.getElementById('res-list');
+  var errEl = document.getElementById('res-err');
+  if (!listEl) return;
+  if (!silent) listEl.innerHTML = 'Caricamento...';
+  if (errEl) errEl.innerHTML = '';
+  try {
+    var dateEl = document.getElementById('res-filter-date');
+    var date = dateEl ? dateEl.value : '';
+    var today = resToday();
+    // v3.7: 没有"今天手动选过日期"→ 一律显示今天（解决：页面一直开着/重新打开时还停在以前的日期）
+    if (!date || _resManualDay !== today) {
+      _resManualDay = null;
+      date = today;
+      if (dateEl) dateEl.value = date;
+    }
+    var res = await fetch(WORKER_URL + '/reservations?date=' + encodeURIComponent(date) + '&restaurant_id=' + encodeURIComponent(_store), {
+      headers: {'Authorization': 'Bearer ' + _token},
+      cache: 'no-store'
+    });
+    var data = await res.json();
+    if (!res.ok) {
+      if (errEl) errEl.innerHTML = '<div class="msg msg-err">' + _esc(data.error || 'Errore') + '</div>';
+      if (!silent) listEl.innerHTML = '';
+      return;
+    }
+    _resData = Array.isArray(data) ? data : [];
+    renderStaffResList();
+  } catch(e) {
+    if (errEl) errEl.innerHTML = '<div class="msg msg-err">' + _esc(e.message) + '</div>';
+    if (!silent) listEl.innerHTML = '';
+  }
+}
+// v3.3: 店员更新预订状态
+async function updateStaffResStatus(id, status){
+  if (!confirm((status === 'confirmed' ? 'Confermare' : 'Annullare') + ' questa prenotazione?')) return;
+  try {
+    var res = await fetch(WORKER_URL + '/reservations/' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + _token
+      },
+      body: JSON.stringify({status: status})
+    });
+    var data = await res.json();
+    if (data.ok) {
+      toast('✅ Prenotazione aggiornata');
+      // v3.4: 确认后如果客人有电话，提示通知
+      if (status === 'confirmed') {
+        var rec = _resData.find(function(x){ return x.id === id; });
+        if (rec && rec.phone) {
+          setTimeout(function(){
+            if (confirm('📱 Avvisare ' + rec.name + ' su WhatsApp che la prenotazione è confermata?')) {
+              notifyGuestByWhatsApp(rec.phone, rec.name, rec.time, rec.people, rec.date);
+            }
+          }, 300);
+        }
+      }
+      loadStaffReservations();
+    } else {
+      toast('⚠️ ' + (data.error || 'Aggiornamento non riuscito'));
+    }
+  } catch(err) {
+    toast('⚠️ Errore di rete');
+  }
+}
+// v3.4: 通过 WhatsApp 通知客人预订已确认
+function notifyGuestByWhatsApp(phone, name, time, people, date){
+  var d = date.split('-');
+  var dateIta = d[2] + '/' + d[1] + '/' + d[0];
+  var msg = 'Ciao ' + name + '! ✅ La sua prenotazione da YIO FISH per ' + people + ' persone alle ore ' + time + ' del ' + dateIta + ' è stata confermata. A presto! 🍣';
+  var cleanPhone = phone.replace(/\D/g, '');
+  if (!cleanPhone.startsWith('+')) cleanPhone = '+' + cleanPhone;
+  var waUrl = 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent(msg);
+  window.open(waUrl, '_blank');
+}
+
+
+function renderStaffResList(){
+  var listEl = document.getElementById('res-list');
+  if (!listEl) return;
+  if (!_resData.length) {
+    listEl.innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted)">Nessuna prenotazione per oggi</div>';
+    return;
+  }
+  var statusMap = {'pending':'⏳ Da confermare','confirmed':'✅ Confermata','cancelled':'❌ Annullata'};
+  var rows = _resData.map(function(r){
+    var btns = '';
+    if (r.status === 'pending') {
+      btns = '<div style="margin-top:8px;display:flex;gap:8px;">'
+        +'<button onclick="updateStaffResStatus(' + r.id + ',\'confirmed\')" style="background:#27ae60;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">✅ Conferma</button>'
+        +'<button onclick="updateStaffResStatus(' + r.id + ',\'cancelled\')" style="background:#e74c3c;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">❌ Annulla</button>'
+        +'</div>';
+    } else if (r.status === 'confirmed' && r.phone) {
+      btns = '<div style="margin-top:8px;">'
+        +'<button onclick="notifyGuestByWhatsApp(\'' + _esc(r.phone).replace(/'/g, "\'") + '\',\'' + _esc(r.name).replace(/'/g, "\'") + '\',\'' + _esc(r.time) + '\',' + r.people + ',\'' + _esc(r.date) + '\')" style="background:#25d366;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">📱 Avvisa il cliente</button>'
+        +'</div>';
+    }
+    return '<div style="border-bottom:1px solid rgba(0,0,0,.06);padding:12px 0">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start">'
+        +'<div style="font-size:15px;font-weight:600">' + _esc(r.name) + '</div>'
+        +'<div style="font-size:11px;color:var(--muted)">' + (statusMap[r.status] || '⏳') + '</div>'
+      +'</div>'
+      +'<div style="font-size:12px;color:var(--muted);margin-top:4px">'
+        +'🕐 ' + _esc(r.time) + ' · ' + r.people + ' persone'
+        +(r.phone ? ' · 📞 ' + _esc(r.phone) : '')
+      +'</div>'
+      +(r.note ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">📝 ' + _esc(r.note) + '</div>' : '')
+      + btns
+    +'</div>';
+  }).join('');
+  listEl.innerHTML = rows;
+}
+
+function escJs(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r'); }
+function lotteryWinRow(w, showVoid) {
+  const sameDay = w.won_day === w.expires_day;
+  const notYet = w.status === 'active' && w.usable === false;
+  const stMap = { used: ['UTILIZZATO', 'var(--muted)'], expired: ['SCADUTO', '#c0392b'], void: ['ANNULLATO', '#c0392b'] };
+  const badge = w.status !== 'active' && stMap[w.status]
+    ? ' <span style="font-size:10px;color:' + stMap[w.status][1] + ';border-radius:8px;padding:1px 7px;vertical-align:2px;border:1px solid currentColor">' + stMap[w.status][0] + '</span>' : '';
+  const btns = [];
+  if (w.status === 'active' && !notYet) btns.push('<button class="btn btn-green" style="width:auto;padding:8px 14px;font-size:12px" onclick="lotteryRedeemWin(\'' + escJs(w.code) + '\',\'' + escJs(w.prize_name) + '\',this)">✓ Riscatta</button>');
+  if (notYet) btns.push('<button class="btn btn-ghost" style="width:auto;padding:8px 14px;font-size:12px;opacity:.55" disabled>⏳ Da domani</button>');
+  if (w.status === 'active' && showVoid !== false && w.id) btns.push('<button class="btn btn-ghost" style="width:auto;padding:8px 10px;font-size:12px;color:#c0392b" title="Annulla" onclick="lotteryVoidWin(\'' + escJs(w.id) + '\',\'' + escJs(w.prize_name) + '\',this)">✕</button>');
+  return '<div style="border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+    + '<div>'
+    + '<div style="font-weight:500;font-size:15px">🎁 ' + escHtml(w.prize_name)
+      + (w.status === 'active' && sameDay ? ' <span style="font-size:10px;background:rgba(192,57,43,.15);color:#c0392b;border-radius:8px;padding:1px 7px;vertical-align:2px">SOLO OGGI</span>' : '')
+      + (notYet ? ' <span style="font-size:10px;background:rgba(201,169,98,.15);color:var(--gold-lt);border-radius:8px;padding:1px 7px;vertical-align:2px">PROSSIMA VISITA</span>' : '')
+      + badge
+      + '</div>'
+    + '<div style="font-size:12px;color:var(--muted);margin-top:3px">📱 ' + escHtml(w.phone)
+      + (w.table_no ? ' · 🪑 Tav. ' + escHtml(w.table_no) : '')
+      + ' · <span style="letter-spacing:2px">' + escHtml(w.code) + '</span>'
+      + (sameDay ? (w.expires_time ? ' · ⏱ entro le ' + escHtml(w.expires_time) : '') : ' · fino al ' + w.expires_day) + '</div>'
+    + '</div>'
+    + '<div style="display:flex;gap:8px">' + btns.join('') + '</div>'
+    + '</div></div>';
+}
+
+async function loadLotteryActiveWins() {
+  var box = document.getElementById('lottery-active-list');
+  if (!box || !_token) return;
+  box.innerHTML = 'Caricamento...';
+  try {
+    const res = await fetch(WORKER_URL + '/lottery/wins/list?restaurant_id=' + encodeURIComponent(_store) + '&status=active', {
+      headers: {'Authorization':'Bearer ' + _token}
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) { box.innerHTML = '<div style="color:#c0392b;font-size:13px">' + escHtml(data.error || 'Errore') + '</div>'; return; }
+    const wins = data.wins || [];
+    if (!wins.length) { box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px">Nessun premio attivo ✓</div>'; return; }
+    box.innerHTML = wins.map(function(w) { return lotteryWinRow(w, true); }).join('');
+  } catch (e) { box.innerHTML = '<div style="color:#c0392b;font-size:13px">Errore di rete</div>'; }
+}
+
+async function lotteryVoidWin(winId, prizeName, btn) {
+  if (!confirm('Annullare "' + (prizeName || 'questo premio') + '"? Il cliente NON potrà più riscattarlo.')) return;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(WORKER_URL + '/lottery/wins/void', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},
+      body: JSON.stringify({win_id: winId})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      document.getElementById('lottery-toast').innerHTML = '<div style="background:rgba(192,57,43,.1);border:1px solid rgba(192,57,43,.3);color:#e8a49c;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:10px">✕ Annullato: ' + escHtml(data.prize_name || prizeName || '') + '</div>';
+    } else {
+      showErr('lottery-err', (data.error || 'Errore'));
+    }
+  } catch (e) { showErr('lottery-err', 'Errore di rete'); }
+  loadLotteryActiveWins();
+  lotterySearchRefresh();
+}
+
+// v3 搜索模式：默认桌号（店员最常按桌查），可切中奖码/电话
+var _lotSearchMode = 'table';
+function lotSetSearchMode(m, noFocus) {
+  _lotSearchMode = m;
+  ['table', 'code', 'phone'].forEach(function(k) {
+    var b = document.getElementById('lsm-' + k);
+    if (!b) return;
+    var on = (k === m);
+    b.style.background = on ? 'var(--gold)' : 'transparent';
+    b.style.color = on ? '#1a1510' : 'var(--text)';
+    b.style.borderColor = on ? 'var(--gold)' : 'var(--border2)';
+  });
+  var inp = document.getElementById('lottery-code');
+  inp.placeholder = m === 'table' ? 'N. tavolo…' : (m === 'code' ? 'Codice a 6 caratteri…' : 'Numero di telefono…');
+  inp.setAttribute('inputmode', m === 'code' ? 'text' : 'numeric');
+  inp.value = '';
+  if (!noFocus) inp.focus();
+}
+async function lotterySearch() {
+  var q = (document.getElementById('lottery-code').value || '').trim().toUpperCase();
+  if (!q) return;
+  if (_lotSearchMode === 'code') return lotteryLookupWin();
+  if (_lotSearchMode === 'phone') return lotterySearchPhone(q.replace(/\s+/g, ''));
+  return lotterySearchTable(q);
+}
+
+async function lotterySearchPhone(phone) {
+  var box = document.getElementById('lottery-lookup');
+  box.innerHTML = 'Caricamento...';
+  try {
+    const res = await fetch(WORKER_URL + '/lottery/wins/list?restaurant_id=' + encodeURIComponent(_store) + '&phone=' + encodeURIComponent(phone), {
+      headers: {'Authorization':'Bearer ' + _token}
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) { box.innerHTML = '<div style="color:#c0392b;font-size:13px">❌ ' + escHtml(data.error || 'Errore') + '</div>'; return; }
+    const wins = data.wins || [];
+    if (!wins.length) { box.innerHTML = '<div style="color:var(--muted);font-size:13px">Nessuna vincita per 📱 ' + escHtml(phone) + '</div>'; return; }
+    box.innerHTML = '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">📱 ' + escHtml(phone) + ' — ' + wins.length + ' vincite</div>'
+      + wins.map(function(w) { return lotteryWinRow(w, true); }).join('');
+  } catch (e) { box.innerHTML = '<div style="color:#c0392b;font-size:13px">Errore di rete</div>'; }
+}
+
+// 当前餐期(罗马时间)：午餐 12:00-17:00 / 晚餐 19:00-次日02:00；空档返回 null(不过滤)
+function lotSessionRange(minOfDay) {
+  var romeNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Rome' }));
+  var m = (minOfDay === undefined) ? (romeNow.getHours() * 60 + romeNow.getMinutes()) : minOfDay;
+  function at(dayOffset, hh) {
+    var d = new Date(romeNow); d.setDate(d.getDate() + dayOffset); d.setHours(hh, 0, 0, 0);
+    return new Date(Date.now() - (romeNow.getTime() - d.getTime())); // 罗马本地时刻 → 真实时间戳
+  }
+  if (m >= 720 && m < 1020) return { label: 'pranzo', title: 'pranzo di oggi (12:00–17:00)', from: at(0, 12) };
+  if (m >= 1140) return { label: 'cena', title: 'cena di stasera (19:00–02:00)', from: at(0, 19) };
+  if (m < 120) return { label: 'cena', title: 'cena di stasera (19:00–02:00)', from: at(-1, 19) };
+  return null;
+}
+
+async function lotterySearchTable(table) {
+  var box = document.getElementById('lottery-lookup');
+  box.innerHTML = 'Caricamento...';
+  try {
+    const res = await fetch(WORKER_URL + '/lottery/requests?restaurant_id=' + encodeURIComponent(_store) + '&table_no=' + encodeURIComponent(table), {
+      headers: {'Authorization':'Bearer ' + _token}
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) { box.innerHTML = '<div style="color:#c0392b;font-size:13px">❌ ' + escHtml(data.error || 'Errore') + '</div>'; return; }
+    var reqs = data.requests || [];
+    var sess = lotSessionRange(); // 当前餐期只显示本餐期的申请（当天快速核销）
+    if (sess) reqs = reqs.filter(function(r) { return r.created_at && new Date(r.created_at).getTime() >= sess.from.getTime(); });
+    if (!reqs.length) { box.innerHTML = '<div style="color:var(--muted);font-size:13px">Nessuna richiesta ' + (sess ? sess.title : 'oggi') + ' per 🪑 tavolo ' + escHtml(table) + '</div>'; return; }
+    const stMap = { pending: ['⏳ in attesa', 'var(--gold-lt)'], approved: ['✓ approvato', 'var(--green)'], spun: ['🎡 ha girato', 'var(--green)'], rejected: ['✕ rifiutato', '#c0392b'], expired: ['⏱ scaduto', 'var(--muted)'] };
+    // v3 桌号搜索同时带出该桌每个号码的中奖记录（可直接核销）
+    const phones = [...new Set(reqs.map(function(r) { return r.phone; }))];
+    const winsByPhone = {};
+    for (const ph of phones) {
+      try {
+        const wr = await fetch(WORKER_URL + '/lottery/wins/list?restaurant_id=' + encodeURIComponent(_store) + '&phone=' + encodeURIComponent(ph), {
+          headers: {'Authorization':'Bearer ' + _token}
+        });
+        const wd = await wr.json().catch(() => ({}));
+        if (wd.ok) winsByPhone[ph] = (wd.wins || []).filter(function(w) {
+          // 桌号搜索=当前餐期快速核销：只显示本餐期抽中的奖；以前中的回头奖请用电话/中奖码搜
+          return !sess || !w.created_at || new Date(w.created_at).getTime() >= sess.from.getTime();
+        });
+      } catch (e) {}
+    }
+    // 同一号码可能有多条申请（抽了多次）：中奖记录只在该号码第一张卡片下显示一次，避免重复
+    var winsShownFor = {};
+    box.innerHTML = '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">🪑 Tavolo ' + escHtml(table) + ' — ' + (sess ? sess.title : 'richieste e vincite di oggi') + '</div>'
+      + reqs.map(function(r) {
+        const st = stMap[r.status] || [r.status, 'var(--muted)'];
+        let h = '<div style="border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:8px">'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+          + '<div style="font-size:14px">' + (r.kind === 'paid' ? '💶 ' : '') + '📱 ' + escHtml(r.phone) + '</div>'
+          + '<div style="font-size:12px;color:' + st[1] + '">' + st[0] + '</div></div>';
+        var ws = [];
+        if (!winsShownFor[r.phone]) { winsShownFor[r.phone] = true; ws = winsByPhone[r.phone] || []; }
+        if (ws.length) h += '<div style="margin-top:10px;border-top:1px dashed var(--border);padding-top:8px">' + ws.map(function(w) { return lotteryWinRow(w, true); }).join('') + '</div>';
+        return h + '</div>';
+      }).join('');
+  } catch (e) { box.innerHTML = '<div style="color:#c0392b;font-size:13px">Errore di rete</div>'; }
+}
+
+async function lotteryLookupWin() {
+  var code = (document.getElementById('lottery-code').value || '').trim().toUpperCase();
+  var box = document.getElementById('lottery-lookup');
+  if (!code) return;
+  box.innerHTML = 'Caricamento...';
+  try {
+    const res = await fetch(WORKER_URL + '/lottery/wins/lookup', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},
+      body: JSON.stringify({code: code, restaurant_id: _store})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) { box.innerHTML = '<div style="color:#c0392b;font-size:13px">❌ ' + escHtml(data.error || 'Codice non trovato') + '</div>'; return; }
+    var w = data.win;
+    var notYet = w.status === 'active' && w.usable === false;
+    var statusMap = { active: ['✅ VALIDO', 'var(--green)'], used: ['⛔ GIÀ UTILIZZATO', '#c0392b'], expired: ['⛔ SCADUTO', '#c0392b'] };
+    var st = notYet ? ['⏳ PROSSIMA VISITA · non oggi', 'var(--gold-lt)'] : (statusMap[w.status] || [w.status, 'var(--muted)']);
+    box.innerHTML = '<div style="border:1px solid var(--border);border-radius:8px;padding:14px 16px">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+        + '<div><div style="font-size:16px;font-weight:600">🎁 ' + escHtml(w.prize_name) + '</div>'
+          + '<div style="font-size:12px;color:var(--muted);margin-top:4px">' + escHtml(w.phone) + ' · vinto il ' + w.won_day + ' · valido fino al ' + w.expires_day + '</div></div>'
+        + '<div style="color:' + st[1] + ';font-size:13px;font-weight:600">' + st[0] + '</div>'
+      + '</div>'
+      + (w.status === 'active'
+        ? '<div style="display:flex;gap:8px;margin-top:12px">'
+          + (!notYet ? '<button class="btn btn-green" style="margin-top:0" onclick="lotteryRedeemWin(\'' + escJs(w.code) + '\',\'' + escJs(w.prize_name) + '\',this)">✓ Conferma riscatto</button>' : '')
+          + '<button class="btn btn-ghost" style="margin-top:0;width:auto;color:#c0392b" onclick="lotteryVoidWin(\'' + escJs(w.id) + '\',\'' + escJs(w.prize_name) + '\',this)">✕ Annulla</button>'
+          + '</div>'
+        : '')
+    + '</div>';
+  } catch (e) { box.innerHTML = '<div style="color:#c0392b;font-size:13px">Errore di rete</div>'; }
+}
+
+// 核销/作废后刷新当前搜索结果：保留搜索框内容（如桌号 38），方便连续核销同一桌的多笔
+function lotterySearchRefresh() {
+  var inp = document.getElementById('lottery-code');
+  if (inp && (inp.value || '').trim()) lotterySearch();
+}
+
+async function lotteryRedeemWin(codeOrId, prizeName, btn) {
+  if (!confirm('Confermare il riscatto di "' + (prizeName || 'questo premio') + '"?')) return;
+  if (btn) btn.disabled = true;
+  showErr('lottery-err', '');
+  try {
+    // 先按码查出 win_id（lookup 同时校验本店归属和有效期）
+    const lr = await fetch(WORKER_URL + '/lottery/wins/lookup', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},
+      body: JSON.stringify({code: String(codeOrId).toUpperCase(), restaurant_id: _store})
+    });
+    const ld = await lr.json().catch(() => ({}));
+    if (!lr.ok || !ld.ok) { showErr('lottery-err', (ld.error || 'Codice non trovato')); if (btn) btn.disabled = false; return; }
+    if (ld.win.status !== 'active') { showErr('lottery-err', 'Premio non più valido (' + ld.win.status + ')'); if (btn) btn.disabled = false; loadLotteryActiveWins(); lotterySearchRefresh(); return; }
+    if (ld.win.usable === false) { showErr('lottery-err', '⏳ Premio utilizzabile dalla prossima visita (non oggi)'); if (btn) btn.disabled = false; loadLotteryActiveWins(); lotterySearchRefresh(); return; }
+    const res = await fetch(WORKER_URL + '/lottery/wins/redeem', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},
+      body: JSON.stringify({win_id: ld.win.id})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      document.getElementById('lottery-toast').innerHTML = '<div style="background:rgba(46,160,67,.12);border:1px solid rgba(46,160,67,.35);color:#7bd88f;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:10px">✅ Riscattato: ' + escHtml(data.prize_name || prizeName || '') + '</div>';
+      loadLotteryActiveWins();
+      lotterySearchRefresh(); // 保留桌号并刷新列表，可接着核销下一笔
+    } else {
+      showErr('lottery-err', (data.error || 'Errore'));
+      if (btn) btn.disabled = false;
+      loadLotteryActiveWins();
+      lotterySearchRefresh();
+    }
+  } catch (e) { showErr('lottery-err', 'Errore di rete'); if (btn) btn.disabled = false; }
+}
+
+// 菜单角标：有待批准抽奖时显示数量
+async function updateLotteryBadge() {
+  var badge = document.getElementById('lottery-badge');
+  if (!badge || !_token) return;
+  try {
+    const res = await fetch(WORKER_URL + '/lottery/requests?restaurant_id=' + encodeURIComponent(_store), {
+      headers: {'Authorization':'Bearer ' + _token}
+    });
+    const data = await res.json().catch(() => ({}));
+    const reqs = (data && data.ok && data.requests) ? data.requests.filter(function(q){ return q.status === 'pending'; }) : [];
+    badge.style.display = reqs.length > 0 ? '' : 'none';
+    badge.textContent = reqs.length;
+  } catch (e) {}
+}
+
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+async function confirmPending(id, action, btn) {
+  if (action === 'cancel' && !confirm('Annullare questo ordine? Non verranno assegnati punti.')) return;
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  showErr('pending-err', '');
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/pending/confirm', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer '+_token},
+      body: JSON.stringify({ id: id, action: action }),
+      cache: 'no-store'
+    });
+    var data = await res.json();
+    if (!res.ok) { showErr('pending-err', data.error || 'Errore'); loadPending(); return; }
+    var okEl = document.getElementById('pending-toast');
+    if (okEl) {
+      if (action === 'confirm') {
+        if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: '+' + (data.points_earned || 0) + ' pt (asporto)', ts: Date.now() });
+        okEl.innerHTML = '<div class="msg msg-ok">✅ +' + _esc(data.points_earned || 0) + ' punti assegnati'
+          + (data.capped ? ' (massimo ' + _esc(data.max_points) + ' per ordine)' : '') + '</div>';   // v4.0
+      } else {
+        okEl.innerHTML = '<div class="msg msg-ok">✅ Ordine annullato</div>';
+      }
+      setTimeout(function(){ if(okEl) okEl.innerHTML=''; }, 4000);
+    }
+    loadPending();
+  } catch(e) {
+    showErr('pending-err', e.message);
+    loadPending();
+  }
+}
+
+// ════════════════════════════════════════
+//  QR 扫码功能
+// ════════════════════════════════════════
+var _scanStream = null;
+var _scanInterval = null;
+var _scanMode = 'addpts'; // 'addpts' 或 'redeem'
+
+async function startScan() {
+  _scanMode = 'addpts';
+  showStep('scan');
+  showErr('scan-err', '');
+  try {
+    var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    _scanStream = stream;
+    var video = document.getElementById('scan-video');
+    if (video) { video.srcObject = stream; video.play(); }
+    _scanInterval = setInterval(scanFrame, 200);
+  } catch(e) {
+    showErr('scan-err', '❌ Fotocamera non disponibile: ' + e.message);
+  }
+}
+
+function stopScan() {
+  if (_scanInterval) { clearInterval(_scanInterval); _scanInterval = null; }
+  if (_scanStream) { _scanStream.getTracks().forEach(function(t){ t.stop(); }); _scanStream = null; }
+  var video = document.getElementById('scan-video');
+  if (video) { video.srcObject = null; }
+}
+
+async function startRedeemScan() {
+  _scanMode = 'redeem';
+  showStep('redeem-scan');
+  showErr('redeem-scan-err', '');
+  try {
+    var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    _scanStream = stream;
+    var video = document.getElementById('redeem-scan-video');
+    if (video) { video.srcObject = stream; video.play(); }
+    _scanInterval = setInterval(scanFrame, 200);
+  } catch(e) {
+    showErr('redeem-scan-err', '❌ Fotocamera non disponibile: ' + e.message);
+  }
+}
+
+function stopRedeemScan() {
+  if (_scanInterval) { clearInterval(_scanInterval); _scanInterval = null; }
+  if (_scanStream) { _scanStream.getTracks().forEach(function(t){ t.stop(); }); _scanStream = null; }
+  var video = document.getElementById('redeem-scan-video');
+  if (video) { video.srcObject = null; }
+}
+
+// redeemScanFrame rimosso: usa scanFrame con _scanMode
+
+function scanFrame() {
+  var videoId = _scanMode === 'redeem' ? 'redeem-scan-video' : 'scan-video';
+  var canvasId = _scanMode === 'redeem' ? 'redeem-scan-canvas' : 'scan-canvas';
+  var errId   = _scanMode === 'redeem' ? 'redeem-scan-err'   : 'scan-err';
+  var video = document.getElementById(videoId);
+  var canvas = document.getElementById(canvasId);
+  if (!video || !canvas || video.readyState !== video.HAVE_ENOUGH_DATA) return;
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  var ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  // 引擎1：jsQR（纯JS库，识别率高）
+  if (typeof jsQR === 'function') {
+    try {
+      var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var result = jsQR(imageData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
+      if (result && result.data) { onScanResult(result.data.trim()); return; }
+    } catch(e) {}
+    return;
+  }
+
+  // 引擎2：BarcodeDetector（jsQR没加载时的备用）
+  if (!window._barcodeDetector) {
+    if ('BarcodeDetector' in window) {
+      window._barcodeDetector = new BarcodeDetector({formats: ['qr_code']});
+    } else {
+      var errEl = document.getElementById(errId);
+      if (errEl) errEl.innerHTML = '<div class="msg msg-err">⚠️ Scansione non supportata. Usa la modalità manuale.</div>';
+      return;
+    }
+  }
+  window._barcodeDetector.detect(canvas).then(function(codes) {
+    if (!codes.length) return;
+    var raw = codes[0].rawValue.trim();
+    if (raw) onScanResult(raw);
+  }).catch(function(){});
+}
+
+function onScanResult(raw) {
+  if (!raw) return;
+  if (_scanMode === 'redeem') {
+    var code = raw.toUpperCase();
+    if (code.length !== 8) return;
+    stopRedeemScan();
+    document.getElementById('inp-code').value = code;
+    showStep('code');
+    doVerify();
+  } else {
+    stopScan();
+    document.getElementById('addpts-phone').value = raw;
+    showStep('addpts');
+    document.getElementById('addpts-pts').focus();
+  }
+}
+
+// ════════════════════════════════════════
+//  v4.2 · 扫码枪（Axon CS2600 等，USB 串口 COM 模式）
+//  Chrome / Edge 电脑版用 Web Serial 直接读 COM 口，扫码枪设置不用改
+//  第一次点 "🔌 Scanner" 选端口授权；以后打开页面自动连上
+//  扫到的内容：9-13 位数字 = 会员手机号 → 加积分；8 位 = 兑换码 → 核销；抽奖页 → 填入搜索
+// ════════════════════════════════════════
+var _scPort = null, _scReader = null, _scBuf = '', _scIdle = null, _scLast = '', _scLastAt = 0;
+function scSupported() { return !!(navigator && navigator.serial); }
+function scToast(msg, ms) {
+  var el = document.getElementById('sc-toast'); if (!el) return;
+  el.textContent = msg; el.style.display = '';
+  clearTimeout(scToast._t); scToast._t = setTimeout(function(){ el.style.display = 'none'; }, ms || 3000);
+}
+function scRenderBtn() {
+  var b = document.getElementById('sc-btn'); if (!b) return;
+  if (!scSupported()) { b.style.display = 'none'; return; }   // 手机 / 平板 / 非 Chrome：不显示
+  b.style.display = '';
+  b.classList.toggle('on', !!_scPort);
+  b.textContent = _scPort ? '🟢 Scanner' : '🔌 Scanner';
+  b.title = _scPort ? 'Scanner collegato · tocca per scollegare' : 'Collega lo scanner USB';
+}
+async function scOpen(port) {
+  try {
+    await port.open({ baudRate: 9600 });
+  } catch (e) {
+    // 已经打开（同一页面重复连接）不算错；被别的程序占用会到这里
+    if (!/already open/i.test(String(e && e.message))) {
+      scToast('⚠️ Scanner occupato o non disponibile. Chiudi altri programmi che usano lo scanner e riprova.', 5000);
+      return false;
+    }
+  }
+  _scPort = port; scRenderBtn(); scReadLoop(port);
+  return true;
+}
+async function scConnect() {
+  if (!scSupported()) { scToast('Usa Chrome o Edge su computer per lo scanner USB'); return; }
+  if (_scPort) {   // 已连接 → 再点一次 = 断开
+    if (!confirm('Scollegare lo scanner?')) return;
+    await scClose(); scToast('Scanner scollegato'); return;
+  }
+  try {
+    var port = await navigator.serial.requestPort();
+    if (await scOpen(port)) scToast('✅ Scanner collegato');
+  } catch (e) { /* 店员取消了选择窗口 */ }
+}
+async function scClose() {
+  var p = _scPort; _scPort = null;
+  try { if (_scReader) await _scReader.cancel(); } catch (e) {}
+  try { if (p) await p.close(); } catch (e) {}
+  _scReader = null; scRenderBtn();
+}
+async function scReadLoop(port) {
+  var dec = new TextDecoder();
+  while (port.readable && _scPort === port) {
+    try {
+      _scReader = port.readable.getReader();
+      while (true) {
+        var r = await _scReader.read();
+        if (r.done) break;
+        if (r.value) scFeed(dec.decode(r.value, { stream: true }));
+      }
+    } catch (e) {
+      break;   // 拔掉了 / 读错误
+    } finally {
+      try { _scReader.releaseLock(); } catch (e) {}
+    }
+  }
+  if (_scPort === port) { _scPort = null; scRenderBtn(); }
+}
+// 收到的字符先攒着：遇到回车/换行，或 150ms 没有新字符，就当作一次完整的扫码
+function scFeed(chunk) {
+  for (var i = 0; i < chunk.length; i++) {
+    var c = chunk.charAt(i);
+    if (c === '\r' || c === '\n') { scFlush(); }
+    else _scBuf += c;
+  }
+  clearTimeout(_scIdle);
+  if (_scBuf) _scIdle = setTimeout(scFlush, 150);
+}
+function scFlush() {
+  clearTimeout(_scIdle);
+  var raw = _scBuf.replace(/[\x00-\x1f\x7f]/g, '').trim(); _scBuf = '';
+  if (!raw) return;
+  if (raw === _scLast && Date.now() - _scLastAt < 1500) return;   // 同一个码 1.5 秒内重复扫 → 忽略
+  _scLast = raw; _scLastAt = Date.now();
+  onScannerCode(raw);
+}
+function _scVisible(step) { var el = document.getElementById('step-' + step); return !!(el && el.style.display !== 'none'); }
+// v4.3: 扫码后把对应的那一栏滚到屏幕最上面（收银台名单很长、或者页面往下翻过时，店员不用再往上找）
+function scToTop(step) {
+  setTimeout(function(){
+    var el = document.getElementById('step-' + step);
+    try { window.focus(); } catch (e) {}
+    // 下面内容不够长时滚不上去 → 页面底部补一段空白，保证这一栏能顶到最上面
+    if (document.body.style.paddingBottom !== '75vh') document.body.style.paddingBottom = '75vh';
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else window.scrollTo(0, 0);
+  }, 30);
+}
+function onScannerCode(raw) {
+  if (!_token) { scToast('Accedi prima di usare lo scanner'); return; }
+  var compact = raw.replace(/\s+/g, '');
+  var digits = compact.replace(/^\+/, '');
+  var isPhone = /^\+?\d{9,13}$/.test(compact);
+  var isCode8 = /^[A-Za-z0-9]{8}$/.test(compact) && !isPhone;
+  // 在抽奖页：直接填入搜索框
+  if (_scVisible('lotwins')) {   // v5.0: 抽奖搜索搬到 ☰ → Lotteria
+    lotSetSearchMode(isPhone ? 'phone' : (/^\d{1,4}$/.test(compact) ? 'table' : 'code'), true);
+    var li = document.getElementById('lottery-code');
+    if (li) li.value = isPhone ? compact : compact.toUpperCase();
+    lotterySearch();
+    scToTop('lotwins');
+    return;
+  }
+  // 在重置 PIN 页：只填号码
+  if (_scVisible('resetpin') && isPhone) {
+    document.getElementById('resetpin-phone').value = compact;
+    document.getElementById('resetpin-pwd').focus();
+    scToTop('resetpin');
+    return;
+  }
+  if (isCode8) {   // 兑换码 → 核销
+    stopScan(); stopRedeemScan();
+    document.getElementById('inp-code').value = compact.toUpperCase();
+    showStep('code');
+    doVerify();
+    scToTop('code');
+    return;
+  }
+  if (isPhone) {   // 会员卡（手机号）→ 加积分
+    stopScan(); stopRedeemScan();
+    if (!_scVisible('addpts')) {
+      document.getElementById('addpts-pts').value = '';
+      document.getElementById('addpts-note').value = '';
+    }
+    document.getElementById('addpts-phone').value = compact;
+    showErr('addpts-err', '');
+    showStep('addpts');
+    var p = document.getElementById('addpts-pts'); if (p) p.focus({ preventScroll: true });
+    scToTop('addpts');
+    scToast('📱 •••• ' + digits.slice(-4) + ' — inserisci i punti');
+    return;
+  }
+  scToast('⚠️ Codice non riconosciuto: ' + raw.slice(0, 30), 4000);
+}
+if (scSupported()) {
+  // 以前授权过的端口：打开页面自动连上（不用再点）
+  window.addEventListener('load', function() {
+    scRenderBtn();
+    navigator.serial.getPorts().then(function(ports){ if (ports && ports.length && !_scPort) scOpen(ports[0]); }).catch(function(){});
+  });
+  navigator.serial.addEventListener('connect', function(e) { if (!_scPort && e.target) scOpen(e.target).then(function(ok){ if (ok) scToast('✅ Scanner collegato'); }); });
+  navigator.serial.addEventListener('disconnect', function(e) { if (_scPort && e.target === _scPort) { _scPort = null; _scReader = null; scRenderBtn(); scToast('🔌 Scanner scollegato'); } });
+}
+
+async function doChangePassword() {
+  var oldPwd = document.getElementById('cp-old').value;
+  var newPwd1 = document.getElementById('cp-new1').value;
+  var newPwd2 = document.getElementById('cp-new2').value;
+  if (!oldPwd) { showErr('changepwd-err', 'Inserisci la password attuale'); return; }
+  if (!newPwd1 || newPwd1.length < 6) { showErr('changepwd-err', 'La nuova password deve avere almeno 6 caratteri'); return; }
+  if (newPwd1 !== newPwd2) { showErr('changepwd-err', 'Le due password non coincidono'); return; }
+  if (oldPwd === newPwd1) { showErr('changepwd-err', 'La nuova password deve essere diversa da quella attuale'); return; }
+  showErr('changepwd-err', '');
+
+  try {
+    // 先用旧密码重新验证（防止别人趁机改密码）
+    var verifyRes = await fetch(WORKER_URL + '/store-admin/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username: _username, password: oldPwd}),
+      cache: 'no-store'
+    });
+    if (!verifyRes.ok) {
+      showErr('changepwd-err', 'Password attuale non corretta');
+      return;
+    }
+
+    // 改密码
+    var res = await fetch(WORKER_URL + '/store-admin/change-password', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer '+_token},
+      body: JSON.stringify({password: newPwd1, old_password: oldPwd}), // v3.6: 服务器端也核对旧密码（Worker v5.40.10）
+      cache: 'no-store'
+    });
+    var data = await res.json();
+    if (!res.ok) { showErr('changepwd-err', data.error || 'Errore'); return; }
+
+    // 清空输入框
+    document.getElementById('cp-old').value = '';
+    document.getElementById('cp-new1').value = '';
+    document.getElementById('cp-new2').value = '';
+    // v4.0: 密码变了，旧凭证不能再续期 → 马上用新密码换一个新凭证（员工不用重新登录）
+    try {
+      var lr = await fetch(WORKER_URL + '/store-admin/login', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({username: _username, password: newPwd1}), cache: 'no-store'
+      });
+      var ld = await lr.json();
+      if (lr.ok && ld.token) { _token = ld.token; saveSession(); }
+    } catch (e) {}
+    showStep('changepwd-success');
+  } catch(e) {
+    showErr('changepwd-err', 'Errore: ' + e.message);
+  }
+}
+
+// ════════════════════════════════════════
+//  v3.8 · 收银台扫码加积分（Clienti in cassa）
+//  客人扫收银台二维码 → 号码出现在这里 → 员工问一句尾号 → 填积分 → ✅
+//  只在页面打开、看得见、并且本机开着"Cassa ON"时每 8 秒查一次
+// ════════════════════════════════════════
+var CK_POLL_MS = 8000;
+var _ckTimer = null, _ckSeen = {}, _ckFirst = true, _ckBusy = false, _ckRows = [];
+function ckEnabled() { try { return localStorage.getItem('yio_staff_cassa_off') !== '1'; } catch (e) { return true; } }
+function ckRenderToggle() {
+  var b = document.getElementById('ck-toggle');
+  if (b) b.textContent = ckEnabled() ? '🔔 Cassa ON' : '🔕 Cassa OFF';
+}
+function ckToggle() {
+  var on = !ckEnabled();
+  try { if (on) localStorage.removeItem('yio_staff_cassa_off'); else localStorage.setItem('yio_staff_cassa_off', '1'); } catch (e) {}
+  ckRenderToggle();
+  ckUnlockAudio();
+  if (on) { ckPoll(); ckStart(); } else { ckStop(); ckShowOff(); }
+}
+function ckShowOff() {
+  ckRender([]);
+  var box = document.getElementById('ck-list');
+  if (box) box.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px 0 0">Su questo dispositivo non arrivano i clienti dalla cassa. Premi "Cassa OFF" per riattivare.</div>';
+}
+function ckOnStep(step) {
+  var panel = document.getElementById('cassa-panel');
+  if (!panel) return;
+  if (step === 'login' || !_token) { panel.style.display = 'none'; ckStop(); _ckSeen = {}; _ckFirst = true; return; }
+  panel.style.display = '';
+  ckRenderToggle();
+  if (ckEnabled()) { if (!_ckTimer) { ckPoll(); ckStart(); } }
+  else ckShowOff();
+}
+function ckStart() { if (!_ckTimer) _ckTimer = setInterval(function(){ if (!document.hidden) ckPoll(); }, CK_POLL_MS); }
+function ckStop() { if (_ckTimer) { clearInterval(_ckTimer); _ckTimer = null; } }
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && _token && ckEnabled() && _ckTimer) ckPoll(); });
+
+// 提示音（浏览器要求先有一次点击才能出声，登录/点按钮时解锁）
+var _ckAudio = null;
+function ckUnlockAudio() { try { if (!_ckAudio) _ckAudio = new (window.AudioContext || window.webkitAudioContext)(); if (_ckAudio.state === 'suspended') _ckAudio.resume(); } catch (e) {} }
+document.addEventListener('click', ckUnlockAudio, { once: true });
+function ckBeep() {
+  try {
+    ckUnlockAudio(); if (!_ckAudio) return;
+    [0, 0.18].forEach(function(t, i){
+      var o = _ckAudio.createOscillator(), g = _ckAudio.createGain();
+      o.type = 'sine'; o.frequency.value = i ? 1320 : 880;
+      g.gain.setValueAtTime(0.0001, _ckAudio.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.25, _ckAudio.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, _ckAudio.currentTime + t + 0.16);
+      o.connect(g); g.connect(_ckAudio.destination); o.start(_ckAudio.currentTime + t); o.stop(_ckAudio.currentTime + t + 0.18);
+    });
+  } catch (e) {}
+}
+
+async function ckPoll() {
+  if (!_token || _ckBusy) return;
+  _ckBusy = true;
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/checkin/list?restaurant_id=' + encodeURIComponent(_store), {
+      headers: { 'Authorization': 'Bearer ' + _token }, cache: 'no-store'
+    });
+    var data = await res.json().catch(function(){ return {}; });
+    if (res.status === 401 || res.status === 403) {
+      // v4.0: 登录失效 → 回到登录页
+      sessionExpired(data.error);
+      return;
+    }
+    if (!res.ok) { showErr('ck-err', data.error || ('Errore ' + res.status)); return; }
+    showErr('ck-err', '');
+    var rows = data.checkins || [];
+    var fresh = rows.filter(function(r){ return !_ckSeen[r.id + '@' + r.created_at]; });
+    rows.forEach(function(r){ _ckSeen[r.id + '@' + r.created_at] = 1; });
+    if (fresh.length && !_ckFirst) ckBeep();
+    _ckFirst = false;
+    ckRender(rows, fresh);
+  } catch (e) {
+    showErr('ck-err', 'Connessione assente, riprovo…');
+  } finally { _ckBusy = false; }
+}
+
+function ckRender(rows, fresh) {
+  _ckRows = rows || [];
+  var cnt = document.getElementById('ck-count');
+  if (cnt) { cnt.style.display = _ckRows.length ? '' : 'none'; cnt.textContent = _ckRows.length; }
+  try { document.title = (_ckRows.length ? '(' + _ckRows.length + ') ' : '') + 'YIO Staff'; } catch (e) {}
+  var box = document.getElementById('ck-list');
+  if (!box) return;
+  if (!ckEnabled()) return;
+  if (!_ckRows.length) {
+    box.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px 0 0">Nessun cliente in attesa. Quando un cliente inquadra il QR della cassa, il suo numero compare qui.</div>';
+    return;
+  }
+  // 正在输入的积分不被刷新冲掉
+  var typed = {}, focusId = null;
+  _ckRows.forEach(function(r){ var el = document.getElementById('ck-pts-' + r.id); if (el) { typed[r.id] = el.value; if (document.activeElement === el) focusId = r.id; } });
+  var freshIds = {}; (fresh || []).forEach(function(r){ freshIds[r.id] = 1; });
+  var html = '';
+  _ckRows.forEach(function(r){
+    var ph = String(r.phone || ''), last4 = ph.slice(-4);
+    var t = '', ago = '';
+    try { var d = new Date(r.created_at); t = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); var m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000)); ago = m < 1 ? 'adesso' : m + ' min fa'; } catch (e) {}
+    html += '<div class="ck-row' + (freshIds[r.id] ? ' ck-new' : '') + '">'
+      + '<div class="ck-who"><div class="ck-last4">•••• ' + _esc(last4) + '</div>'
+      + '<div class="ck-sub">' + (r.customer_name ? '👤 ' + _esc(r.customer_name) + ' · ' : '') + _esc(ph) + ' · ' + t + ' (' + ago + ')</div></div>'
+      + '<div class="ck-act">'
+      + '<input type="number" inputmode="numeric" min="1" max="1000" id="ck-pts-' + r.id + '" placeholder="Punti" onkeydown="if(event.keyCode===13)ckAward(' + r.id + ')">'
+      + '<button class="ck-ok" id="ck-btn-' + r.id + '" onclick="ckAward(' + r.id + ')">✅ Aggiungi</button>'
+      + '<button class="ck-x" title="Rimuovi" onclick="ckDismiss(' + r.id + ')">✕</button>'
+      + '</div></div>';
+  });
+  box.innerHTML = html;
+  Object.keys(typed).forEach(function(id){ var el = document.getElementById('ck-pts-' + id); if (el) el.value = typed[id]; });
+  if (focusId) { var f = document.getElementById('ck-pts-' + focusId); if (f) f.focus(); }
+}
+
+function ckToast(html) {
+  var el = document.getElementById('ck-toast'); if (!el) return;
+  el.innerHTML = html;
+  clearTimeout(ckToast._t); ckToast._t = setTimeout(function(){ el.innerHTML = ''; }, 6000);
+}
+
+async function ckAward(id) {
+  var inp = document.getElementById('ck-pts-' + id), btn = document.getElementById('ck-btn-' + id);
+  var pts = parseInt((inp && inp.value) || '0', 10);
+  if (!pts || pts < 1 || pts > 1000) { showErr('ck-err', 'Inserisci i punti (da 1 a 1000)'); if (inp) inp.focus(); return; }
+  var row = _ckRows.filter(function(r){ return r.id === id; })[0] || {};
+  showErr('ck-err', '');
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/checkin/award', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token },
+      body: JSON.stringify({ id: id, points: pts }), cache: 'no-store'
+    });
+    var data = await res.json().catch(function(){ return {}; });
+    if (!res.ok) { showErr('ck-err', data.error || 'Errore'); if (btn) { btn.disabled = false; btn.textContent = '✅ Aggiungi'; } ckPoll(); return; }
+    var ph = data.phone || row.phone || '';
+    if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: '+' + pts + ' pt a ' + ph + ' (cassa)', ts: Date.now() });
+    // v4.1: 加分结果大字显示，不再 6 秒自动消失（点 ✕ 或下一个客人来时才换掉）
+    var _ckEl = document.getElementById('ck-toast');
+    if (_ckEl) {
+      clearTimeout(ckToast._t);
+      _ckEl.innerHTML = '<div class="ck-done"><button class="ck-x" onclick="document.getElementById(\'ck-toast\').innerHTML=\'\'" aria-label="Chiudi">✕</button>'
+        + ptsBoxHTML(pts, data.total_points, 'punti aggiunti ora', '•••• ' + String(ph).slice(-4) + (data.name ? ' · ' + data.name : '')) + '</div>';
+    }
+    _ckRows = _ckRows.filter(function(r){ return r.id !== id; });
+    ckRender(_ckRows);
+    ckPoll();
+  } catch (e) {
+    showErr('ck-err', 'Errore di connessione: riprova');
+    if (btn) { btn.disabled = false; btn.textContent = '✅ Aggiungi'; }
+  }
+}
+
+async function ckDismiss(id) {
+  if (!confirm('Rimuovere questo cliente dalla lista? Non verranno aggiunti punti.')) return;
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/checkin/dismiss', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token },
+      body: JSON.stringify({ id: id }), cache: 'no-store'
+    });
+    var data = await res.json().catch(function(){ return {}; });
+    if (!res.ok) showErr('ck-err', data.error || 'Errore');
+  } catch (e) { showErr('ck-err', 'Errore di connessione'); }
+  _ckRows = _ckRows.filter(function(r){ return r.id !== id; });
+  ckRender(_ckRows);
+  ckPoll();
+}
+</script>
+</body>
+</html>
