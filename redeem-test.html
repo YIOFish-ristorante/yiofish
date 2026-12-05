@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.3: 「Richieste PIN」放进 Cassa 页（一块，可在 Riordina 里调位置）；底部 4 个按钮：Cassa / Lotteria / Prenotazioni / Oggi */
+/* redeem v5.2: 「Richieste PIN」单独一个底部按钮（常用）；Lotteria 也单独一个按钮；底部 5 个按钮：Cassa / PIN / Lotteria / Prenotazioni / Oggi */
+/* redeem v5.1: 去掉「Punti asporto da confermare」（老板定：外卖积分由员工问客人后手工加）；Richieste 只剩 PIN + 抽奖 */
 /* redeem v5.0: 界面重新设计——底部 4 个按钮（Cassa 收银 / Richieste 待处理 / Prenotazioni 预订 / Oggi 今日）、右上角 ☰ 放不常用功能；
    电脑宽屏左右两栏（左边一直是 Cassa）；新增「Oggi」：营业/外卖/外送开关 + 菜品售罄；顶部输入框可输入手机号或兑换码。流程和接口不变 */
 /* redeem v4.6: 写请求带 X-Yio-Src=redeem（操作记录里显示"Staff"；Worker v5.48.0 起才带） */
@@ -155,7 +158,9 @@ body[data-step="login"] .more-btn{display:none}
 .big-act .ba-s{font-size:11px;color:var(--muted);margin-top:2px}
 .sec-title{font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin:4px 2px 8px}
 .back-btn{width:auto !important;padding:5px 12px !important;font-size:12px !important;margin-top:0 !important}
-#inbox-items .back-btn,#step-reservations .back-btn,#step-oggi .back-btn{display:none}
+#inbox-items .back-btn,.tb-long{display:none}
+@media (min-width:980px){.tb-long{display:inline}.tb-short{display:none}}
+#x-unused,#step-reservations .back-btn,#step-oggi .back-btn{display:none}
 /* Oggi */
 .og-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
 .og-row:last-child{border-bottom:none}
@@ -211,7 +216,6 @@ body[data-step="login"] .more-btn{display:none}
 <div class="more-bg" id="more-bg" style="display:none" onclick="moreToggle(false)"></div>
 <div class="more-menu" id="more-menu" style="display:none">
   <div class="mm-who" id="mm-who"></div>
-  <button onclick="moreGo('lotwins')">🎡 <span>Lotteria · premi e ricerca</span></button>
   <button onclick="moreGo('resetpin')">🔑 <span>Reset PIN cliente</span></button>
   <button onclick="moreGo('changepwd')">🔒 <span>Cambia password</span></button>
   <button onclick="moreGo('ordine')">↕️ <span>Riordina pulsanti e sezioni</span></button>
@@ -264,6 +268,19 @@ body[data-step="login"] .more-btn{display:none}
     </div>
   </div>
 
+    <!-- v5.3: 首设 PIN 请求放在 Cassa 页 -->
+    <div id="pin-block" data-mv="pin">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h2 style="margin:0">🔐 Richieste PIN</h2>
+        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px;margin-top:0" onclick="loadPinReqs()">🔄</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Conferma <b>solo se il cliente è qui in cassa</b>: il PIN che ha scelto diventa attivo subito.</div>
+      <div id="pinreq-toast"></div>
+      <div id="pinreq-err"></div>
+      <div id="pinreq-list">Caricamento...</div>
+    </div>
+    </div>
     <div class="card omni-card" data-mv="omni">
       <div class="omni">
         <input type="text" id="omni" placeholder="Telefono o codice" autocomplete="off" inputmode="text"
@@ -284,46 +301,15 @@ body[data-step="login"] .more-btn{display:none}
 
   <div class="col-right" id="col-right">
     <nav class="tabbar" id="tabbar" data-mvgroup="tabs">
-      <button class="tab" data-mv="cassa" data-tab="cassa" onclick="goTab('cassa')"><span class="tb-ic">🧾</span><span>Cassa</span></button>
-      <button class="tab" data-mv="richieste" data-tab="richieste" onclick="goTab('richieste')"><span class="tb-ic">📥</span><span>Richieste</span><span class="tb-badge" id="tb-req-badge" style="display:none"></span></button>
-      <button class="tab" data-mv="prenotazioni" data-tab="prenotazioni" onclick="goTab('prenotazioni')"><span class="tb-ic">📅</span><span>Prenotazioni</span></button>
+      <button class="tab" data-mv="cassa" data-tab="cassa" onclick="goTab('cassa')"><span class="tb-ic">🧾</span><span>Cassa</span><span class="tb-badge" id="tb-pin-badge" style="display:none"></span></button>
+      <button class="tab" data-mv="lotteria" data-tab="lotteria" onclick="goTab('lotteria')"><span class="tb-ic">🎡</span><span>Lotteria</span><span class="tb-badge" id="tb-lot-badge" style="display:none"></span></button>
+      <button class="tab" data-mv="prenotazioni" data-tab="prenotazioni" onclick="goTab('prenotazioni')"><span class="tb-ic">📅</span><span class="tb-long">Prenotazioni</span><span class="tb-short">Prenota</span></button>
       <button class="tab" data-mv="oggi" data-tab="oggi" onclick="goTab('oggi')"><span class="tb-ic">☀️</span><span>Oggi</span></button>
     </nav>
     <div style="display:none"><span id="pinreq-badge" style="display:none"></span><span id="lottery-badge" style="display:none"></span></div>
 
   <!-- v5.0: Richieste（待处理）= 外卖积分 + PIN + 抽奖，三块顺序可调 -->
   <div id="inbox-items">
-  <!-- STEP: pending (待确认积分列表) -->
-  <div id="step-pending" data-mv="asporto" style="display:none">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <h2 style="margin:0">📦 Punti asporto da confermare</h2>
-        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
-      </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Conferma per assegnare i punti al cliente, oppure annulla se l'ordine non è stato ritirato.</div>
-      <div id="pending-toast"></div>
-      <div id="pending-err"></div>
-      <div id="pending-list">Caricamento...</div>
-      <button class="btn btn-ghost" style="margin-top:12px" onclick="loadPending()">🔄 Aggiorna</button>
-    </div>
-  </div>
-
-  <!-- STEP: pinreq (PIN 首设确认，方案B) -->
-  <div id="step-pinreq" data-mv="pin" style="display:none">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <h2 style="margin:0">🔐 Richieste primo PIN</h2>
-        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
-      </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Il cliente ha già punti e sta impostando il primo PIN. Conferma <b>solo se è presente in cassa</b>: il PIN scelto dal cliente diventerà attivo subito. Le richieste arrivano da tutte le sedi (🏷️ = sede di origine).</div>
-      <div id="pinreq-toast"></div>
-      <div id="pinreq-err"></div>
-      <div id="pinreq-list">Caricamento...</div>
-      <button class="btn btn-ghost" style="margin-top:12px" onclick="loadPinReqs()">🔄 Aggiorna</button>
-    </div>
-  </div>
-
-
   <!-- STEP: lottery (抽奖确认 + 中奖核销) -->
   <div id="step-lottery" data-mv="lotteria" style="display:none">
     <div class="card">
@@ -658,10 +644,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.0</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.3</div>
 
 <script>
-var APP_VERSION = 'v5.0';
+var APP_VERSION = 'v5.3';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -741,7 +727,7 @@ async function undoLastOp() {
   } catch (e) { alert('❌ Errore: ' + e.message); }
 }
 
-var ALL_STEPS = ['login','home','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','pending','pinreq','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
+var ALL_STEPS = ['login','home','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
 
 // 页面加载时自动填入已保存的用户名
 // v3.9: 刷新页面不退出登录——登录凭证（7 天有效）存在本机，打开页面直接回到菜单
@@ -813,16 +799,17 @@ function showStaffName() {
 var TAB_OF = {
   home:'cassa', 'addpunti-choose':'cassa', 'riscatta-choose':'cassa', addpts:'cassa', 'addpts-success':'cassa',
   code:'cassa', confirm:'cassa', success:'cassa', scan:'cassa', 'redeem-scan':'cassa',
-  inbox:'richieste', pending:'richieste', pinreq:'richieste', lottery:'richieste',
+  lottery:'lotteria',
   reservations:'prenotazioni', oggi:'oggi',
-  lotwins:'altro', resetpin:'altro', 'resetpin-success':'altro', changepwd:'altro', 'changepwd-success':'altro', ordine:'altro'
+  lotwins:'lotteria', resetpin:'altro', 'resetpin-success':'altro', changepwd:'altro', 'changepwd-success':'altro', ordine:'altro'
 };
-var _curStep = 'login', _rightStep = 'inbox', _shownSet = {};
+var _curStep = 'login', _rightStep = 'reservations', _shownSet = {};
 function isWide() { try { return window.matchMedia('(min-width: 980px)').matches; } catch (e) { return false; } }
-function _expand(step) { return step === 'inbox' ? ['pending', 'pinreq', 'lottery'] : [step]; }
+function _expand(step) { return step === 'lottery' ? ['lottery', 'lotwins'] : [step]; }   // v5.2: PIN 和 Lotteria 各自一页；Lotteria 页下面带搜索和有效奖品
 function showStep(step) {
   if (step === 'menu') step = 'home';
-  if (step === 'pending' || step === 'pinreq' || step === 'lottery') step = 'inbox';
+  if (step === 'pending' || step === 'inbox' || step === 'pinreq') step = 'home';   // v5.3: PIN 在 Cassa 页
+  if (step === 'lotwins') step = 'lottery';   // v5.2: 旧调用回到 PIN 页
   // 离开扫码页时停止摄像头
   if (step !== 'scan') stopScan();
   if (step !== 'redeem-scan') stopRedeemScan();
@@ -836,7 +823,7 @@ function showStep(step) {
     if (wide) {
       vis.home = 1;
       _expand(step === 'home' ? _rightStep : step).forEach(function(x){ vis[x] = 1; });
-      if (step === 'home') tab = TAB_OF[_rightStep] || 'richieste';
+      if (step === 'home') tab = TAB_OF[_rightStep] || 'prenotazioni';
     } else {
       _expand(step).forEach(function(x){ vis[x] = 1; });
     }
@@ -851,15 +838,14 @@ function showStep(step) {
   // 刚出现的页面才加载（不重复加载已经显示着的）
   var was = _shownSet; _shownSet = vis;
   if (vis.home && !was.home) { try { renderUndoBanner(); } catch (e) {} }
-  if (vis.pending && !was.pending) { try { loadPending(); } catch (e) {} }
-  if (vis.pinreq && !was.pinreq) { try { loadPinReqs(); } catch (e) {} }
+  if (vis.home && !was.home) { try { loadPinReqs(true); } catch (e) {} }
   if (vis.lottery && !was.lottery) { try { loadLotteryReqs(); } catch (e) {} }
   if (vis.reservations && !was.reservations) { try { loadStaffReservations(); } catch (e) {} }
   if (vis.oggi && !was.oggi) { try { ogLoad(); } catch (e) {} }
   if (vis.lotwins && !was.lotwins) { try { lotSetSearchMode('table', true); loadLotteryActiveWins(); } catch (e) {} }
   if (vis.ordine && !was.ordine) { try { ordRender(); } catch (e) {} }
   // 自动刷新
-  if (vis.pinreq) { if (!_pinreqTimer) _pinreqTimer = setInterval(function(){ try { loadPinReqs(true); } catch(e){} }, 10000); }
+  if (vis.home) { if (!_pinreqTimer) _pinreqTimer = setInterval(function(){ try { loadPinReqs(true); } catch(e){} }, 10000); }
   else if (_pinreqTimer) { clearInterval(_pinreqTimer); _pinreqTimer = null; }
   if (vis.lottery) { if (!_lotteryTimer) _lotteryTimer = setInterval(function(){ try { loadLotteryReqs(true); } catch(e){} }, 10000); }
   else if (_lotteryTimer) { clearInterval(_lotteryTimer); _lotteryTimer = null; }
@@ -872,7 +858,7 @@ function showStep(step) {
 function goTab(t) {
   moreToggle(false);
   if (t === 'cassa') showStep('home');
-  else if (t === 'richieste') showStep('inbox');
+  else if (t === 'lotteria') showStep('lottery');
   else if (t === 'prenotazioni') showStep('reservations');
   else if (t === 'oggi') showStep('oggi');
 }
@@ -925,23 +911,22 @@ function omniGo() {
   scToast('⚠️ Inserisci un numero di telefono (9-13 cifre) o un codice di 8 caratteri', 4000);
 }
 
-// 「Richieste」角标 = 外卖待确认 + 本店 PIN 请求 + 抽奖待批准
+// v5.3: Cassa 按钮角标 = 本店 PIN 请求；Lotteria 按钮角标 = 抽奖待批准
 var _reqBusy = false;
 async function updateReqBadge() {
   if (!_token || _reqBusy) return;
   _reqBusy = true;
   try {
-    var nPend = 0;
+    var nPend = 0;   // v5.1: 外卖待确认积分不再算进来
     var r = await Promise.all([
-      fetch(WORKER_URL + '/loyalty/pending/list?restaurant_id=' + encodeURIComponent(_store), { headers: {'Authorization':'Bearer '+_token}, cache: 'no-store' })
-        .then(function(x){ return x.json(); }).then(function(d){ nPend = (d && d.pending) ? d.pending.length : 0; }).catch(function(){}),
       Promise.resolve(updatePinBadge()).catch(function(){}),
       Promise.resolve(updateLotteryBadge()).catch(function(){})
     ]);
     var num = function(id){ var e = document.getElementById(id); return (e && e.style.display !== 'none') ? (parseInt(e.textContent, 10) || 0) : 0; };
-    var n = nPend + num('pinreq-badge') + num('lottery-badge');
-    var b = document.getElementById('tb-req-badge');
-    if (b) { b.style.display = n > 0 ? '' : 'none'; b.textContent = n; }
+    [['tb-pin-badge', num('pinreq-badge')], ['tb-lot-badge', num('lottery-badge')]].forEach(function(x){
+      var b = document.getElementById(x[0]);
+      if (b) { b.style.display = x[1] > 0 ? '' : 'none'; b.textContent = x[1]; }
+    });
   } catch (e) {} finally { _reqBusy = false; }
 }
 setInterval(function(){ if (_token && !document.hidden) updateReqBadge(); }, 30000);
@@ -1082,9 +1067,8 @@ async function ogRestoreAll() {
 //  v5.0 · ↕️ 自己调整顺序（底部按钮 / Cassa 里的三块 / Richieste 里的三块），存在这台设备
 // ════════════════════════════════════════
 var ORD_GROUPS = [
-  { key: 'tabs', title: 'Pulsanti in basso', box: 'tabbar', names: { cassa: '🧾 Cassa', richieste: '📥 Richieste', prenotazioni: '📅 Prenotazioni', oggi: '☀️ Oggi' } },
-  { key: 'home', title: 'Pagina Cassa', box: 'home-items', names: { cassa: '🧾 Clienti in cassa', omni: '⌨️ Telefono o codice', azioni: '⭐🎁 Aggiungi / Riscatta' } },
-  { key: 'inbox', title: 'Pagina Richieste', box: 'inbox-items', names: { asporto: '📦 Punti asporto', pin: '🔐 Richieste PIN', lotteria: '🎡 Lotteria' } }
+  { key: 'tabs', title: 'Pulsanti in basso', box: 'tabbar', names: { cassa: '🧾 Cassa', lotteria: '🎡 Lotteria', prenotazioni: '📅 Prenotazioni', oggi: '☀️ Oggi' } },
+  { key: 'home', title: 'Pagina Cassa', box: 'home-items', names: { cassa: '🧾 Clienti in cassa', pin: '🔐 Richieste PIN', omni: '⌨️ Telefono o codice', azioni: '⭐🎁 Aggiungi / Riscatta' } }
 ];
 function _ordKey(g) { return 'yio_staff_order_' + g; }
 function _ordItems(box) { return Array.prototype.filter.call(document.getElementById(box).children, function(el){ return el.hasAttribute('data-mv'); }); }
