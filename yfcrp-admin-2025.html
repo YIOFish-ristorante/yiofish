@@ -1,7 +1,7 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.59.0</title>
+<title>Yio Fish Admin v5.59.1</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&amp;family=Cormorant+Garamond:wght@300;400&amp;display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -273,7 +273,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.59.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.59.1</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -329,7 +329,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.59.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.59.1</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -724,7 +724,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.59.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.59.1</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1574,7 +1574,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.59.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.59.1</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -5471,7 +5471,7 @@ async function lyLoadCustomerByPhone(phone) {
               + '<div style="font-size:11px;color:var(--muted);margin-top:2px">dal ' + new Date(c.created_at).toLocaleDateString('it-IT') + '</div></div>'
               + '<div style="display:flex;align-items:center;gap:10px">'
               + '<div style="font-size:16px;font-weight:600;color:var(--gold)">' + (c.total_points || 0) + ' pt</div>'
-              + (data.candidates.length > 1 ? '<button class="btn btn-sm btn-gold" style="padding:4px 10px;font-size:11px" onclick="event.stopPropagation();lyMergeCandidates(\'' + String(c.id).replace(/'/g, '') + '\',this)">⇄ Unisci qui</button>' : '')
+              + (data.candidates.length > 1 && CURRENT_ROLE === 'super' ? '<button class="btn btn-sm btn-gold" style="padding:4px 10px;font-size:11px" onclick="event.stopPropagation();lyMergeCandidates(\'' + String(c.id).replace(/'/g, '') + '\',this)">⇄ Unisci qui</button>' : '')
               + '</div>'
               + '</div>';
           }).join('')
@@ -5655,8 +5655,8 @@ function renderCustomerDetail(customer, transactions) {
       + '</div>'
     + '</div>'
 
-    // v5.53.0 合并重复档案
-    + '<div style="background:var(--bg);border-radius:var(--r);padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'
+    // v5.53.0 合并重复档案（v5.59.1: 合并 / 删除只有超管能做，Worker v5.46.0 起服务器也只许超管）
+    + (CURRENT_ROLE === 'super' ? ('<div style="background:var(--bg);border-radius:var(--r);padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'
       + '<div>'
         + '<div style="font-size:12px;font-weight:600">⇄ Unisci duplicato</div>'
         + '<div style="font-size:11px;color:var(--muted);margin-top:2px">Fondi un altro profilo in questo: punti e storico passano qui, l\'altro viene eliminato.</div>'
@@ -5671,7 +5671,7 @@ function renderCustomerDetail(customer, transactions) {
         + '<div style="font-size:11px;color:var(--muted);margin-top:2px">Elimina il profilo e tutto lo storico punti. Per numeri inventati/errati. Irreversibile.</div>'
       + '</div>'
       + '<button class="btn btn-sm" style="background:#c0392b;color:#fff" onclick="lyDeleteCustomer()">Elimina…</button>'
-    + '</div>'
+    + '</div>') : '')
 
     // 流水记录
     + '<div style="font-size:12px;font-weight:600;margin-bottom:8px">📋 Storico transazioni</div>'
@@ -6158,6 +6158,7 @@ var _lyListTotal = 0;        // 数据库里的会员总数（不再受单页 li
 var _lySortKey = 'total_points';  // 默认按积分
 var _lySortDir = 'desc';     // 默认降序
 var _lyStoreFilter = '';     // 主力店筛选：''=全部
+var _lyListPartial = false;  // v5.59.1: 服务器说这次名单可能不完整（积分记录太多没统计完）
 var _lyShowInvalidOnly = false; // v5.54.0 只显示无效号码（清理假号用）
 // A档号码规则：9-13位纯数字（可带+号）——与后端 /loyalty/identify 一致
 function lyPhoneValid(p) { return /^\+?\d{9,13}$/.test(String(p || '').trim().replace(/\s+/g, '')); }
@@ -6209,6 +6210,7 @@ async function loadLoyaltyList() {
     var all = [];
     var seen = {};
     var total = 0;
+    var storeMode = false, partial = false;   // v5.59.1: Worker v5.46.0 起分店名单由服务器筛好
 
     // v5.53.1: 分页拉取全部会员，避免超过 1000 后被静默截断
     for (var page = 0; page < 100; page++) {
@@ -6230,13 +6232,24 @@ async function loadLoyaltyList() {
         all.push(c);
       });
 
+      if (data.store_filtered) {
+        // v5.59.1: 服务器已按本店筛选——这一批变少了，按服务器给的 next_offset 往下读
+        storeMode = true;
+        if (data.partial) partial = true;
+        var raw = parseInt(data.raw_count, 10) || 0;
+        offset = parseInt(data.next_offset, 10) || (offset + raw);
+        listEl.innerHTML = '⏳ Caricamento clienti... ' + all.length;
+        if (raw < pageSize || (total && offset >= total)) break;
+        continue;
+      }
       offset += batch.length;
       listEl.innerHTML = '⏳ Caricamento clienti... ' + all.length + (total ? ' / ' + total : '');
       if (!batch.length || batch.length < pageSize || (total && all.length >= total)) break;
     }
 
     _lyListData = all;
-    _lyListTotal = total || all.length;
+    _lyListTotal = storeMode ? all.length : (total || all.length);
+    _lyListPartial = partial;
     if (!_lyListData.length) {
       listEl.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px">Nessun cliente registrato</div>';
       return;
@@ -6288,7 +6301,12 @@ function renderLoyaltyList() {
   // 先按主力店筛选
   if (CURRENT_ROLE === 'store_admin' && RESTAURANT_ID) _lyStoreFilter = RESTAURANT_ID;   // v5.58.3
   var filtered = _lyListData.filter(function(c) {
-    if (CURRENT_ROLE === 'store_admin' && RESTAURANT_ID && (c.main_store || '') !== RESTAURANT_ID) return false;   // v5.58.3: 分店只看本店客人
+    if (CURRENT_ROLE === 'store_admin' && RESTAURANT_ID) {
+      // v5.59.1: 分店 = 在本店拿过积分的客人（和服务器筛选标准一致）
+      if (!(Number((c.store_points || {})[RESTAURANT_ID] || 0) > 0)) return false;
+      if (_lyShowInvalidOnly) return !lyPhoneValid(c.phone);
+      return true;
+    }
     if (_lyShowInvalidOnly) return !lyPhoneValid(c.phone); // v5.54.0 无效号码专用视图
     if (!_lyStoreFilter) return true;
     return (c.main_store || '') === _lyStoreFilter;
@@ -6322,12 +6340,13 @@ function renderLoyaltyList() {
   var filterBar;
   if (CURRENT_ROLE === 'store_admin' && RESTAURANT_ID) {
     // v5.43.0: 店铺管理员只看到"本店常客 / 全部"两个选项（客户是跨店共享的，全部用于给跨店新客加分）
-    var _myN = counts[RESTAURANT_ID] || 0;
+    var _myN = _lyListData.filter(function(c){ return Number((c.store_points || {})[RESTAURANT_ID] || 0) > 0; }).length;   // v5.59.1
     filterBar = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center">'
       + '<span style="font-size:11px;color:var(--muted)">Clienti:</span>'
       + '<button onclick="lyFilterStore(\''+RESTAURANT_ID+'\')" style="'+_pill
         + (_lyStoreFilter===RESTAURANT_ID?'background:var(--gold);color:#1a1510':'background:transparent;color:var(--muted)') + '">Solo miei clienti (' + _myN + ')</button>'
       + '<span style="font-size:11px;color:var(--muted)">· altri clienti: cerca per numero</span>'   // v5.58.3: 去掉 "Tutti"，分店只看本店客人
+      + (_lyListPartial ? '<span style="font-size:11px;color:#c0392b">· ⚠️ elenco forse incompleto, premi Aggiorna</span>' : '')
       + '</div>';
   } else {
     filterBar = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center">'
