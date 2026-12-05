@@ -457,6 +457,10 @@ main { max-width: 960px; margin: 0 auto; padding: 28px 16px 170px; }
 .overlay.open { display: flex; }
 .sheet { background: var(--surface); border-radius: 24px 24px 0 0; padding: 28px 24px 40px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border); border-bottom: none; text-align: center; animation: slideUp .28s cubic-bezier(.4,0,.2,1); }
 @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+/* v1.76.4: iPhone 弹出键盘时页面不变高，键盘直接盖住弹窗底部（CONTINUA 按不到）
+   → 用 visualViewport 量出键盘上方的可见区域，弹窗只占这块区域 */
+html.kb-open .overlay.open { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); }
+html.kb-open .overlay.open .sheet { max-height: calc(var(--vv-h, 100vh) - 12px); padding-bottom: 20px; }
 .sheet h3 { color: var(--gold); font-weight: 300; letter-spacing: 3px; font-size: 14px; margin-bottom: 22px; }
 .drag-bar { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 22px; }
 .form-field { width: 100%; padding: 15px; margin-bottom: 10px; border-radius: 10px; border: 1px solid #404040; background: var(--surface2); color: var(--text); font-size: 16px; -webkit-appearance: none; color-scheme: dark; transition: border-color var(--transition); }
@@ -915,7 +919,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
     </a>
   </div>
   <a class="scroll-hint" href="#branch-intro"><span>Scopri di più</span><i></i></a>
-  <div class="footer">©YIO_Fish · Viale dell&#39;Industria, 19, Carpi MO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.76.3 · 2026-12-04</span></div>
+  <div class="footer">©YIO_Fish · Viale dell&#39;Industria, 19, Carpi MO<br>www.yio.it<br><span style="color:#333;font-size:9px;letter-spacing:1px;">v1.76.4 · 2026-12-05</span></div>
 </div>
 </div>
   <!-- ══════════ 下滑内容区 · PORTALE v2 ══════════ -->
@@ -1300,7 +1304,7 @@ input, textarea, select, [contenteditable="true"] {   /* 输入框保持可选�
       <!-- v1.76.1: 注册时填名字（查积分时隐藏） -->
       <input class="form-field" type="text" id="ly-name" placeholder="Nome" autocomplete="given-name" maxlength="40" style="display:none"
         onkeydown="if(event.keyCode===13)document.getElementById('ly-phone').focus()">
-      <input class="form-field" type="tel" id="ly-phone" placeholder="Numero di telefono" onkeydown="if(event.keyCode===13)lyLookup()">
+      <input class="form-field" type="tel" id="ly-phone" placeholder="Numero di telefono" enterkeyhint="go" onkeydown="if(event.keyCode===13)lyLookup()">
       <button class="btn btn-gold" style="width:100%;margin-top:6px" onclick="lyLookup()">CONTINUA</button>
       <div id="ly-phone-err" style="color:#c0392b;font-size:12px;margin-top:6px"></div>
     </div>
@@ -5096,6 +5100,41 @@ document.getElementById('search-clear').onclick = function() {
 // ════════════════════════════════════
 function openModal(id) { document.getElementById(id).classList.add('open'); history.pushState({modal:id},''); if (id === 'reservationModal') resRefreshCfg(); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ══════════ v1.76.4 iPhone 键盘修复（所有弹窗通用）══════════
+// 1) 键盘弹出 → 弹窗缩到键盘上方；2) 点弹窗空白处 → 收起键盘；3) 输入框自动滚到看得见的位置
+(function(){
+  var vv = window.visualViewport, root = document.documentElement;
+  function sync() {
+    if (!vv) return;
+    var kb = window.innerHeight - vv.height;   // 被键盘挡住的高度
+    if (kb > 120) {
+      root.classList.add('kb-open');
+      root.style.setProperty('--vv-h', vv.height + 'px');
+      root.style.setProperty('--vv-top', vv.offsetTop + 'px');
+    } else {
+      root.classList.remove('kb-open');
+    }
+  }
+  if (vv) { vv.addEventListener('resize', sync); vv.addEventListener('scroll', sync); }
+  function isField(el) { return el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName); }
+  // 点弹窗里的空白处（不是输入框/按钮/链接）→ 收起键盘
+  document.addEventListener('touchstart', function(e){
+    var a = document.activeElement;
+    if (!isField(a)) return;
+    var t = e.target;
+    if (isField(t) || (t.closest && t.closest('button, a, label, select, [onclick], [contenteditable]'))) return;
+    if (!(t.closest && t.closest('.overlay.open'))) return;
+    a.blur();
+  }, { passive: true });
+  // 输入框获得焦点 → 等键盘弹出后，把它（和下面的按钮）滚到中间
+  document.addEventListener('focusin', function(e){
+    var el = e.target;
+    if (!isField(el) || !(el.closest && el.closest('.overlay.open'))) return;
+    setTimeout(function(){ sync(); try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 350);
+  });
+  document.addEventListener('focusout', function(){ setTimeout(sync, 300); });
+})();
 window.addEventListener('popstate', function(e) {
   // v1.73.0: 奖品目录打开时，返回键只关目录（回到下面的积分窗口），不关别的
   var _pp = document.getElementById('premiPage');
