@@ -1,7 +1,7 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.58.1</title>
+<title>Yio Fish Admin v5.58.4</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&amp;family=Cormorant+Garamond:wght@300;400&amp;display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -265,7 +265,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.58.1</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.58.4</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -321,7 +321,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.58.1</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.58.4</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -708,10 +708,14 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.1</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.4</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
+  // v5.58.3: 明确隐藏超管专属的界面（店铺切换框、新建餐厅、超管菜单），不管页面之前是什么状态
+  ['store-switcher', 'create-store-btn', 'nav-permissions', 'nav-store-admin', 'nav-backup', 'nav-errorlog', 'nav-lottery', 'nav-boxes'].forEach(function(id){
+    var el = document.getElementById(id); if (el) el.style.display = 'none';
+  });
 }
 
 // v5.56.5: 分页读取整张表——每页 1000 行（Supabase 单次上限），一直读到不满一页为止。
@@ -1119,8 +1123,14 @@ var PERM_DEFS = [
   ['is_open','营业状态开关'],['announcement','公告管理'],['takeaway','外卖设置'],
   ['waiter_password','服务员密码'],['dish_price','菜品价格修改'],['publish_menu','发布菜单'],
   ['round_settings','轮次设置'],['menu_limit','菜单限点设置'],['cat_limit','分类限点设置'],
-  ['loyalty_correction','⭐ Fedeltà: correzione punti (Storno/Rettifica)']
+  ['loyalty_correction','⭐ Fedeltà: correzione punti (Storno/Rettifica)'],
+  // v5.58.4: 侧栏功能分店开关（BOX 套餐 / 错误日志 / 权限管理 / 店铺管理员 / 数据备份 一律只给超管，不做开关）
+  ['nav_consegna','🛵 Consegna 排班'],
+  ['nav_reservations','📅 PRENOTAZIONI'],
+  ['nav_lottery','🎡 Lotteria (solo il proprio ristorante)']
 ];
+// v5.58.4: 默认关闭的权限（没记录 = 不给）；其余没记录 = 给
+var PERM_DEFAULT_OFF = ['loyalty_correction', 'nav_lottery'];
 var _permData = {};
 var _permActiveStore = '';
 
@@ -1170,7 +1180,7 @@ function renderPermList() {
   el.innerHTML = PERM_DEFS.map(function(p) {
     var key = p[0], label = p[1];
     // 默认值 true（缺记录=允许）；但 loyalty_correction 默认关闭（缺记录=拒绝，更安全）
-    var _defVal = (key === 'loyalty_correction') ? false : true;
+    var _defVal = PERM_DEFAULT_OFF.indexOf(key) >= 0 ? false : true;   // v5.58.4
     var enabled = storePerm[key] !== undefined ? storePerm[key] : _defVal;
     return '<div style="display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--border);">'
       + '<span style="font-size:15px;font-weight:500;color:var(--text);">'+label+'</span>'
@@ -1238,8 +1248,16 @@ function applyPermissions(myPerms) {
   // v5.42.0: 积分纠错默认关闭，只有超管显式授权(true)才给 store_admin 显示 Fedeltà 页
   var _loyBtn = document.getElementById('nav-loyalty');
   if (_loyBtn) _loyBtn.style.display = (myPerms['loyalty_correction'] === true) ? '' : 'none';
+  // v5.58.4: Lotteria 改成单独开关（默认关，超管在权限管理里按店打开）
   var _lotBtn = document.getElementById('nav-lottery');
-  if (_lotBtn) _lotBtn.style.display = (CURRENT_ROLE === 'super' || myPerms['loyalty_correction'] === true) ? '' : 'none';
+  if (_lotBtn) _lotBtn.style.display = (CURRENT_ROLE === 'super' || myPerms['nav_lottery'] === true) ? '' : 'none';
+  // v5.58.4: Consegna 排班开关（默认开）
+  var _csBtn = document.getElementById('nav-consegna');
+  if (_csBtn) _csBtn.style.display = (myPerms['nav_consegna'] === false) ? 'none' : '';
+  // v5.58.2/v5.58.4: 超管专属菜单——店铺管理员一律隐藏（BOX 套餐保存只有超管能做，也归这里）
+  ['nav-permissions', 'nav-store-admin', 'nav-backup', 'nav-errorlog', 'nav-boxes'].forEach(function(id){
+    var el = document.getElementById(id); if (el) el.style.display = 'none';
+  });
   // v5.56.0: 预订清单——super 始终可见，store_admin 默认可见（缺失=允许）
   var _resBtn = document.getElementById('nav-reservations');
   if (_resBtn) _resBtn.style.display = (CURRENT_ROLE === 'super' || myPerms['nav_reservations'] !== false) ? '' : 'none';
@@ -1308,6 +1326,7 @@ function _saveBackupFile(obj, complete) {
 }
 
 async function downloadBackup() {
+  if (CURRENT_ROLE !== 'super') { toast('⛔ Solo amministratore principale · 仅总管理员可用'); return; }   // v5.58.2
   if (!confirm('确认下载完整数据备份？\n\n会逐表逐页读取所有数据（可能需要 1-2 分钟，期间请不要关闭页面）。\n备份文件含管理员密码 hash，请妥善保管。')) return;
 
   var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
@@ -1524,10 +1543,16 @@ async function clearOldErrorLogs() {
 
 async function switchStore(storeId) {
   if (!storeId) return;
+  // v5.58.3: 分店账号只能看自己的店
+  if (CURRENT_ROLE !== 'super' && storeId !== RESTAURANT_ID) {
+    toast('⛔ Puoi gestire solo il tuo ristorante · 只能管理本店');
+    var sw = document.getElementById('store-switcher'); if (sw) { sw.value = RESTAURANT_ID; sw.style.display = 'none'; }
+    return;
+  }
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.1</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.58.4</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -1613,8 +1638,14 @@ function updateIdHint() {
 
 function doLogout() {
   try { sessionStorage.removeItem(_lockSession); } catch(e) {}
-  document.getElementById('lock-screen').style.display = 'flex';
+  // v5.58.3: 退出时把凭证一起清掉并整页重新加载——
+  //   以前只是盖上登录界面，超管模式下显示的店铺切换框/超管菜单还留在页面上，
+  //   紧接着用分店账号登录就能看到、能切到别家店
+  try { sessionStorage.removeItem('yf_admin_token'); } catch(e) {}
+  ADMIN_TOKEN = '';
   CURRENT_ROLE = 'super';
+  document.getElementById('lock-screen').style.display = 'flex';
+  try { location.reload(); } catch(e) {}
 }
 
 function showLoading(show) {
@@ -1845,6 +1876,20 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function showPage(p){
+  // v5.58.2: 超管专属页面，店铺管理员直接打开也不让进
+  if (CURRENT_ROLE !== 'super' && ['permissions', 'store-admin', 'errorlog', 'boxes'].indexOf(p) >= 0) {
+    toast('⛔ Solo amministratore principale · 仅总管理员可用');
+    return;
+  }
+  // v5.58.4: 分店开关——关掉的功能直接打开也不让进
+  if (CURRENT_ROLE !== 'super') {
+    var _mp = window._myPerms || {};
+    var _off = (p === 'lottery' && _mp['nav_lottery'] !== true)
+      || (p === 'consegna-schedule' && _mp['nav_consegna'] === false)
+      || (p === 'reservations' && _mp['nav_reservations'] === false)
+      || (p === 'loyalty' && _mp['loyalty_correction'] !== true);
+    if (_off) { toast('⛔ Funzione non abilitata per questo ristorante · 本店未开通'); return; }
+  }
   if (p==='permissions') {
     // 先用原有方式切换页面（清空内容区）
     _page = 'permissions';
@@ -6144,6 +6189,7 @@ function lyStoreName(rid) {
 
 // 切换店铺筛选
 function lyFilterStore(rid) {
+  if (CURRENT_ROLE === 'store_admin' && RESTAURANT_ID) rid = RESTAURANT_ID;   // v5.58.3: 分店只看本店客人
   _lyStoreFilter = rid;
   renderLoyaltyList();
 }
@@ -6164,7 +6210,9 @@ function renderLoyaltyList() {
   if (!listEl) return;
 
   // 先按主力店筛选
+  if (CURRENT_ROLE === 'store_admin' && RESTAURANT_ID) _lyStoreFilter = RESTAURANT_ID;   // v5.58.3
   var filtered = _lyListData.filter(function(c) {
+    if (CURRENT_ROLE === 'store_admin' && RESTAURANT_ID && (c.main_store || '') !== RESTAURANT_ID) return false;   // v5.58.3: 分店只看本店客人
     if (_lyShowInvalidOnly) return !lyPhoneValid(c.phone); // v5.54.0 无效号码专用视图
     if (!_lyStoreFilter) return true;
     return (c.main_store || '') === _lyStoreFilter;
@@ -6203,8 +6251,7 @@ function renderLoyaltyList() {
       + '<span style="font-size:11px;color:var(--muted)">Clienti:</span>'
       + '<button onclick="lyFilterStore(\''+RESTAURANT_ID+'\')" style="'+_pill
         + (_lyStoreFilter===RESTAURANT_ID?'background:var(--gold);color:#1a1510':'background:transparent;color:var(--muted)') + '">Solo miei clienti (' + _myN + ')</button>'
-      + '<button onclick="lyFilterStore(\'\')" style="'+_pill
-        + (_lyStoreFilter===''?'background:var(--gold);color:#1a1510':'background:transparent;color:var(--muted)') + '">Tutti (' + (counts['']||0) + ')</button>'
+      + '<span style="font-size:11px;color:var(--muted)">· altri clienti: cerca per numero</span>'   // v5.58.3: 去掉 "Tutti"，分店只看本店客人
       + '</div>';
   } else {
     filterBar = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center">'
