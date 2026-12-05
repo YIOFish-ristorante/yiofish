@@ -540,10 +540,10 @@ input:focus{border-color:var(--gold)}
 
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.3</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.4</div>
 
 <script>
-var APP_VERSION = 'v4.3';
+var APP_VERSION = 'v4.4';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 var _token = '';
 var _store = '';
@@ -975,26 +975,45 @@ async function loadPinReqs(silent) {
       list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px">Nessuna richiesta in attesa ✓</div>';
       return;
     }
-    list.innerHTML = reqs.map(function(r) {
+    // v4.4: 本店的请求在上面；其他店的放下面、变灰，确认前多问一句"客人在你面前吗"
+    const own = reqs.filter(function(r){ return r.restaurant_id === _store; });
+    const other = reqs.filter(function(r){ return r.restaurant_id !== _store; });
+    _pinReqStore = {};
+    reqs.forEach(function(r){ _pinReqStore[r.id] = r.restaurant_id || ''; });
+    function row(r, isOther) {
       const mins = Math.max(0, Math.round((Date.now() - new Date(r.created_at).getTime()) / 60000));
-      return '<div style="border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px">'
+      const tag = escHtml((r.restaurant_id || '?').toUpperCase());
+      return '<div style="border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px' + (isOther ? ';opacity:.6;background:#f7f5f1' : '') + '">'
         + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
         + '<div>'
         + '<div style="font-weight:500;font-size:15px">📱 ' + escHtml(r.phone) + '</div>'
-        + '<div style="font-size:11px;color:var(--muted);margin-top:3px">' + (mins < 1 ? 'adesso' : mins + ' min fa') + ' · 🏷️ ' + escHtml((r.restaurant_id || '?').toUpperCase()) + '</div>'
+        + '<div style="font-size:11px;color:var(--muted);margin-top:3px">' + (mins < 1 ? 'adesso' : mins + ' min fa') + ' · 🏷️ ' + tag
+          + (isOther ? ' · <b style="color:#b8902e">altra sede</b>' : '') + '</div>'
         + '</div>'
         + '<div style="display:flex;gap:8px">'
-        + '<button class="btn btn-green" style="width:auto;padding:8px 14px;font-size:12px" onclick="decidePinReq(\'' + r.id + '\',\'confirm\',this)">✓ Conferma</button>'
-        + '<button class="btn btn-ghost" style="width:auto;padding:8px 14px;font-size:12px" onclick="decidePinReq(\'' + r.id + '\',\'reject\',this)">✕</button>'
+        + '<button class="btn ' + (isOther ? 'btn-ghost' : 'btn-green') + '" style="width:auto;padding:8px 14px;font-size:12px' + (isOther ? ';margin-top:0' : '') + '" onclick="decidePinReq(\'' + r.id + '\',\'confirm\',this)">✓ Conferma</button>'
+        + '<button class="btn btn-ghost" style="width:auto;padding:8px 14px;font-size:12px' + (isOther ? ';margin-top:0' : '') + '" onclick="decidePinReq(\'' + r.id + '\',\'reject\',this)">✕</button>'
         + '</div></div></div>';
-    }).join('');
+    }
+    var html = own.length ? own.map(function(r){ return row(r, false); }).join('')
+      : '<div style="text-align:center;color:var(--muted);padding:14px;font-size:13px">Nessuna richiesta di questa sede ✓</div>';
+    if (other.length) {
+      html += '<div style="font-size:11px;color:var(--muted);letter-spacing:1px;margin:16px 0 8px;text-transform:uppercase">Altre sedi — conferma solo se il cliente è qui in cassa</div>'
+        + other.map(function(r){ return row(r, true); }).join('');
+    }
+    list.innerHTML = html;
   } catch (e) {
     if (!silent) list.innerHTML = '<div style="color:#c0392b;font-size:13px">Errore di rete</div>';
   }
 }
 
+var _pinReqStore = {};   // v4.4: request id → 归属店
 async function decidePinReq(id, action, btn) {
   if (action === 'reject' && !confirm('Rifiutare questa richiesta PIN?')) return;
+  var _rs = _pinReqStore[id];
+  if (action === 'confirm' && _rs && _rs !== _store) {
+    if (!confirm('⚠️ Richiesta di un\'altra sede (' + String(_rs).toUpperCase() + ').\n\nIl cliente è davanti a te in cassa?\nConferma solo se lo è: il suo PIN diventerà attivo subito.')) return;
+  }
   btn.disabled = true;
   var toast = document.getElementById('pinreq-toast');
   toast.innerHTML = ''; showErr('pinreq-err', '');
@@ -1030,7 +1049,7 @@ async function updatePinBadge() {
       headers: {'Authorization':'Bearer ' + _token}
     });
     const data = await res.json().catch(() => ({}));
-    const n = (data && data.ok && data.requests) ? data.requests.length : 0;
+    const n = (data && data.ok && data.requests) ? data.requests.filter(function(q){ return q.restaurant_id === _store; }).length : 0;   // v4.4: 只算本店
     badge.style.display = n > 0 ? '' : 'none';
     badge.textContent = n;
   } catch (e) {}
