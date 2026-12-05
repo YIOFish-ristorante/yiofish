@@ -1,8 +1,9 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.59.2</title>
+<title>Yio Fish Admin v5.60.0</title>
 <script>
+/* admin v5.60.0: 外卖外送合成一页「🛵 Asporto & Consegna」；营业设置变短；Info 营业时间改名 */
 /* admin v5.59.2: 测试页面——文件名以 -test.html 结尾（例如 carpi-test.html）时：顶部红条、标题加 [TEST]、不被搜索引擎收录 */
 var YIO_TEST = /-test\.html$/i.test(location.pathname);
 if (YIO_TEST) {
@@ -291,7 +292,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.59.2</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.60.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -347,7 +348,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.59.2</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.60.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -394,7 +395,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       <span class="s-ico">🪑</span>Tavoli · 桌号
     </button>
     <button class="s-btn" id="nav-consegna" onclick="showPage('consegna-schedule')">
-      <span class="s-ico">🛵</span>Consegna · 外送排班
+      <span class="s-ico">🛵</span>Asporto & Consegna · 外卖外送
     </button>
     <button class="s-btn" id="nav-reservations" onclick="showPage('reservations')" style="display:none;">
       <span class="s-ico">📅</span>Prenotazioni · 预订
@@ -742,7 +743,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.59.2</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.60.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1158,12 +1159,12 @@ var PERM_DEFS = [
   ['nav_dishes','菜品数据库'],['nav_cats','分类管理'],['nav_tags','标签管理'],
   ['nav_restaurant','餐厅信息'],['nav_export','菜单 Excel'],['nav_tables','桌号管理'],
   ['nav_settings','设置'],
-  ['is_open','营业状态开关'],['announcement','公告管理'],['takeaway','外卖设置'],
+  ['is_open','营业状态开关'],['announcement','公告管理'],['takeaway','🛵 外卖外送：开关 / 折扣门槛'],
   ['waiter_password','服务员密码'],['dish_price','菜品价格修改'],['publish_menu','发布菜单'],
   ['round_settings','轮次设置'],['menu_limit','菜单限点设置'],['cat_limit','分类限点设置'],
   ['loyalty_correction','⭐ Fedeltà: correzione punti (Storno/Rettifica)'],
   // v5.58.4: 侧栏功能分店开关（BOX 套餐 / 错误日志 / 权限管理 / 店铺管理员 / 数据备份 一律只给超管，不做开关）
-  ['nav_consegna','🛵 Consegna 排班'],
+  ['nav_consegna','🛵 外卖外送：Consegna 排班'],
   ['nav_reservations','📅 PRENOTAZIONI'],
   ['nav_lottery','🎡 Lotteria (solo il proprio ristorante)']
 ];
@@ -1265,6 +1266,7 @@ async function loadMyPermissions() {
     if (typeof renderSettings === 'function' && typeof _page !== 'undefined' && _page === 'settings') {
       renderSettings();
     }
+    if (typeof _page !== 'undefined' && _page === 'consegna-schedule') renderConsegnaSchedulePage();   // v5.60.0
   } catch(e) { console.error('loadMyPermissions:', e); }
 }
 
@@ -1306,7 +1308,7 @@ function applyPermissions(myPerms) {
   if (_lotBtn) _lotBtn.style.display = (CURRENT_ROLE === 'super' || myPerms['nav_lottery'] === true) ? '' : 'none';
   // v5.58.4: Consegna 排班开关（默认开）
   var _csBtn = document.getElementById('nav-consegna');
-  if (_csBtn) _csBtn.style.display = (myPerms['nav_consegna'] === false) ? 'none' : '';
+  if (_csBtn) _csBtn.style.display = _asportoPageAllowed(myPerms) ? '' : 'none';   // v5.60.0: 合并页，有一块能看就显示
   // v5.58.2/v5.58.4: 超管专属菜单——店铺管理员一律隐藏（BOX 套餐保存只有超管能做，也归这里）
   ['nav-permissions', 'nav-store-admin', 'nav-backup', 'nav-errorlog', 'nav-boxes', 'nav-eventi'].forEach(function(id){
     var el = document.getElementById(id); if (el) el.style.display = 'none';
@@ -1592,7 +1594,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.59.2</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.60.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -1925,7 +1927,7 @@ function showPage(p){
   if (CURRENT_ROLE !== 'super') {
     var _mp = window._myPerms || {};
     var _off = (p === 'lottery' && _mp['nav_lottery'] !== true)
-      || (p === 'consegna-schedule' && _mp['nav_consegna'] === false)
+      || (p === 'consegna-schedule' && !_asportoPageAllowed(_mp))
       || (p === 'reservations' && _mp['nav_reservations'] === false)
       || (p === 'loyalty' && _mp['loyalty_correction'] !== true);
     if (_off) { toast('⛔ Funzione non abilitata per questo ristorante · 本店未开通'); return; }
@@ -2952,7 +2954,7 @@ function renderRestaurant(){
       +'<div class="form-row"><div class="fg"><label>餐厅名称</label><input id="r-name" value="'+_lyEsc(R.name)+'"></div><div class="fg"><label>电话</label><input id="r-phone" value="'+_lyEsc(R.phone)+'"></div></div>'
       +'<div class="fg" style="margin-bottom:12px"><label>简介（显示在菜单头部）</label><input id="r-sub" value="'+_lyEsc(R.subtitle)+'"></div>'
       +'<div class="form-row"><div class="fg"><label>货币</label><input id="r-cur" value="'+_lyEsc(R.currency)+'" style="max-width:70px"></div></div>'
-      +'<div class="fg" style="margin-bottom:12px"><label>营业时间</label><input id="r-hours" value="'+_lyEsc(R.hours||'')+'"></div>'
+      +'<div class="fg" style="margin-bottom:12px"><label>Orari (testo) · 营业时间文字（只给客人看）</label><input id="r-hours" value="'+_lyEsc(R.hours||'')+'"><div style="font-size:11px;color:var(--muted);margin-top:4px">只是显示给客人看的一句话。菜单什么时候能点，请去 ⚙️ Servizio 里的 🕐 营业时段设置。</div></div>'
       +'<div class="form-row"><div class="fg"><label>Logo 文件</label><input id="r-logo" value="'+_lyEsc(R.logo)+'"></div><div class="fg"><label>Favicon</label><input id="r-fav" value="'+_lyEsc(R.favicon||'')+'"></div></div>'
     +'</div>';
 }
@@ -4138,11 +4140,9 @@ function renderSettings(){
   $('content').innerHTML =
     '<div class="page-head"><div><h1>⚙️ Servizio · 营业设置</h1><p>实时生效，无需刷新页面 · 首页活动在左边 🎉 Eventi</p></div></div>'
     +'<div class="card" id="section-is-open" style="padding:20px 22px;margin-bottom:16px">'
-      +'<div class="s-label" style="padding:0 0 12px">CARPI 分店控制</div>'
+      +'<div class="s-label" style="padding:0 0 12px">'+_lyEsc(_curStoreName())+' · 分店控制</div>'
       +'<div style="display:flex;flex-direction:column;gap:12px">'
         +makeSwitch('notify_enabled', s.notify_enabled, '🔔 叫服务员功能', '开启后客人可在堂食菜单点击按钮发WhatsApp通知')
-        +makeSwitch('takeaway_enabled', s.takeaway_enabled, '📦 外卖接单', '关闭后外卖菜单隐藏WhatsApp发送按钮')
-        +makeSwitch('consegna_enabled', s.consegna_enabled !== false, '🛵 外送 Consegna', '关闭后顾客只能选打包自取，不能选外送（人手不足时用）')
         +makeSwitch('is_open', s.is_open, '🟢 营业状态', '关闭后菜单顶部显示"已打烊"提示')
         +makeSwitch('all_day_menu', s.all_day_menu, '🕐 全天营业', '开启后全天显示所有菜单（午餐+晚餐），不受时段限制')
       +'</div>'
@@ -4154,7 +4154,8 @@ function renderSettings(){
         +'• <b>开始</b>：从几点开始显示该时段菜单<br>'
         +'• <b>厨房关闭</b>：厨房停止接单时间（之后只剩饮料+甜点）<br>'
         +'• <b>结束</b>：该时段完全结束时间<br>'
-        +'<span style="color:rgba(212,171,72,.7)">提示：开启上方"全天营业"会忽略这些时段限制。</span>'
+        +'<span style="color:rgba(212,171,72,.7)">提示：开启上方"全天营业"会忽略这些时段限制。</span><br>'
+        +'<span style="color:rgba(212,171,72,.7)">注意：这里控制菜单什么时候显示。🏪 Info 里的「营业时间文字」只是给客人看的一句话，两边要自己保持一致。</span>'
       +'</div>'
       +'<div style="font-weight:600;color:var(--gold);font-size:13px;margin:6px 0 8px;letter-spacing:1px;">☀️ 午餐 Pranzo</div>'
       +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">'
@@ -4170,27 +4171,9 @@ function renderSettings(){
       +'</div>'
       +'<button onclick="saveMealTimes()" style="background:var(--gold);border:none;border-radius:var(--r);padding:10px 20px;font-size:12px;letter-spacing:1px;color:#1a1510;cursor:pointer;font-weight:600;">💾 保存时段</button>'
     +'</div>'
-    +'<div class="card" id="section-asporto-min" style="padding:20px 22px;margin-bottom:16px">'
-      +'<div class="s-label" style="padding:0 0 12px">📦 Asporto 折扣门槛</div>'
-      +'<div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.6;">'
-        +'设置 Asporto（打包自取）的<b>折扣门槛</b>：原价达到此值才打折。'
-        +'<br>• 设为 <b>0</b> = 无门槛，所有 Asporto 订单都按 sconto 折扣'
-        +'<br>• 设为 <b>15</b> = 门槛 €15：'
-        +'<br>&nbsp;&nbsp;– 原价 < €15 → 不打折，按原价收'
-        +'<br>&nbsp;&nbsp;– 原价 ≥ €15 → 按各菜 sconto% 打折'
-        +'<br>⚠️ 此规则不影响 Consegna（外送）；外送的距离、起送价、配送费见下方 🛵 卡片'
-      +'</div>'
-      +'<div style="display:flex;gap:8px;align-items:center">'
-        +'<span style="font-size:13px;color:var(--text);min-width:auto;">门槛金额：</span>'
-        +'<div style="display:flex;align-items:center;flex:1;">'
-          +'<span style="background:var(--s2);border:1px solid var(--border2);border-right:none;border-radius:var(--r) 0 0 var(--r);padding:9px 10px;font-size:14px;color:var(--muted);">€</span>'
-          +'<input id="asporto-min-input" type="number" min="0" step="0.5" value="'+(parseFloat(s.asporto_min_discount_amount)||0)+'"'
-          +' style="flex:1;background:var(--s2);border:1px solid var(--border2);border-radius:0 var(--r) var(--r) 0;padding:9px 12px;font-size:14px;color:var(--text2);outline:none;">'
-        +'</div>'
-        +'<button onclick="saveAsportoMin()" style="background:var(--gold);border:none;border-radius:var(--r);padding:9px 16px;font-size:12px;letter-spacing:1px;color:#1a1510;cursor:pointer;">💾 保存</button>'
-      +'</div>'
+    +'<div class="card" style="padding:14px 22px;margin-bottom:16px;cursor:pointer" onclick="showPage(\'consegna-schedule\')">'
+      +'<div style="font-size:12px;color:var(--muted);line-height:1.6">🛵 外卖接单开关、Asporto 折扣门槛、外送距离价格、Consegna 排班 → 已合并到左边 <b style="color:var(--gold)">Asporto & Consegna · 外卖外送</b>（点这里过去）</div>'
     +'</div>'
-    + deliveryCardHTML(s)
     +'<div class="card" id="section-round-settings" style="padding:20px 22px;margin-bottom:16px">'
       +'<div class="s-label" style="padding:0 0 12px">🍽️ 点餐轮次控制</div>'
       +'<div style="font-size:11px;color:var(--muted);margin-bottom:12px;">控制每桌客人的点餐节奏</div>'
@@ -4991,20 +4974,73 @@ async function deleteBox(boxId, boxName) {
   } catch(e) { toast('❌ ' + e.message); }
 }
 
+// v5.60.0: 外卖外送合成一页——开关 + Asporto 折扣门槛 + 外送距离价格 + Consegna 排班
+function _curStoreName() {
+  try {
+    var st = (typeof STORES !== 'undefined') && STORES.find(function(x){ return x.id === RESTAURANT_ID; });
+    return (st && st.name) || RESTAURANT_ID || '';
+  } catch(e) { return RESTAURANT_ID || ''; }
+}
+// 分店能看哪几块（超管全看；缺记录 = 允许，只有显式 false 才隐藏）
+function _asportoParts(mp) {
+  if (CURRENT_ROLE === 'super') return { sw: true, min: true, sched: true };
+  mp = mp || window._myPerms || {};
+  var setOk = mp['nav_settings'] !== false && mp['takeaway'] !== false;
+  return {
+    sw: setOk && mp['is_open'] !== false,   // 以前这两个开关和营业开关在同一张卡里，保持同样的权限
+    min: setOk,
+    sched: mp['nav_consegna'] !== false
+  };
+}
+function _asportoPageAllowed(mp) {
+  var a = _asportoParts(mp);
+  return a.sw || a.min || a.sched;
+}
+
 function renderConsegnaSchedulePage() {
   var content = document.getElementById('content');
   if (!content) return;
   var s = _SETTINGS || {};
-  // 顶部展示当前店名（super 可切换）
-  var storeName = '';
-  if (CURRENT_ROLE === 'super' && typeof STORES !== 'undefined') {
-    var st = STORES.find(function(x){ return x.id === RESTAURANT_ID; });
-    if (st) storeName = st.name;
-  }
-  content.innerHTML =
+  var a = _asportoParts();
+  var html =
     '<div style="padding:0;">'
-    + '<div class="page-head"><div><h1>🛵 Consegna 排班</h1><p>设置外送服务的每周时段（' + _lyEsc(storeName || RESTAURANT_ID) + '）</p></div></div>'
-    + '<div class="card" style="padding:20px 22px;margin-bottom:16px;">'
+    + '<div class="page-head"><div><h1>🛵 Asporto & Consegna · 外卖外送</h1><p>' + _lyEsc(_curStoreName()) + ' · 打包自取和外送的全部设置 · 实时生效</p></div></div>';
+  if (a.sw) {
+    html += '<div class="card" id="section-asporto-switch" style="padding:20px 22px;margin-bottom:16px">'
+      + '<div class="s-label" style="padding:0 0 12px">🔛 接单开关</div>'
+      + '<div style="display:flex;flex-direction:column;gap:12px">'
+      + makeSwitch('takeaway_enabled', s.takeaway_enabled, '📦 外卖接单', '关闭后外卖菜单隐藏WhatsApp发送按钮')
+      + makeSwitch('consegna_enabled', s.consegna_enabled !== false, '🛵 外送 Consegna', '关闭后顾客只能选打包自取，不能选外送（人手不足时用）')
+      + '</div></div>';
+  }
+  if (a.min) {
+    html += ''
+    +'<div class="card" id="section-asporto-min" style="padding:20px 22px;margin-bottom:16px">'
+      +'<div class="s-label" style="padding:0 0 12px">📦 Asporto 折扣门槛</div>'
+      +'<div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.6;">'
+        +'设置 Asporto（打包自取）的<b>折扣门槛</b>：原价达到此值才打折。'
+        +'<br>• 设为 <b>0</b> = 无门槛，所有 Asporto 订单都按 sconto 折扣'
+        +'<br>• 设为 <b>15</b> = 门槛 €15：'
+        +'<br>&nbsp;&nbsp;– 原价 < €15 → 不打折，按原价收'
+        +'<br>&nbsp;&nbsp;– 原价 ≥ €15 → 按各菜 sconto% 打折'
+        +'<br>⚠️ 此规则不影响 Consegna（外送）；外送的距离、起送价、配送费见下方 🛵 卡片'
+      +'</div>'
+      +'<div style="display:flex;gap:8px;align-items:center">'
+        +'<span style="font-size:13px;color:var(--text);min-width:auto;">门槛金额：</span>'
+        +'<div style="display:flex;align-items:center;flex:1;">'
+          +'<span style="background:var(--s2);border:1px solid var(--border2);border-right:none;border-radius:var(--r) 0 0 var(--r);padding:9px 10px;font-size:14px;color:var(--muted);">€</span>'
+          +'<input id="asporto-min-input" type="number" min="0" step="0.5" value="'+(parseFloat(s.asporto_min_discount_amount)||0)+'"'
+          +' style="flex:1;background:var(--s2);border:1px solid var(--border2);border-radius:0 var(--r) var(--r) 0;padding:9px 12px;font-size:14px;color:var(--text2);outline:none;">'
+        +'</div>'
+        +'<button onclick="saveAsportoMin()" style="background:var(--gold);border:none;border-radius:var(--r);padding:9px 16px;font-size:12px;letter-spacing:1px;color:#1a1510;cursor:pointer;">💾 保存</button>'
+      +'</div>'
+    +'</div>'
+      ;
+    html += deliveryCardHTML(s);
+  }
+  if (a.sched) {
+    html += '<div class="card" id="section-consegna-schedule" style="padding:20px 22px;margin-bottom:16px;">'
+    + '  <div class="s-label" style="padding:0 0 12px">📅 Consegna 排班（每周外送时段）</div>'
     + '  <div style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6;">'
     +   '设置每天每个时段是否提供外送。点击右侧按钮可以关闭某个餐段（即"那天那一餐不送"）。<br>'
     +   '⚠️ 时间格式 HH:MM（如 12:00、19:30）。结束时间必须晚于开始时间。'
@@ -5013,8 +5049,10 @@ function renderConsegnaSchedulePage() {
     + '  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px;">'
     + '    <button onclick="saveConsegnaSchedule()" style="background:var(--gold);border:none;border-radius:var(--r);padding:10px 26px;font-size:13px;letter-spacing:1px;color:#1a1510;cursor:pointer;font-weight:500;">💾 保存排班</button>'
     + '  </div>'
-    + '</div>'
     + '</div>';
+  }
+  html += '</div>';
+  content.innerHTML = html;
 }
 
 function renderConsegnaScheduleUI(schedule) {
@@ -5140,7 +5178,7 @@ async function toggleSetting(key, val){
     patch[key] = _SETTINGS[key];
     await saveSettingsToDB(patch);
     toast(_SETTINGS[key] ? '✅ 已开启' : '✅ 已关闭');
-    renderSettings();
+    if (_page === 'consegna-schedule') renderConsegnaSchedulePage(); else renderSettings();   // v5.60.0
   } catch(e) { toast('❌ 保存失败: '+e.message); }
 }
 
