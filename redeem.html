@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.3: 「Richieste PIN」放进 Cassa 页（一块，可在 Riordina 里调位置）；底部 4 个按钮：Cassa / Lotteria / Prenotazioni / Oggi */
+/* redeem v5.2: 「Richieste PIN」单独一个底部按钮（常用）；Lotteria 也单独一个按钮；底部 5 个按钮：Cassa / PIN / Lotteria / Prenotazioni / Oggi */
+/* redeem v5.1: 去掉「Punti asporto da confermare」（老板定：外卖积分由员工问客人后手工加）；Richieste 只剩 PIN + 抽奖 */
+/* redeem v5.0: 界面重新设计——底部 4 个按钮（Cassa 收银 / Richieste 待处理 / Prenotazioni 预订 / Oggi 今日）、右上角 ☰ 放不常用功能；
+   电脑宽屏左右两栏（左边一直是 Cassa）；新增「Oggi」：营业/外卖/外送开关 + 菜品售罄；顶部输入框可输入手机号或兑换码。流程和接口不变 */
 /* redeem v4.6: 写请求带 X-Yio-Src=redeem（操作记录里显示"Staff"；Worker v5.48.0 起才带） */
 /* redeem v4.5: 测试页面——文件名以 -test.html 结尾（例如 carpi-test.html）时：顶部红条、标题加 [TEST]、不被搜索引擎收录 */
 var YIO_TEST = /-test\.html$/i.test(location.pathname);
@@ -117,9 +122,84 @@ input:focus{border-color:var(--gold)}
 .sc-btn{background:transparent;border:1px solid rgba(212,171,72,.45);color:rgba(244,241,236,.8);border-radius:14px;padding:4px 10px;font-size:11px;font-family:inherit;cursor:pointer;white-space:nowrap}
 .sc-btn.on{border-color:rgba(39,174,96,.7);color:#7bd88f}
 .sc-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2000;background:#1a1510;color:#f4f1ec;padding:10px 16px;border-radius:20px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+
+/* ═══ v5.0 新界面 ═══ */
+body{padding:0 0 calc(84px + env(safe-area-inset-bottom,0px))}
+.topbar{position:sticky;top:0;z-index:50;margin-bottom:16px;padding:0 14px}
+.t-store{font-size:12px;color:var(--gold-lt);letter-spacing:1px;font-weight:500}
+.more-btn{background:transparent;border:1px solid rgba(244,241,236,.25);color:#f4f1ec;border-radius:8px;width:38px;height:34px;font-size:18px;cursor:pointer;line-height:1}
+.more-menu{position:fixed;right:10px;top:58px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);min-width:250px;z-index:70;padding:6px}
+.more-menu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:none;background:none;font:inherit;font-size:14px;color:var(--text);border-radius:8px;cursor:pointer}
+.more-menu button:hover{background:var(--bg)}
+.more-menu .mm-sep{height:1px;background:var(--border);margin:4px 8px}
+.more-menu .mm-who{font-size:11px;color:var(--muted);padding:8px 14px 4px}
+.more-bg{position:fixed;inset:0;z-index:65}
+.app{width:100%;max-width:460px;padding:0 14px;margin:0 auto}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#1a1510;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.tab{background:none;border:none;color:rgba(244,241,236,.55);font:inherit;font-size:11px;letter-spacing:.3px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.tab .tb-ic{font-size:21px;line-height:1;filter:grayscale(1);opacity:.75}
+.tab.on{color:var(--gold-lt)}
+.tab.on .tb-ic{filter:none;opacity:1}
+.tb-badge{position:absolute;top:1px;left:56%;background:var(--red);color:#fff;border-radius:9px;font-size:10px;font-weight:600;padding:0 6px;line-height:17px;min-width:17px;text-align:center}
+body:not([data-tab="cassa"]) #col-left{display:none}
+body[data-step="login"] #app{display:none}
+body:not([data-step="login"]) #login-wrap{display:none}
+body[data-step="login"] .more-btn{display:none}
+.omni-card{border:2px solid var(--gold)}
+.omni{display:flex;gap:8px}
+.omni input{margin:0;font-size:20px;letter-spacing:1px;padding:13px 14px;font-weight:600;background:#fff}
+.omni .btn{width:auto;padding:0 18px;font-size:15px}
+.omni-hint{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+.big-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.big-act{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:18px 8px 16px;text-align:center;cursor:pointer;font:inherit;color:var(--text);transition:all .15s}
+.big-act:hover{border-color:var(--gold);background:#fdf8ee}
+.big-act .ba-ic{font-size:30px;line-height:1}
+.big-act .ba-t{font-size:13px;font-weight:600;margin-top:8px;letter-spacing:.8px}
+.big-act .ba-s{font-size:11px;color:var(--muted);margin-top:2px}
+.sec-title{font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin:4px 2px 8px}
+.back-btn{width:auto !important;padding:5px 12px !important;font-size:12px !important;margin-top:0 !important}
+#inbox-items .back-btn,.tb-long{display:none}
+@media (min-width:980px){.tb-long{display:inline}.tb-short{display:none}}
+#x-unused,#step-reservations .back-btn,#step-oggi .back-btn{display:none}
+/* Oggi */
+.og-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.og-row:last-child{border-bottom:none}
+.og-lbl{font-size:15px;font-weight:500}
+.og-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.og-sw{min-width:92px;padding:9px 12px;border-radius:20px;border:1px solid transparent;font:inherit;font-weight:600;font-size:13px;cursor:pointer;flex-shrink:0}
+.og-sw.on{background:#e8f6ee;color:#1e8449;border-color:rgba(30,132,73,.25)}
+.og-sw.off{background:#fdecea;color:var(--red);border-color:rgba(192,57,43,.25)}
+.og-sw:disabled{opacity:.5}
+.og-search{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.og-search input{margin:0}
+.og-filter{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;margin:6px 0 4px;cursor:pointer}
+.og-dish{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.og-dname{font-size:14px;min-width:0}
+.og-dname .no{color:var(--muted);font-size:12px;margin-right:6px}
+.og-dname .off{color:var(--muted2);font-size:11px;margin-left:6px}
+.og-dbtn{flex-shrink:0;border-radius:16px;padding:7px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--muted)}
+.og-dbtn.so{background:#fff;border-color:#1e8449;color:#1e8449}
+.og-sold .og-dname{color:var(--red);font-weight:500}
+@media (max-width:600px){.t-sub,#topbar-staff{display:none !important}}
+.sc-toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+@media (min-width:980px){.sc-toast{bottom:28px}}
+.og-cat{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid var(--border);cursor:pointer;font-weight:500;font-size:14px}
+.og-cat .cnt{font-size:11px;color:var(--muted);font-weight:400}
+.og-sold{background:#fdf0ee;border:1px solid rgba(192,57,43,.2);border-radius:10px;padding:4px 12px;margin:10px 0}
+.og-sold .og-dish:last-child{border-bottom:none}
+@media (min-width:980px){
+  body{padding-bottom:30px}
+  .app{max-width:1200px;display:grid;grid-template-columns:420px minmax(0,1fr);gap:24px;align-items:start}
+  #col-left{display:block !important;position:sticky;top:70px;max-height:calc(100vh - 80px);overflow-y:auto}
+  body:not([data-step="login"]) #step-home{display:block !important}
+  .tabbar{position:sticky;top:62px;bottom:auto;z-index:30;border-radius:12px;grid-template-columns:repeat(3,1fr);margin-bottom:16px;padding:4px}
+  .tab[data-tab="cassa"]{display:none}
+  .tab{flex-direction:row;justify-content:center;gap:8px;font-size:13px;padding:10px 0}
+  .tb-badge{position:static;margin-left:2px}
+}
 </style>
 </head>
-<body>
+<body data-step="login">
 
 <div class="topbar">
   <div class="t-left">
@@ -129,25 +209,22 @@ input:focus{border-color:var(--gold)}
   <div class="t-right">
     <span class="t-staff" id="topbar-staff" style="display:none"></span>
     <button class="sc-btn" id="sc-btn" style="display:none" onclick="scConnect()" title="Scanner USB (COM)">🔌 Scanner</button>
+    <button class="more-btn" id="more-btn" onclick="moreToggle()" aria-label="Altro">☰</button>
   </div>
 </div>
 <div class="sc-toast" id="sc-toast" style="display:none"></div>
+<div class="more-bg" id="more-bg" style="display:none" onclick="moreToggle(false)"></div>
+<div class="more-menu" id="more-menu" style="display:none">
+  <div class="mm-who" id="mm-who"></div>
+  <button onclick="moreGo('resetpin')">🔑 <span>Reset PIN cliente</span></button>
+  <button onclick="moreGo('changepwd')">🔒 <span>Cambia password</span></button>
+  <button onclick="moreGo('ordine')">↕️ <span>Riordina pulsanti e sezioni</span></button>
+  <button id="mm-scanner" onclick="moreToggle(false);scConnect()">🔌 <span>Scanner USB</span></button>
+  <div class="mm-sep"></div>
+  <button onclick="moreToggle(false);doLogout()" style="color:var(--red)">⎋ <span>Esci</span></button>
+</div>
 
-<div class="wrap">
-
-  <!-- v3.8: 收银台扫码客人名单（登录后在每个页面顶部显示） -->
-  <div id="cassa-panel" style="display:none">
-    <div class="ck-card">
-      <div class="ck-head">
-        <div class="ck-title">🧾 Clienti in cassa <span class="ck-count" id="ck-count" style="display:none"></span></div>
-        <button class="ck-toggle" id="ck-toggle" onclick="ckToggle()"></button>
-      </div>
-      <div id="ck-toast"></div>
-      <div id="ck-err"></div>
-      <div id="ck-list"></div>
-    </div>
-  </div>
-
+<div class="wrap" id="login-wrap">
   <!-- STEP: login -->
   <div id="step-login">
     <div class="logo-area">
@@ -171,69 +248,87 @@ input:focus{border-color:var(--gold)}
     </div>
   </div>
 
-  <!-- STEP: menu -->
-  <div id="step-menu" style="display:none">
+</div>
+
+<div class="app" id="app">
+  <div class="col-left" id="col-left">
+  <!-- STEP: home（Cassa 首页） v5.0 -->
+  <div id="step-home" style="display:none">
+    <div id="home-items">
+  <!-- v3.8: 收银台扫码客人名单（登录后在每个页面顶部显示） -->
+  <div id="cassa-panel" data-mv="cassa" style="display:none">
+    <div class="ck-card">
+      <div class="ck-head">
+        <div class="ck-title">🧾 Clienti in cassa <span class="ck-count" id="ck-count" style="display:none"></span></div>
+        <button class="ck-toggle" id="ck-toggle" onclick="ckToggle()"></button>
+      </div>
+      <div id="ck-toast"></div>
+      <div id="ck-err"></div>
+      <div id="ck-list"></div>
+    </div>
+  </div>
+
+    <!-- v5.3: 首设 PIN 请求放在 Cassa 页 -->
+    <div id="pin-block" data-mv="pin">
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
-        <h2 style="margin:0">Cosa vuoi fare?</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="doLogout()">Esci</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h2 style="margin:0">🔐 Richieste PIN</h2>
+        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px;margin-top:0" onclick="loadPinReqs()">🔄</button>
       </div>
-      <div id="undo-banner"></div>
-      <div class="menu-grid">
-        <div class="menu-item" onclick="showStep('riscatta-choose')">
-          <span class="menu-icon">🎁</span>
-          <div>
-            <div class="menu-label">RISCATTA PREMIO</div>
-            <div class="menu-desc">Riscatta un premio del cliente (QR o codice)</div>
-          </div>
-        </div>
-        <div class="menu-item" onclick="showStep('addpunti-choose')">
-          <span class="menu-icon">⭐</span>
-          <div>
-            <div class="menu-label">AGGIUNGI PUNTI</div>
-            <div class="menu-desc">Aggiungi punti al cliente (QR o numero)</div>
-          </div>
-        </div>
-        <div class="menu-item" onclick="showStep('lottery');loadLotteryReqs();loadLotteryActiveWins();">
-          <span class="menu-icon">🎡</span>
-          <div>
-            <div class="menu-label">LOTTERIA <span id="lottery-badge" style="display:none;background:#c0392b;color:#fff;border-radius:10px;padding:1px 7px;font-size:10px;vertical-align:2px"></span></div>
-            <div class="menu-desc">Approva i giri della ruota e riscatta i premi</div>
-          </div>
-        </div>
-        <div class="menu-item" onclick="showStep('pending');loadPending();">
-          <span class="menu-icon">📦</span>
-          <div>
-            <div class="menu-label">CONFERMA PUNTI ASPORTO</div>
-            <div class="menu-desc">Ordini d'asporto in attesa di conferma punti</div>
-          </div>
-        </div>
-        <div class="menu-item" onclick="showStep('pinreq');loadPinReqs();">
-          <span class="menu-icon">🔐</span>
-          <div>
-            <div class="menu-label">RICHIESTE PIN <span id="pinreq-badge" style="display:none;background:#c0392b;color:#fff;border-radius:10px;padding:1px 7px;font-size:10px;vertical-align:2px"></span></div>
-            <div class="menu-desc">Clienti in attesa di conferma primo PIN</div>
-          </div>
-        </div>
-        <div class="menu-item" onclick="showStep('reservations');loadStaffReservations();">
-          <span class="menu-icon">📅</span>
-          <div>
-            <div class="menu-label">PRENOTAZIONI OGGI</div>
-            <div class="menu-desc">Visualizza le prenotazioni di oggi</div>
-          </div>
-        </div>
-        <div class="menu-item" onclick="showStep('resetpin')">
-          <span class="menu-icon">🔑</span>
-          <div>
-            <div class="menu-label">RESET PIN CLIENTE</div>
-            <div class="menu-desc">Azzera il PIN di un cliente (richiede codice cameriere)</div>
-          </div>
-        </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Conferma <b>solo se il cliente è qui in cassa</b>: il PIN che ha scelto diventa attivo subito.</div>
+      <div id="pinreq-toast"></div>
+      <div id="pinreq-err"></div>
+      <div id="pinreq-list">Caricamento...</div>
+    </div>
+    </div>
+    <div class="card omni-card" data-mv="omni">
+      <div class="omni">
+        <input type="text" id="omni" placeholder="Telefono o codice" autocomplete="off" inputmode="text"
+          onkeydown="if(event.keyCode===13)omniGo()">
+        <button class="btn btn-gold" onclick="omniGo()">Vai</button>
       </div>
-      <div style="text-align:center;margin-top:18px">
-        <button class="btn btn-ghost" style="width:auto;padding:6px 14px;font-size:12px;color:var(--muted)" onclick="showStep('changepwd')">🔑 Cambia password</button>
+      <div class="omni-hint">📱 Numero del cliente → aggiungi punti · 🎁 Codice di 8 cifre → riscatta premio<span id="omni-sc-hint"></span></div>
+    </div>
+    <div class="big-actions" data-mv="azioni">
+      <button class="big-act" onclick="showStep('addpunti-choose')"><div class="ba-ic">⭐</div><div class="ba-t">AGGIUNGI PUNTI</div><div class="ba-s">QR o numero</div></button>
+      <button class="big-act" onclick="showStep('riscatta-choose')"><div class="ba-ic">🎁</div><div class="ba-t">RISCATTA PREMIO</div><div class="ba-s">QR o codice</div></button>
+    </div>
+    </div>
+    <div id="undo-banner"></div>
+  </div>
+
+  </div>
+
+  <div class="col-right" id="col-right">
+    <nav class="tabbar" id="tabbar" data-mvgroup="tabs">
+      <button class="tab" data-mv="cassa" data-tab="cassa" onclick="goTab('cassa')"><span class="tb-ic">🧾</span><span>Cassa</span><span class="tb-badge" id="tb-pin-badge" style="display:none"></span></button>
+      <button class="tab" data-mv="lotteria" data-tab="lotteria" onclick="goTab('lotteria')"><span class="tb-ic">🎡</span><span>Lotteria</span><span class="tb-badge" id="tb-lot-badge" style="display:none"></span></button>
+      <button class="tab" data-mv="prenotazioni" data-tab="prenotazioni" onclick="goTab('prenotazioni')"><span class="tb-ic">📅</span><span class="tb-long">Prenotazioni</span><span class="tb-short">Prenota</span></button>
+      <button class="tab" data-mv="oggi" data-tab="oggi" onclick="goTab('oggi')"><span class="tb-ic">☀️</span><span>Oggi</span></button>
+    </nav>
+    <div style="display:none"><span id="pinreq-badge" style="display:none"></span><span id="lottery-badge" style="display:none"></span></div>
+
+  <!-- v5.0: Richieste（待处理）= 外卖积分 + PIN + 抽奖，三块顺序可调 -->
+  <div id="inbox-items">
+  <!-- STEP: lottery (抽奖确认 + 中奖核销) -->
+  <div id="step-lottery" data-mv="lotteria" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">🎡 Lotteria — richieste</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Approva <b>solo clienti presenti al tavolo</b>. Dopo l'approvazione il cliente ha 15 minuti per girare. Ogni tavolo: max 5 numeri ogni 4 ore.</div>
+      <div id="lottery-toast"></div>
+      <div id="lottery-err"></div>
+      <div id="lottery-list">Caricamento...</div>
+      <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+        <button class="btn btn-ghost" style="margin-top:0" onclick="loadLotteryReqs()">🔄 Aggiorna</button>
+        <input type="text" id="lottery-reset-table" placeholder="N. tavolo" maxlength="10" style="width:90px;padding:9px 12px;margin-bottom:0;font-size:14px">
+        <button class="btn btn-ghost" style="margin-top:0;width:auto" onclick="lotteryResetTable()">🔄 Reset tavolo</button>
       </div>
     </div>
+  </div>
+
   </div>
 
   <!-- STEP: riscatta-choose (核销：选扫码或手动) -->
@@ -241,7 +336,7 @@ input:focus{border-color:var(--gold)}
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
         <h2 style="margin:0">🎁 Riscatta premio</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="showStep('menu')">← Menu</button>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:16px">Come vuoi riscattare il premio?</div>
       <div class="menu-grid">
@@ -268,7 +363,7 @@ input:focus{border-color:var(--gold)}
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
         <h2 style="margin:0">⭐ Aggiungi punti</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="showStep('menu')">← Menu</button>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:16px">Come vuoi aggiungere i punti?</div>
       <div class="menu-grid">
@@ -295,7 +390,7 @@ input:focus{border-color:var(--gold)}
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <h2 style="margin:0">🎁 Riscatta premio</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="showStep('menu')">← Menu</button>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
       </div>
       <div id="code-err"></div>
       <div class="field-label">Codice riscatto (8 cifre)</div>
@@ -327,7 +422,7 @@ input:focus{border-color:var(--gold)}
         <div class="success-sub" id="success-msg"></div>
       </div>
       <button class="btn btn-gold" onclick="backToCode()">Nuovo codice</button>
-      <button class="btn btn-ghost" onclick="showStep('menu')">← Menu</button>
+      <button class="btn btn-ghost" onclick="showStep('home')">← Cassa</button>
     </div>
   </div>
 
@@ -336,7 +431,7 @@ input:focus{border-color:var(--gold)}
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <h2 style="margin:0">⭐ Aggiungi punti</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="showStep('menu')">← Menu</button>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
       </div>
       <div id="addpts-err"></div>
       <div class="field-label">Numero di telefono cliente</div>
@@ -362,7 +457,7 @@ input:focus{border-color:var(--gold)}
         <div class="success-sub" id="addpts-success-msg"></div>
       </div>
       <button class="btn btn-gold" onclick="resetAddPoints()">Aggiungi altri punti</button>
-      <button class="btn btn-ghost" onclick="showStep('menu')">← Menu</button>
+      <button class="btn btn-ghost" onclick="showStep('home')">← Cassa</button>
     </div>
   </div>
 
@@ -372,7 +467,7 @@ input:focus{border-color:var(--gold)}
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <h2 style="margin:0">🔑 Cambia password</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="showStep('menu')">← Menu</button>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
       </div>
       <div id="changepwd-err"></div>
       <div class="field-label">Password attuale</div>
@@ -396,42 +491,12 @@ input:focus{border-color:var(--gold)}
         <div class="success-title">Password aggiornata!</div>
         <div class="success-sub">La tua password è stata modificata con successo.</div>
       </div>
-      <button class="btn btn-gold" onclick="showStep('menu')">← Menu</button>
+      <button class="btn btn-gold" onclick="showStep('home')">← Cassa</button>
     </div>
   </div>
 
-  <!-- STEP: pending (待确认积分列表) -->
-  <div id="step-pending" style="display:none">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <h2 style="margin:0">📦 Punti asporto da confermare</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="showStep('menu')">← Menu</button>
-      </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Conferma per assegnare i punti al cliente, oppure annulla se l'ordine non è stato ritirato.</div>
-      <div id="pending-toast"></div>
-      <div id="pending-err"></div>
-      <div id="pending-list">Caricamento...</div>
-      <button class="btn btn-ghost" style="margin-top:12px" onclick="loadPending()">🔄 Aggiorna</button>
-    </div>
-  </div>
-
-  <!-- STEP: lottery (抽奖确认 + 中奖核销) -->
-  <div id="step-lottery" style="display:none">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <h2 style="margin:0">🎡 Lotteria — richieste</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="showStep('menu')">← Menu</button>
-      </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Approva <b>solo clienti presenti al tavolo</b>. Dopo l'approvazione il cliente ha 15 minuti per girare. Ogni tavolo: max 5 numeri ogni 4 ore.</div>
-      <div id="lottery-toast"></div>
-      <div id="lottery-err"></div>
-      <div id="lottery-list">Caricamento...</div>
-      <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
-        <button class="btn btn-ghost" style="margin-top:0" onclick="loadLotteryReqs()">🔄 Aggiorna</button>
-        <input type="text" id="lottery-reset-table" placeholder="N. tavolo" maxlength="10" style="width:90px;padding:9px 12px;margin-bottom:0;font-size:14px">
-        <button class="btn btn-ghost" style="margin-top:0;width:auto" onclick="lotteryResetTable()">🔄 Reset tavolo</button>
-      </div>
-    </div>
+  <!-- STEP: lotwins（抽奖：搜索 + 有效奖品，从 ☰ 打开） v5.0 -->
+  <div id="step-lotwins" style="display:none">
     <div class="card">
       <h2>🔍 Cerca</h2>
       <div style="display:flex;gap:6px;margin-bottom:12px">
@@ -460,40 +525,24 @@ input:focus{border-color:var(--gold)}
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <h2 style="margin:0">📅 Prenotazioni</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="showStep('menu')">← Menu</button>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
       </div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
         <input type="date" id="res-filter-date" value="" autocomplete="off" onchange="resDateChanged()" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card-bg);color:var(--text);font-size:14px">
         <button class="btn btn-ghost" style="width:auto;padding:8px 12px;font-size:12px" onclick="resGoToday()">Oggi</button>
-        <button class="btn btn-ghost" style="width:auto;padding:8px 12px;font-size:12px" onclick="loadStaffReservations()">🔄 刷新</button>
+        <button class="btn btn-ghost" style="width:auto;padding:8px 12px;font-size:12px" onclick="loadStaffReservations()">🔄</button>
       </div>
       <div id="res-err"></div>
       <div id="res-list">Caricamento...</div>
     </div>
   </div>
 
-  <!-- STEP: pinreq (PIN 首设确认，方案B) -->
-  <div id="step-pinreq" style="display:none">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <h2 style="margin:0">🔐 Richieste primo PIN</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="showStep('menu')">← Menu</button>
-      </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Il cliente ha già punti e sta impostando il primo PIN. Conferma <b>solo se è presente in cassa</b>: il PIN scelto dal cliente diventerà attivo subito. Le richieste arrivano da tutte le sedi (🏷️ = sede di origine).</div>
-      <div id="pinreq-toast"></div>
-      <div id="pinreq-err"></div>
-      <div id="pinreq-list">Caricamento...</div>
-      <button class="btn btn-ghost" style="margin-top:12px" onclick="loadPinReqs()">🔄 Aggiorna</button>
-    </div>
-  </div>
-
-
   <!-- STEP: scan (加积分扫码) -->
   <div id="step-scan" style="display:none">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <h2 style="margin:0">📷 Scansiona QR punti</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="stopScan();showStep('menu')">← Menu</button>
+        <button class="btn btn-ghost back-btn" onclick="stopScan();showStep('home')">← Cassa</button>
       </div>
       <div id="scan-err"></div>
       <div style="position:relative;width:100%;border-radius:var(--r);overflow:hidden;background:#000;margin-bottom:12px">
@@ -512,7 +561,7 @@ input:focus{border-color:var(--gold)}
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <h2 style="margin:0">📷 Scansiona QR riscatto</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="stopRedeemScan();showStep('menu')">← Menu</button>
+        <button class="btn btn-ghost back-btn" onclick="stopRedeemScan();showStep('home')">← Cassa</button>
       </div>
       <div id="redeem-scan-err"></div>
       <div style="position:relative;width:100%;border-radius:var(--r);overflow:hidden;background:#000;margin-bottom:12px">
@@ -531,7 +580,7 @@ input:focus{border-color:var(--gold)}
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <h2 style="margin:0">🔑 Reset PIN cliente</h2>
-        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px" onclick="showStep('menu')">← Menu</button>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Azzera il PIN del cliente: lo reimposterà lui al prossimo riscatto. Richiede il codice cameriere.</div>
       <div id="resetpin-err"></div>
@@ -553,16 +602,52 @@ input:focus{border-color:var(--gold)}
         <div class="success-title">PIN resettato</div>
         <div class="success-sub" id="resetpin-success-msg"></div>
       </div>
-      <button class="btn btn-ghost" onclick="showStep('menu')">← Menu</button>
+      <button class="btn btn-ghost" onclick="showStep('home')">← Cassa</button>
     </div>
   </div>
 
+  <!-- STEP: ordine（自己调整顺序，存在这台设备） v5.0 -->
+  <div id="step-ordine" style="display:none">
+    <div class="card">
+      <h2>↕️ Riordina</h2>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5">Sposta in su o in giù con le frecce. L'ordine resta salvato su questo dispositivo.</div>
+      <div id="ord-list"></div>
+      <button class="btn btn-ghost" onclick="ordReset()">Ripristina ordine iniziale</button>
+    </div>
+  </div>
+
+  <!-- STEP: oggi（今日：营业开关 + 售罄） v5.0 -->
+  <div id="step-oggi" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h2 style="margin:0">☀️ Oggi</h2>
+        <button class="btn btn-ghost" style="width:auto;padding:5px 10px;font-size:11px;margin-top:0" onclick="ogLoad()">🔄</button>
+      </div>
+      <div id="og-err"></div>
+      <div id="og-switches">Caricamento...</div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">🍣 Piatti esauriti</h2>
+        <span id="og-count" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <div class="og-search">
+        <input type="text" id="og-q" placeholder="Cerca piatto (nome o numero)" autocomplete="off" oninput="ogRenderDishes()">
+      </div>
+      <label class="og-filter"><input type="checkbox" id="og-onmenu" checked onchange="ogRenderDishes()" style="width:auto;margin:0"> Solo piatti attivi nel menu</label>
+      <div id="og-sold"></div>
+      <div id="og-list">Caricamento...</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5">I clienti vedono la modifica appena aprono o ricaricano il menu.</div>
+    </div>
+  </div>
+
+  </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v4.6</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.3</div>
 
 <script>
-var APP_VERSION = 'v4.6';
+var APP_VERSION = 'v5.3';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -642,7 +727,7 @@ async function undoLastOp() {
   } catch (e) { alert('❌ Errore: ' + e.message); }
 }
 
-var ALL_STEPS = ['login','menu','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','pending','pinreq','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
+var ALL_STEPS = ['login','home','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
 
 // 页面加载时自动填入已保存的用户名
 // v3.9: 刷新页面不退出登录——登录凭证（7 天有效）存在本机，打开页面直接回到菜单
@@ -708,23 +793,325 @@ function showStaffName() {
   }
 }
 
+// ════════════════════════════════════════
+//  v5.0 · 新界面：底部 4 个按钮 + 电脑左右两栏
+// ════════════════════════════════════════
+var TAB_OF = {
+  home:'cassa', 'addpunti-choose':'cassa', 'riscatta-choose':'cassa', addpts:'cassa', 'addpts-success':'cassa',
+  code:'cassa', confirm:'cassa', success:'cassa', scan:'cassa', 'redeem-scan':'cassa',
+  lottery:'lotteria',
+  reservations:'prenotazioni', oggi:'oggi',
+  lotwins:'lotteria', resetpin:'altro', 'resetpin-success':'altro', changepwd:'altro', 'changepwd-success':'altro', ordine:'altro'
+};
+var _curStep = 'login', _rightStep = 'reservations', _shownSet = {};
+function isWide() { try { return window.matchMedia('(min-width: 980px)').matches; } catch (e) { return false; } }
+function _expand(step) { return step === 'lottery' ? ['lottery', 'lotwins'] : [step]; }   // v5.2: PIN 和 Lotteria 各自一页；Lotteria 页下面带搜索和有效奖品
 function showStep(step) {
+  if (step === 'menu') step = 'home';
+  if (step === 'pending' || step === 'inbox' || step === 'pinreq') step = 'home';   // v5.3: PIN 在 Cassa 页
+  if (step === 'lotwins') step = 'lottery';   // v5.2: 旧调用回到 PIN 页
   // 离开扫码页时停止摄像头
   if (step !== 'scan') stopScan();
   if (step !== 'redeem-scan') stopRedeemScan();
-  if (step === 'menu') { try { renderUndoBanner(); } catch (e) {} try { updatePinBadge(); } catch (e) {} try { updateLotteryBadge(); } catch (e) {} }
-  if (step === 'pinreq') { _pinreqTimer = setInterval(function(){ try { loadPinReqs(true); } catch(e){} }, 10000); }
-  else if (_pinreqTimer) { clearInterval(_pinreqTimer); _pinreqTimer = null; }
-  if (step === 'lottery') { _lotteryTimer = setInterval(function(){ try { loadLotteryReqs(true); } catch(e){} }, 10000); try { lotSetSearchMode('table', true); } catch (e) {} }
-  else if (_lotteryTimer) { clearInterval(_lotteryTimer); _lotteryTimer = null; }
-  if (step === 'reservations') { _resTimer = setInterval(function(){ try { loadStaffReservations(true); } catch(e){} }, 30000); }
-  else if (_resTimer) { clearInterval(_resTimer); _resTimer = null; }
+  _curStep = step;
+  var wide = isWide();
+  var vis = {};
+  var tab = TAB_OF[step] || '';
+  if (step === 'login') vis.login = 1;
+  else {
+    if (TAB_OF[step] !== 'cassa') _rightStep = step;
+    if (wide) {
+      vis.home = 1;
+      _expand(step === 'home' ? _rightStep : step).forEach(function(x){ vis[x] = 1; });
+      if (step === 'home') tab = TAB_OF[_rightStep] || 'prenotazioni';
+    } else {
+      _expand(step).forEach(function(x){ vis[x] = 1; });
+    }
+  }
   ALL_STEPS.forEach(function(s){
-    var el = document.getElementById('step-'+s);
-    if (el) el.style.display = s === step ? '' : 'none';
+    var el = document.getElementById('step-' + s);
+    if (el) el.style.display = vis[s] ? '' : 'none';
   });
+  document.body.setAttribute('data-step', step);
+  document.body.setAttribute('data-tab', step === 'login' ? '' : (TAB_OF[step] || ''));
+  document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
+  // 刚出现的页面才加载（不重复加载已经显示着的）
+  var was = _shownSet; _shownSet = vis;
+  if (vis.home && !was.home) { try { renderUndoBanner(); } catch (e) {} }
+  if (vis.home && !was.home) { try { loadPinReqs(true); } catch (e) {} }
+  if (vis.lottery && !was.lottery) { try { loadLotteryReqs(); } catch (e) {} }
+  if (vis.reservations && !was.reservations) { try { loadStaffReservations(); } catch (e) {} }
+  if (vis.oggi && !was.oggi) { try { ogLoad(); } catch (e) {} }
+  if (vis.lotwins && !was.lotwins) { try { lotSetSearchMode('table', true); loadLotteryActiveWins(); } catch (e) {} }
+  if (vis.ordine && !was.ordine) { try { ordRender(); } catch (e) {} }
+  // 自动刷新
+  if (vis.home) { if (!_pinreqTimer) _pinreqTimer = setInterval(function(){ try { loadPinReqs(true); } catch(e){} }, 10000); }
+  else if (_pinreqTimer) { clearInterval(_pinreqTimer); _pinreqTimer = null; }
+  if (vis.lottery) { if (!_lotteryTimer) _lotteryTimer = setInterval(function(){ try { loadLotteryReqs(true); } catch(e){} }, 10000); }
+  else if (_lotteryTimer) { clearInterval(_lotteryTimer); _lotteryTimer = null; }
+  if (vis.reservations) { if (!_resTimer) _resTimer = setInterval(function(){ try { loadStaffReservations(true); } catch(e){} }, 30000); }
+  else if (_resTimer) { clearInterval(_resTimer); _resTimer = null; }
+  if (step !== 'login') { try { updateReqBadge(); } catch (e) {} }
   try { ckOnStep(step); } catch (e) {}   // v3.8 收银台名单
+  if (!wide && step !== 'login') { try { window.scrollTo(0, 0); } catch (e) {} }
 }
+function goTab(t) {
+  moreToggle(false);
+  if (t === 'cassa') showStep('home');
+  else if (t === 'lotteria') showStep('lottery');
+  else if (t === 'prenotazioni') showStep('reservations');
+  else if (t === 'oggi') showStep('oggi');
+}
+// 屏幕宽窄变化（电脑窗口拉大拉小）→ 重新排一次
+var _wasWide = isWide();
+window.addEventListener('resize', function(){ var w = isWide(); if (w !== _wasWide) { _wasWide = w; if (_curStep !== 'login') { _shownSet = {}; showStep(_curStep); } } });
+
+// ☰ 菜单
+function moreToggle(open) {
+  var m = document.getElementById('more-menu'), bg = document.getElementById('more-bg');
+  if (!m) return;
+  if (open === undefined) open = m.style.display === 'none';
+  m.style.display = open ? '' : 'none';
+  if (bg) bg.style.display = open ? '' : 'none';
+  if (open) {
+    var w = document.getElementById('mm-who');
+    var names = {carpi:'Carpi', imola:'Imola', legnago:'Legnago'};
+    if (w) w.textContent = '👤 ' + (_username || '') + ' · ' + (names[_store] || _store || '') + ' · ' + APP_VERSION;
+    var sc = document.getElementById('mm-scanner');
+    if (sc) { sc.style.display = scSupported() ? '' : 'none'; sc.querySelector('span').textContent = _scPort ? 'Scanner collegato · scollega' : 'Collega scanner USB'; }
+  }
+}
+function moreGo(step) { moreToggle(false); showStep(step); }
+
+// 顶部输入框：手机号 → 加积分；8 位码 → 兑换
+function omniGo() {
+  var inp = document.getElementById('omni');
+  var raw = (inp && inp.value || '').trim();
+  if (!raw) { if (inp) inp.focus(); return; }
+  var compact = raw.replace(/\s+/g, '');
+  var isPhone = /^\+?\d{9,13}$/.test(compact);
+  var isCode8 = /^[A-Za-z0-9]{8}$/.test(compact) && !isPhone;
+  if (isCode8) {
+    inp.value = '';
+    document.getElementById('inp-code').value = compact.toUpperCase();
+    showStep('code');
+    doVerify();
+    return;
+  }
+  if (isPhone) {
+    inp.value = '';
+    document.getElementById('addpts-pts').value = '';
+    document.getElementById('addpts-note').value = '';
+    document.getElementById('addpts-phone').value = compact;
+    showErr('addpts-err', '');
+    showStep('addpts');
+    var p = document.getElementById('addpts-pts'); if (p) p.focus();
+    return;
+  }
+  scToast('⚠️ Inserisci un numero di telefono (9-13 cifre) o un codice di 8 caratteri', 4000);
+}
+
+// v5.3: Cassa 按钮角标 = 本店 PIN 请求；Lotteria 按钮角标 = 抽奖待批准
+var _reqBusy = false;
+async function updateReqBadge() {
+  if (!_token || _reqBusy) return;
+  _reqBusy = true;
+  try {
+    var nPend = 0;   // v5.1: 外卖待确认积分不再算进来
+    var r = await Promise.all([
+      Promise.resolve(updatePinBadge()).catch(function(){}),
+      Promise.resolve(updateLotteryBadge()).catch(function(){})
+    ]);
+    var num = function(id){ var e = document.getElementById(id); return (e && e.style.display !== 'none') ? (parseInt(e.textContent, 10) || 0) : 0; };
+    [['tb-pin-badge', num('pinreq-badge')], ['tb-lot-badge', num('lottery-badge')]].forEach(function(x){
+      var b = document.getElementById(x[0]);
+      if (b) { b.style.display = x[1] > 0 ? '' : 'none'; b.textContent = x[1]; }
+    });
+  } catch (e) {} finally { _reqBusy = false; }
+}
+setInterval(function(){ if (_token && !document.hidden) updateReqBadge(); }, 30000);
+
+// 预订页等处调用的提示（v5.0 补上：以前没有这个函数，确认预订后会报错）
+function toast(msg) { scToast(msg, 3000); }
+
+// ════════════════════════════════════════
+//  v5.0 · ☀️ Oggi：营业 / 外卖 / 外送开关 + 菜品售罄（直接写本店设置和菜品，和后台同一张表）
+// ════════════════════════════════════════
+var _og = { set: null, dishes: [], cats: {}, catOrder: [], onMenu: null, open: {} };
+function _ogH() { return { 'Authorization': 'Bearer ' + _token, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }; }
+function _ogUrl(p) { return WORKER_URL + '/public/rest/v1/' + p; }
+async function ogLoad() {
+  showErr('og-err', '');
+  var sw = document.getElementById('og-switches'); if (sw && !_og.set) sw.innerHTML = 'Caricamento...';
+  var rid = encodeURIComponent(_store);
+  try {
+    var res = await Promise.all([
+      fetch(_ogUrl('restaurant_settings?restaurant_id=eq.' + rid + '&select=is_open,takeaway_enabled,consegna_enabled'), { headers: _ogH(), cache: 'no-store' }),
+      fetch(_ogUrl('dishes_v2?restaurant_id=eq.' + rid + '&select=id,dish_no,name,category_id,sold_out&order=dish_no&limit=2000'), { headers: _ogH(), cache: 'no-store' }),
+      fetch(_ogUrl('categories?restaurant_id=eq.' + rid + '&select=id,name,icon,sort_order&order=sort_order'), { headers: _ogH(), cache: 'no-store' })
+    ]);
+    if (res[0].status === 401 || res[0].status === 403) { sessionExpired(); return; }
+    if (!res[0].ok || !res[1].ok) throw new Error('HTTP ' + res[0].status + '/' + res[1].status);
+    var st = await res[0].json(); _og.set = (Array.isArray(st) && st[0]) || {};
+    _og.dishes = await res[1].json();
+    var cats = res[2].ok ? await res[2].json() : [];
+    _og.cats = {}; _og.catOrder = [];
+    (cats || []).forEach(function(c){ _og.cats[c.id] = c; _og.catOrder.push(c.id); });
+    ogRenderSwitches();
+    ogRenderDishes();
+    // 哪些菜现在在菜单里（任意一个菜单开着）——分页读
+    var on = {}, off = 0;
+    for (var g = 0; g < 10; g++) {
+      var r = await fetch(_ogUrl('dish_menus_v2?restaurant_id=eq.' + rid + '&enabled=eq.true&select=dish_id&limit=1000&offset=' + off), { headers: _ogH(), cache: 'no-store' });
+      if (!r.ok) { on = null; break; }
+      var rows = await r.json();
+      rows.forEach(function(x){ on[String(x.dish_id)] = 1; });
+      if (rows.length < 1000) break;
+      off += 1000;
+    }
+    _og.onMenu = on;
+    ogRenderDishes();
+  } catch (e) {
+    showErr('og-err', 'Errore di caricamento: ' + e.message);
+  }
+}
+function ogRenderSwitches() {
+  var s = _og.set || {};
+  var row = function(key, val, lbl, onTxt, offTxt, sub) {
+    return '<div class="og-row"><div><div class="og-lbl">' + lbl + '</div><div class="og-sub">' + sub + '</div></div>'
+      + '<button class="og-sw ' + (val ? 'on' : 'off') + '" id="og-sw-' + key + '" onclick="ogToggle(\'' + key + '\')">' + (val ? onTxt : offTxt) + '</button></div>';
+  };
+  document.getElementById('og-switches').innerHTML =
+      row('is_open', s.is_open !== false, '🟢 Ristorante', '● Aperto', '● Chiuso', 'Chiuso = il menu mostra "chiuso"')
+    + row('takeaway_enabled', s.takeaway_enabled !== false, '📦 Asporto', '● Attivo', '● Sospeso', 'Ordini da asporto via WhatsApp')
+    + row('consegna_enabled', s.consegna_enabled !== false, '🛵 Consegna', '● Attiva', '● Sospesa', 'Sospesa = solo ritiro (poco personale)');
+}
+async function ogToggle(key) {
+  var s = _og.set || {};
+  var cur = s[key] !== false, next = !cur;
+  var names = { is_open: 'il ristorante', takeaway_enabled: "l'asporto", consegna_enabled: 'la consegna' };
+  if (!next && !confirm('Sospendere ' + names[key] + '?\nI clienti lo vedranno subito.')) return;
+  var b = document.getElementById('og-sw-' + key); if (b) b.disabled = true;
+  try {
+    var body = {}; body[key] = next;
+    var r = await fetch(_ogUrl('restaurant_settings?restaurant_id=eq.' + encodeURIComponent(_store)), { method: 'PATCH', headers: _ogH(), body: JSON.stringify(body), cache: 'no-store' });
+    if (!r.ok) { var d = await r.json().catch(function(){ return {}; }); throw new Error(d.error || ('HTTP ' + r.status)); }
+    s[key] = next; _og.set = s;
+    scToast(next ? '✅ Attivato' : '⏸ Sospeso');
+  } catch (e) { showErr('og-err', 'Non salvato: ' + e.message); }
+  ogRenderSwitches();
+}
+function _ogDishRow(d) {
+  var so = !!d.sold_out;
+  var notOn = _og.onMenu && !_og.onMenu[String(d.id)];
+  return '<div class="og-dish"><div class="og-dname"><span class="no">' + _esc(d.dish_no || '') + '</span>' + _esc(d.name || '') + (notOn ? '<span class="off">(non nel menu)</span>' : '') + '</div>'
+    + '<button class="og-dbtn' + (so ? ' so' : '') + '" onclick="ogDish(' + Number(d.id) + ')">' + (so ? '↺ Disponibile' : 'Esaurito') + '</button></div>';
+}
+function ogRenderDishes() {
+  var list = document.getElementById('og-list'), soldBox = document.getElementById('og-sold');
+  if (!list) return;
+  var q = (document.getElementById('og-q').value || '').trim().toLowerCase();
+  var onlyMenu = document.getElementById('og-onmenu').checked && _og.onMenu;
+  var sold = _og.dishes.filter(function(d){ return d.sold_out; });
+  var cnt = document.getElementById('og-count'); if (cnt) cnt.textContent = sold.length ? (sold.length + ' esauriti') : 'nessuno esaurito';
+  soldBox.innerHTML = sold.length
+    ? '<div class="og-sold">' + sold.map(_ogDishRow).join('') + '<div style="text-align:right;padding:8px 0"><button class="btn btn-ghost" style="width:auto;margin:0;padding:6px 12px;font-size:12px" onclick="ogRestoreAll()">↺ Ripristina tutti (' + sold.length + ')</button></div></div>'
+    : '';
+  var rows = _og.dishes.filter(function(d){
+    if (d.sold_out) return false;
+    if (onlyMenu && !_og.onMenu[String(d.id)]) return false;
+    if (q) return String(d.name || '').toLowerCase().indexOf(q) >= 0 || String(d.dish_no || '') === q;
+    return true;
+  });
+  if (q) {
+    list.innerHTML = rows.length ? rows.slice(0, 80).map(_ogDishRow).join('') : '<div style="color:var(--muted);font-size:13px;padding:12px 0">Nessun piatto trovato</div>';
+    return;
+  }
+  var byCat = {};
+  rows.forEach(function(d){ var k = d.category_id == null ? '_' : String(d.category_id); (byCat[k] = byCat[k] || []).push(d); });
+  var order = _og.catOrder.map(String).filter(function(k){ return byCat[k]; });
+  Object.keys(byCat).forEach(function(k){ if (order.indexOf(k) < 0) order.push(k); });
+  list.innerHTML = order.map(function(k){
+    var c = _og.cats[k] || {}, open = !!_og.open[k];
+    return '<div class="og-cat" onclick="ogCat(\'' + _esc(k) + '\')"><span>' + _esc((c.icon ? c.icon + ' ' : '') + (c.name || 'Altro')) + ' <span class="cnt">· ' + byCat[k].length + '</span></span><span>' + (open ? '▾' : '▸') + '</span></div>'
+      + (open ? byCat[k].map(_ogDishRow).join('') : '');
+  }).join('') || '<div style="color:var(--muted);font-size:13px;padding:12px 0">Nessun piatto</div>';
+}
+function ogCat(k) { _og.open[k] = !_og.open[k]; ogRenderDishes(); }
+async function ogDish(id) {
+  var d = _og.dishes.filter(function(x){ return x.id === id; })[0]; if (!d) return;
+  var next = !d.sold_out;
+  d.sold_out = next; ogRenderDishes();
+  try {
+    var r = await fetch(_ogUrl('dishes_v2?id=eq.' + id), { method: 'PATCH', headers: _ogH(), body: JSON.stringify({ sold_out: next }), cache: 'no-store' });
+    if (!r.ok) { var e = await r.json().catch(function(){ return {}; }); throw new Error(e.error || ('HTTP ' + r.status)); }
+    scToast(next ? '⛔ ' + d.name + ': esaurito' : '✅ ' + d.name + ': di nuovo disponibile');
+  } catch (e) {
+    d.sold_out = !next; ogRenderDishes();
+    showErr('og-err', 'Non salvato: ' + e.message);
+  }
+}
+async function ogRestoreAll() {
+  var n = _og.dishes.filter(function(d){ return d.sold_out; }).length;
+  if (!n || !confirm('Rendere di nuovo disponibili tutti i ' + n + ' piatti esauriti?')) return;
+  try {
+    var r = await fetch(_ogUrl('dishes_v2?restaurant_id=eq.' + encodeURIComponent(_store) + '&sold_out=eq.true'), { method: 'PATCH', headers: _ogH(), body: JSON.stringify({ sold_out: false }), cache: 'no-store' });
+    if (!r.ok) { var e = await r.json().catch(function(){ return {}; }); throw new Error(e.error || ('HTTP ' + r.status)); }
+    _og.dishes.forEach(function(d){ d.sold_out = false; });
+    ogRenderDishes();
+    scToast('✅ Tutti i piatti di nuovo disponibili');
+  } catch (e) { showErr('og-err', 'Non salvato: ' + e.message); }
+}
+
+// ════════════════════════════════════════
+//  v5.0 · ↕️ 自己调整顺序（底部按钮 / Cassa 里的三块 / Richieste 里的三块），存在这台设备
+// ════════════════════════════════════════
+var ORD_GROUPS = [
+  { key: 'tabs', title: 'Pulsanti in basso', box: 'tabbar', names: { cassa: '🧾 Cassa', lotteria: '🎡 Lotteria', prenotazioni: '📅 Prenotazioni', oggi: '☀️ Oggi' } },
+  { key: 'home', title: 'Pagina Cassa', box: 'home-items', names: { cassa: '🧾 Clienti in cassa', pin: '🔐 Richieste PIN', omni: '⌨️ Telefono o codice', azioni: '⭐🎁 Aggiungi / Riscatta' } }
+];
+function _ordKey(g) { return 'yio_staff_order_' + g; }
+function _ordItems(box) { return Array.prototype.filter.call(document.getElementById(box).children, function(el){ return el.hasAttribute('data-mv'); }); }
+function ordApply() {
+  ORD_GROUPS.forEach(function(g){
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(_ordKey(g.key)) || 'null'); } catch (e) {}
+    if (!Array.isArray(saved)) return;
+    var box = document.getElementById(g.box); if (!box) return;
+    var items = _ordItems(g.box);
+    var anchor = items.length ? items[items.length - 1].nextSibling : null;
+    saved.forEach(function(k){ var el = items.filter(function(x){ return x.getAttribute('data-mv') === k; })[0]; if (el) box.insertBefore(el, anchor); });
+  });
+}
+function ordMove(gk, k, dir) {
+  var g = ORD_GROUPS.filter(function(x){ return x.key === gk; })[0]; if (!g) return;
+  var items = _ordItems(g.box);
+  var i = items.map(function(x){ return x.getAttribute('data-mv'); }).indexOf(k), j = i + dir;
+  if (i < 0 || j < 0 || j >= items.length) return;
+  var box = document.getElementById(g.box);
+  if (dir < 0) box.insertBefore(items[i], items[j]); else box.insertBefore(items[j], items[i]);
+  try { localStorage.setItem(_ordKey(gk), JSON.stringify(_ordItems(g.box).map(function(x){ return x.getAttribute('data-mv'); }))); } catch (e) {}
+  ordRender();
+}
+function ordReset() {
+  if (!confirm("Ripristinare l'ordine iniziale?")) return;
+  ORD_GROUPS.forEach(function(g){ try { localStorage.removeItem(_ordKey(g.key)); } catch (e) {} });
+  location.reload();
+}
+function ordRender() {
+  var box = document.getElementById('ord-list'); if (!box) return;
+  box.innerHTML = ORD_GROUPS.map(function(g){
+    var keys = _ordItems(g.box).map(function(x){ return x.getAttribute('data-mv'); });
+    return '<div class="sec-title" style="margin-top:12px">' + g.title + '</div>'
+      + keys.map(function(k, i){
+        return '<div class="og-dish"><div class="og-dname" style="font-size:15px">' + (g.names[k] || k) + '</div><div style="display:flex;gap:6px">'
+          + '<button class="og-dbtn" ' + (i === 0 ? 'disabled style="opacity:.3"' : '') + ' onclick="ordMove(\'' + g.key + '\',\'' + k + '\',-1)">▲</button>'
+          + '<button class="og-dbtn" ' + (i === keys.length - 1 ? 'disabled style="opacity:.3"' : '') + ' onclick="ordMove(\'' + g.key + '\',\'' + k + '\',1)">▼</button>'
+          + '</div></div>';
+      }).join('');
+  }).join('');
+}
+document.addEventListener('DOMContentLoaded', ordApply);
 
 function showErr(elId, msg) {
   var el = document.getElementById(elId);
@@ -1253,7 +1640,7 @@ async function loadStaffReservations(silent){
 }
 // v3.3: 店员更新预订状态
 async function updateStaffResStatus(id, status){
-  if (!confirm('确认要' + (status === 'confirmed' ? '确认' : '取消') + '这条预订吗？')) return;
+  if (!confirm((status === 'confirmed' ? 'Confermare' : 'Annullare') + ' questa prenotazione?')) return;
   try {
     var res = await fetch(WORKER_URL + '/reservations/' + encodeURIComponent(id), {
       method: 'PATCH',
@@ -1265,13 +1652,13 @@ async function updateStaffResStatus(id, status){
     });
     var data = await res.json();
     if (data.ok) {
-      toast('✅ 状态已更新');
+      toast('✅ Prenotazione aggiornata');
       // v3.4: 确认后如果客人有电话，提示通知
       if (status === 'confirmed') {
         var rec = _resData.find(function(x){ return x.id === id; });
         if (rec && rec.phone) {
           setTimeout(function(){
-            if (confirm('📱 要通知客人 ' + _esc(rec.name) + ' 预订已确认吗？')) {
+            if (confirm('📱 Avvisare ' + rec.name + ' su WhatsApp che la prenotazione è confermata?')) {
               notifyGuestByWhatsApp(rec.phone, rec.name, rec.time, rec.people, rec.date);
             }
           }, 300);
@@ -1279,10 +1666,10 @@ async function updateStaffResStatus(id, status){
       }
       loadStaffReservations();
     } else {
-      toast('⚠️ ' + (data.error || '更新失败'));
+      toast('⚠️ ' + (data.error || 'Aggiornamento non riuscito'));
     }
   } catch(err) {
-    toast('⚠️ 网络错误');
+    toast('⚠️ Errore di rete');
   }
 }
 // v3.4: 通过 WhatsApp 通知客人预订已确认
@@ -1304,17 +1691,17 @@ function renderStaffResList(){
     listEl.innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted)">Nessuna prenotazione per oggi</div>';
     return;
   }
-  var statusMap = {'pending':'⏳ 待确认','confirmed':'✅ 已确认','cancelled':'❌ 已取消'};
+  var statusMap = {'pending':'⏳ Da confermare','confirmed':'✅ Confermata','cancelled':'❌ Annullata'};
   var rows = _resData.map(function(r){
     var btns = '';
     if (r.status === 'pending') {
       btns = '<div style="margin-top:8px;display:flex;gap:8px;">'
-        +'<button onclick="updateStaffResStatus(' + r.id + ',\'confirmed\')" style="background:#27ae60;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">✅ 确认</button>'
-        +'<button onclick="updateStaffResStatus(' + r.id + ',\'cancelled\')" style="background:#e74c3c;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">❌ 取消</button>'
+        +'<button onclick="updateStaffResStatus(' + r.id + ',\'confirmed\')" style="background:#27ae60;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">✅ Conferma</button>'
+        +'<button onclick="updateStaffResStatus(' + r.id + ',\'cancelled\')" style="background:#e74c3c;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">❌ Annulla</button>'
         +'</div>';
     } else if (r.status === 'confirmed' && r.phone) {
       btns = '<div style="margin-top:8px;">'
-        +'<button onclick="notifyGuestByWhatsApp(\'' + _esc(r.phone).replace(/'/g, "\'") + '\',\'' + _esc(r.name).replace(/'/g, "\'") + '\',\'' + _esc(r.time) + '\',' + r.people + ',\'' + _esc(r.date) + '\')" style="background:#25d366;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">📱 通知客人</button>'
+        +'<button onclick="notifyGuestByWhatsApp(\'' + _esc(r.phone).replace(/'/g, "\'") + '\',\'' + _esc(r.name).replace(/'/g, "\'") + '\',\'' + _esc(r.time) + '\',' + r.people + ',\'' + _esc(r.date) + '\')" style="background:#25d366;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">📱 Avvisa il cliente</button>'
         +'</div>';
     }
     return '<div style="border-bottom:1px solid rgba(0,0,0,.06);padding:12px 0">'
@@ -1838,12 +2225,12 @@ function onScannerCode(raw) {
   var isPhone = /^\+?\d{9,13}$/.test(compact);
   var isCode8 = /^[A-Za-z0-9]{8}$/.test(compact) && !isPhone;
   // 在抽奖页：直接填入搜索框
-  if (_scVisible('lottery')) {
+  if (_scVisible('lotwins')) {   // v5.0: 抽奖搜索搬到 ☰ → Lotteria
     lotSetSearchMode(isPhone ? 'phone' : (/^\d{1,4}$/.test(compact) ? 'table' : 'code'), true);
     var li = document.getElementById('lottery-code');
     if (li) li.value = isPhone ? compact : compact.toUpperCase();
     lotterySearch();
-    scToTop('lottery');
+    scToTop('lotwins');
     return;
   }
   // 在重置 PIN 页：只填号码
