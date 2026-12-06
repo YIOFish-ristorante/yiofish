@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.8: ☰ 里加「📦 Punti asporto da confermare」，处理顾客页以前留下的外卖待确认积分（顾客页 v1.77.3 起不再生成新的） */
 /* redeem v5.7: 「Clienti in cassa」上方做成一块小显示屏：加分结果一行（+N · Totale）；兑换码（扫码枪/输入/摄像头）也在这里验证、确认、显示结果，不再跳页面 */
 /* redeem v5.6: 加分失败（会员不存在等）的提示显示在那一行里，红框，不会再一闪就没 */
 /* redeem v5.5: 扫码枪 / 手动加进名单的客人 20 分钟后自动消失（原 4 小时），页面开着也会自动清 */
@@ -161,7 +162,7 @@ body[data-step="login"] .more-btn{display:none}
 .big-act .ba-t{font-size:13px;font-weight:600;margin-top:8px;letter-spacing:.8px}
 .big-act .ba-s{font-size:11px;color:var(--muted);margin-top:2px}
 .sec-title{font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin:4px 2px 8px}
-.back-btn{width:auto !important;padding:5px 12px !important;font-size:12px !important;margin-top:0 !important}
+.back-btn{width:auto !important;padding:5px 12px !important;font-size:12px !important;margin-top:0 !important;white-space:nowrap;flex-shrink:0}
 #inbox-items .back-btn,.tb-long{display:none}
 @media (min-width:980px){.tb-long{display:inline}.tb-short{display:none}}
 #x-unused,#step-reservations .back-btn,#step-oggi .back-btn{display:none}
@@ -257,6 +258,7 @@ body[data-step="login"] .more-btn{display:none}
 <div class="more-bg" id="more-bg" style="display:none" onclick="moreToggle(false)"></div>
 <div class="more-menu" id="more-menu" style="display:none">
   <div class="mm-who" id="mm-who"></div>
+  <button onclick="moreGo('pending')">📦 <span>Punti asporto da confermare</span><span id="mm-pend-n" style="display:none;margin-left:auto;background:var(--red);color:#fff;border-radius:9px;font-size:11px;padding:0 7px;line-height:18px"></span></button>
   <button onclick="moreGo('resetpin')">🔑 <span>Reset PIN cliente</span></button>
   <button onclick="moreGo('changepwd')">🔒 <span>Cambia password</span></button>
   <button onclick="moreGo('ordine')">↕️ <span>Riordina pulsanti e sezioni</span></button>
@@ -536,6 +538,21 @@ body[data-step="login"] .more-btn{display:none}
     </div>
   </div>
 
+  <!-- STEP: pending (待确认积分列表) -->
+  <div id="step-pending" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">📦 Punti asporto da confermare</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5">Ordini d'asporto rimasti in attesa. Dal 6/12 i nuovi ordini non arrivano più qui: i punti si aggiungono in cassa. <b>Se hai già aggiunto i punti a mano, premi ✕ Annulla</b> (altrimenti il cliente li riceve due volte). Senza risposta si annullano da soli dopo 7 giorni.</div>
+      <div id="pending-toast"></div>
+      <div id="pending-err"></div>
+      <div id="pending-list">Caricamento...</div>
+      <button class="btn btn-ghost" style="margin-top:12px" onclick="loadPending()">🔄 Aggiorna</button>
+    </div>
+  </div>
+
   <!-- STEP: lotwins（抽奖：搜索 + 有效奖品，从 ☰ 打开） v5.0 -->
   <div id="step-lotwins" style="display:none">
     <div class="card">
@@ -685,10 +702,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.7</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.8</div>
 
 <script>
-var APP_VERSION = 'v5.7';
+var APP_VERSION = 'v5.8';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -768,7 +785,7 @@ async function undoLastOp() {
   } catch (e) { alert('❌ Errore: ' + e.message); }
 }
 
-var ALL_STEPS = ['login','home','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
+var ALL_STEPS = ['login','home','pending','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
 
 // 页面加载时自动填入已保存的用户名
 // v3.9: 刷新页面不退出登录——登录凭证（7 天有效）存在本机，打开页面直接回到菜单
@@ -842,14 +859,14 @@ var TAB_OF = {
   code:'cassa', confirm:'cassa', success:'cassa', scan:'cassa', 'redeem-scan':'cassa',
   lottery:'lotteria',
   reservations:'prenotazioni', oggi:'oggi',
-  lotwins:'lotteria', resetpin:'altro', 'resetpin-success':'altro', changepwd:'altro', 'changepwd-success':'altro', ordine:'altro'
+  lotwins:'lotteria', pending:'altro', resetpin:'altro', 'resetpin-success':'altro', changepwd:'altro', 'changepwd-success':'altro', ordine:'altro'
 };
 var _curStep = 'login', _rightStep = 'reservations', _shownSet = {};
 function isWide() { try { return window.matchMedia('(min-width: 980px)').matches; } catch (e) { return false; } }
 function _expand(step) { return step === 'lottery' ? ['lottery', 'lotwins'] : [step]; }   // v5.2: PIN 和 Lotteria 各自一页；Lotteria 页下面带搜索和有效奖品
 function showStep(step) {
   if (step === 'menu') step = 'home';
-  if (step === 'pending' || step === 'inbox' || step === 'pinreq') step = 'home';   // v5.3: PIN 在 Cassa 页
+  if (step === 'inbox' || step === 'pinreq') step = 'home';   // v5.3: PIN 在 Cassa 页
   if (step === 'lotwins') step = 'lottery';   // v5.2: 旧调用回到 PIN 页
   // 离开扫码页时停止摄像头
   if (step !== 'scan') stopScan();
@@ -883,6 +900,7 @@ function showStep(step) {
   if (vis.lottery && !was.lottery) { try { loadLotteryReqs(); } catch (e) {} }
   if (vis.reservations && !was.reservations) { try { loadStaffReservations(); } catch (e) {} }
   if (vis.oggi && !was.oggi) { try { ogLoad(); } catch (e) {} }
+  if (vis.pending && !was.pending) { try { loadPending(); } catch (e) {} }   // v5.8
   if (vis.lotwins && !was.lotwins) { try { lotSetSearchMode('table', true); loadLotteryActiveWins(); } catch (e) {} }
   if (vis.ordine && !was.ordine) { try { ordRender(); } catch (e) {} }
   // 自动刷新
@@ -918,6 +936,13 @@ function moreToggle(open) {
     var w = document.getElementById('mm-who');
     var names = {carpi:'Carpi', imola:'Imola', legnago:'Legnago'};
     if (w) w.textContent = '👤 ' + (_username || '') + ' · ' + (names[_store] || _store || '') + ' · ' + APP_VERSION;
+    try {   // v5.8: ☰ 里显示还有几条外卖待确认
+      fetch(WORKER_URL + '/loyalty/pending/list?restaurant_id=' + encodeURIComponent(_store), { headers: {'Authorization':'Bearer '+_token}, cache: 'no-store' })
+        .then(function(x){ return x.json(); }).then(function(d){
+          var n = (d && d.pending) ? d.pending.length : 0, el = document.getElementById('mm-pend-n');
+          if (el) { el.style.display = n ? '' : 'none'; el.textContent = n; }
+        }).catch(function(){});
+    } catch (e) {}
     var sc = document.getElementById('mm-scanner');
     if (sc) { sc.style.display = scSupported() ? '' : 'none'; sc.querySelector('span').textContent = _scPort ? 'Scanner collegato · scollega' : 'Collega scanner USB'; }
   }
