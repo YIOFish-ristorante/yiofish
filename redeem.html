@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.9: 名单为空时不再显示说明文字（员工都会用了） */
 /* redeem v5.8: ☰ 里加「📦 Punti asporto da confermare」，处理顾客页以前留下的外卖待确认积分（顾客页 v1.77.3 起不再生成新的） */
 /* redeem v5.7: 「Clienti in cassa」上方做成一块小显示屏：加分结果一行（+N · Totale）；兑换码（扫码枪/输入/摄像头）也在这里验证、确认、显示结果，不再跳页面 */
 /* redeem v5.6: 加分失败（会员不存在等）的提示显示在那一行里，红框，不会再一闪就没 */
@@ -702,10 +703,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.8</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.9</div>
 
 <script>
-var APP_VERSION = 'v5.8';
+var APP_VERSION = 'v5.9';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -2528,7 +2529,7 @@ function ckRender(rows, fresh) {
   if (!box) return;
   if (!all.length) {
     box.innerHTML = ckEnabled()
-      ? '<div style="font-size:12px;color:var(--muted);padding:8px 0 0;line-height:1.6">Nessun cliente in attesa. Scansiona la carta del cliente, scrivi il numero qui sotto, oppure il cliente tocca ACCUMULA PUNTI: compare qui.</div>'
+      ? ''   // v5.9: 空名单不显示说明
       : '<div style="font-size:12px;color:var(--muted);padding:8px 0 0;line-height:1.6">Su questo dispositivo non arrivano i clienti dal QR della cassa (premi "Cassa OFF" per riattivare). Scanner e numero scritto a mano funzionano.</div>';
     return;
   }
