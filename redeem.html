@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.7: 「Clienti in cassa」上方做成一块小显示屏：加分结果一行（+N · Totale）；兑换码（扫码枪/输入/摄像头）也在这里验证、确认、显示结果，不再跳页面 */
+/* redeem v5.6: 加分失败（会员不存在等）的提示显示在那一行里，红框，不会再一闪就没 */
 /* redeem v5.5: 扫码枪 / 手动加进名单的客人 20 分钟后自动消失（原 4 小时），页面开着也会自动清 */
 /* redeem v5.4: 加积分统一在「Clienti in cassa」名单——扫码枪 / 手动输入号码 / 摄像头 / 客人点 ACCUMULA 都进同一个名单，填积分 → Aggiungi；名单和积分框做得更醒目 */
 /* redeem v5.3: 「Richieste PIN」放进 Cassa 页（一块，可在 Riordina 里调位置）；底部 4 个按钮：Cassa / Lotteria / Prenotazioni / Oggi */
@@ -214,8 +216,28 @@ body[data-step="login"] .more-btn{display:none}
 .ck-act input:focus{border-color:#27ae60;box-shadow:0 0 0 4px rgba(39,174,96,.18)}
 .ck-ok{height:58px;padding:0 20px;font-size:16px;font-weight:700;border-radius:10px}
 .ck-row .ck-x{height:58px}
+.ck-row.err{border-color:var(--red);background:#fdf0ee}
+.ck-rowerr{flex-basis:100%;background:#fff;border:1px solid rgba(192,57,43,.35);color:var(--red);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5}
+.ck-rowerr b{font-size:14px}
 .ck-act input::-webkit-outer-spin-button,.ck-act input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .ck-act input{-moz-appearance:textfield;text-align:center}
+
+/* v5.7: 小显示屏 */
+.disp{position:relative;background:#fdf8ee;border:1px solid rgba(184,144,46,.4);border-radius:12px;padding:10px 40px 10px 14px;margin-top:10px}
+.disp.err{background:#fdf0ee;border-color:rgba(192,57,43,.4)}
+.disp.rw{background:#eef8f1;border:2px solid #27ae60}
+.disp-x{position:absolute;top:6px;right:6px;border:none;background:none;font-size:16px;color:var(--muted);cursor:pointer;padding:4px 8px}
+.disp-pts{display:flex;gap:16px;flex-wrap:wrap}
+.dp-cell{display:flex;align-items:baseline;gap:6px}
+.dp-n{font-size:26px;font-weight:700;line-height:1.1}
+.dp-n.plus{color:#27ae60}.dp-n.minus{color:var(--red)}.dp-n.tot{color:var(--gold)}
+.dp-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.dp-who{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+.dp-tag{font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:2px}
+.dp-rw{font-size:17px;font-weight:600;color:var(--text)}
+.dp-btns{display:flex;gap:8px;margin-top:10px}
+.dp-btns .ck-ok{height:48px;flex:1}
+.dp-btns .ck-x{height:48px;padding:0 14px}
 </style>
 </head>
 <body data-step="login">
@@ -366,7 +388,7 @@ body[data-step="login"] .more-btn{display:none}
             <div class="menu-desc">Inquadra il QR del cliente</div>
           </div>
         </div>
-        <div class="menu-item" onclick="showStep('code')">
+        <div class="menu-item" onclick="showStep('home');setTimeout(function(){var o=document.getElementById('omni');if(o)o.focus();},50)">
           <span class="menu-icon">⌨️</span>
           <div>
             <div class="menu-label">INSERISCI CODICE</div>
@@ -663,10 +685,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.5</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.7</div>
 
 <script>
-var APP_VERSION = 'v5.5';
+var APP_VERSION = 'v5.7';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -912,9 +934,7 @@ function omniGo() {
   var isCode8 = /^[A-Za-z0-9]{8}$/.test(compact) && !isPhone;
   if (isCode8) {
     inp.value = '';
-    document.getElementById('inp-code').value = compact.toUpperCase();
-    showStep('code');
-    doVerify();
+    rdVerify(compact.toUpperCase());   // v5.7: 在小显示屏里验证
     return;
   }
   if (isPhone) {
@@ -2131,9 +2151,7 @@ function onScanResult(raw) {
     var code = raw.toUpperCase();
     if (code.length !== 8) return;
     stopRedeemScan();
-    document.getElementById('inp-code').value = code;
-    showStep('code');
-    doVerify();
+    rdVerify(code);   // v5.7
   } else {
     stopScan();
     var _ph = String(raw).replace(/\s+/g, '');
@@ -2263,12 +2281,9 @@ function onScannerCode(raw) {
     scToTop('resetpin');
     return;
   }
-  if (isCode8) {   // 兑换码 → 核销
+  if (isCode8) {   // 兑换码 → 核销（v5.7: 在小显示屏里）
     stopScan(); stopRedeemScan();
-    document.getElementById('inp-code').value = compact.toUpperCase();
-    showStep('code');
-    doVerify();
-    scToTop('code');
+    rdVerify(compact.toUpperCase());
     return;
   }
   if (isPhone) {   // 会员卡（手机号）→ 加积分（v5.4: 进 Clienti in cassa 名单）
@@ -2432,6 +2447,11 @@ async function ckPoll() {
 
 // v5.4: 本机加的客人（扫码枪 / 手动输入 / 摄像头），和客人自己扫收银台二维码的放在同一个名单
 var _ckLocal = [], _ckLocalSeq = 0;
+var _ckRowErr = {};   // v5.6: 每一行自己的错误提示（会员不存在等），一直显示到重试成功或删掉这一行
+function _ckErrText(status, msg) {
+  if (status === 404 || /不存在|non trovato|not found/i.test(String(msg || ''))) return '<b>❌ Cliente non trovato</b><br>Questo numero non è registrato. Controlla il numero, oppure fai registrare il cliente (pagina FEDELTÀ → Registrati) e riprova.';
+  return '<b>❌ Punti non aggiunti</b><br>' + _esc(msg || ('Errore ' + status));
+}
 var CK_LOCAL_TTL = 20 * 60 * 1000;   // v5.5: 本机加的客人在名单里最多留 20 分钟
 function ckLocalExpire() {
   var lim = Date.now() - CK_LOCAL_TTL, n = _ckLocal.length;
@@ -2498,18 +2518,92 @@ function ckRender(rows, fresh) {
     var t = '', ago = '';
     try { var d = new Date(r.created_at); t = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); var m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000)); ago = m < 1 ? 'adesso' : m + ' min fa'; } catch (e) {}
     var tag = r.src ? '<span class="ck-src">' + (srcLbl[r.src] || r.src) + '</span>' : '<span class="ck-src cli">📱 Dal cliente</span>';
-    html += '<div class="ck-row' + (freshIds[rid] ? ' ck-new' : '') + '">'
+    html += '<div class="ck-row' + (freshIds[rid] ? ' ck-new' : '') + (_ckRowErr[rid] ? ' err' : '') + '">'
       + '<div class="ck-who">' + tag + '<div class="ck-last4">•••• ' + _esc(last4) + '</div>'
       + '<div class="ck-sub">' + (r.customer_name ? '👤 ' + _esc(r.customer_name) + ' · ' : '') + _esc(ph) + ' · ' + t + ' (' + ago + ')</div></div>'
       + '<div class="ck-act">'
       + '<input type="number" inputmode="numeric" min="1" max="1000" id="ck-pts-' + rid + '" placeholder="Punti" onkeydown="if(event.keyCode===13)ckAward(\'' + rid + '\')">'
       + '<button class="ck-ok" id="ck-btn-' + rid + '" onclick="ckAward(\'' + rid + '\')">✅ Aggiungi</button>'
       + '<button class="ck-x" title="Rimuovi" onclick="ckDismiss(\'' + rid + '\')">✕</button>'
-      + '</div></div>';
+      + '</div>' + (_ckRowErr[rid] ? '<div class="ck-rowerr">' + _ckRowErr[rid] + '</div>' : '') + '</div>';
   });
   box.innerHTML = html;
   Object.keys(typed).forEach(function(id){ var el = document.getElementById('ck-pts-' + id); if (el) el.value = typed[id]; });
   if (focusId) { var f = document.getElementById('ck-pts-' + focusId); if (f) f.focus({ preventScroll: true }); }
+}
+
+
+// ════════════════════════════════════════
+//  v5.7 · 小显示屏（Clienti in cassa 上方）：加分结果 / 兑换验证→确认→结果，都在这里，不跳页面
+// ════════════════════════════════════════
+var _rdPending = null;
+function dispSet(html, cls) {
+  var el = document.getElementById('ck-toast'); if (!el) return;
+  try { clearTimeout(ckToast._t); } catch (e) {}
+  el.innerHTML = html ? '<div class="disp' + (cls ? ' ' + cls : '') + '"><button class="disp-x" onclick="dispClear()" aria-label="Chiudi">✕</button>' + html + '</div>' : '';
+}
+function dispClear() { _rdPending = null; var el = document.getElementById('ck-toast'); if (el) el.innerHTML = ''; }
+function dispShowTop() {
+  var el = document.getElementById('ck-toast');
+  try { if (el && el.firstChild) el.firstChild.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+}
+function ptsLineHTML(delta, total, deltaLbl, who) {
+  var d = parseInt(delta, 10) || 0, hasTot = (total !== undefined && total !== null && total !== '');
+  return '<div class="disp-pts">'
+    + '<div class="dp-cell"><span class="dp-n ' + (d >= 0 ? 'plus' : 'minus') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d) + '</span><span class="dp-l">' + _esc(deltaLbl) + '</span></div>'
+    + (hasTot ? '<div class="dp-cell"><span class="dp-n tot">' + _esc(String(total)) + '</span><span class="dp-l">Totale punti</span></div>' : '')
+    + '</div>' + (who ? '<div class="dp-who">' + _esc(who) + '</div>' : '');
+}
+async function rdVerify(code) {
+  if (!_token) { scToast('Accedi prima'); return; }
+  code = String(code || '').trim().toUpperCase();
+  showStep('home');
+  dispSet('<div class="dp-tag">🎁 Riscatto premio</div><div class="dp-who">Verifico il codice ' + _esc(code) + '…</div>');
+  dispShowTop();
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/redeem/verify-staff', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token },
+      body: JSON.stringify({ code: code, restaurant_id: _store }), cache: 'no-store'
+    });
+    var data = await res.json().catch(function(){ return {}; });
+    if (!res.ok) {
+      dispSet('<div class="dp-tag" style="color:var(--red)">❌ Codice non valido · ' + _esc(code) + '</div><div class="dp-who" style="color:var(--red)">' + _esc(data.error || ('Errore ' + res.status)) + '</div>', 'err');
+      return;
+    }
+    var exp = '';
+    try { var e = new Date(data.expires_at); exp = e.getHours() + ':' + (e.getMinutes() < 10 ? '0' : '') + e.getMinutes(); } catch (x) {}
+    _rdPending = { id: data.redemption_id, code: code, name: data.reward_name, phone: data.customer_phone, cust: data.customer_name };
+    dispSet('<div class="dp-tag">🎁 Riscatto premio · codice ' + _esc(code) + '</div>'
+      + '<div class="dp-rw">' + _esc(data.reward_name || '') + '</div>'
+      + '<div class="dp-who"><b style="color:var(--red)">−' + _esc(data.points_cost) + ' punti</b> · 👤 ' + _esc(data.customer_name || '—') + ' · 📱 ' + _esc(data.customer_phone || '') + (exp ? ' · valido fino alle ' + exp : '') + '</div>'
+      + '<div class="dp-btns"><button class="ck-ok" id="rd-ok" onclick="rdConfirm()">✅ Conferma riscatto</button><button class="ck-x" onclick="dispClear()">Annulla</button></div>', 'rw');
+    var b = document.getElementById('rd-ok'); if (b) b.focus({ preventScroll: true });   // 回车 = 确认
+    dispShowTop();
+  } catch (e) {
+    dispSet('<div class="dp-tag" style="color:var(--red)">❌ Connessione assente</div><div class="dp-who">Riprova a scansionare il codice.</div>', 'err');
+  }
+}
+async function rdConfirm() {
+  var p = _rdPending; if (!p) return;
+  var b = document.getElementById('rd-ok'); if (b) { b.disabled = true; b.textContent = '...'; }
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/redeem/confirm-staff', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token },
+      body: JSON.stringify({ redemption_id: p.id, restaurant_id: _store }), cache: 'no-store'
+    });
+    var data = await res.json().catch(function(){ return {}; });
+    _rdPending = null;
+    if (!res.ok) {
+      dispSet('<div class="dp-tag" style="color:var(--red)">❌ Riscatto non riuscito · ' + _esc(p.name || '') + '</div><div class="dp-who" style="color:var(--red)">' + _esc(data.error || ('Errore ' + res.status)) + '</div>', 'err');
+      return;
+    }
+    if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: 'Riscatto −' + (data.points_deducted || '?') + ' pt', ts: Date.now() });
+    dispSet('<div class="dp-tag">🎉 Riscattato: ' + _esc(p.name || '') + ' — consegna il premio</div>'
+      + ptsLineHTML(-(data.points_deducted || 0), data.remaining_points, 'scalati', '•••• ' + String(p.phone || '').slice(-4) + (p.cust ? ' · ' + p.cust : '')));
+    try { renderUndoBanner(); } catch (e) {}
+  } catch (e) {
+    dispSet('<div class="dp-tag" style="color:var(--red)">❌ Connessione assente</div><div class="dp-who">Il riscatto potrebbe non essere stato registrato: ricontrolla il codice.</div>', 'err');
+  }
 }
 
 function ckToast(html) {
@@ -2539,15 +2633,21 @@ async function ckAward(id) {
           body: JSON.stringify({ id: Number(id), points: pts }), cache: 'no-store'
         });
     var data = await res.json().catch(function(){ return {}; });
-    if (!res.ok) { showErr('ck-err', data.error || 'Errore'); if (btn) { btn.disabled = false; btn.textContent = '✅ Aggiungi'; } ckPoll(); return; }
+    if (!res.ok) {   // v5.6: 错误显示在这一行里，不会被刷新冲掉
+      _ckRowErr[id] = _ckErrText(res.status, data.error);
+      var _tEl = document.getElementById('ck-toast'); if (_tEl) _tEl.innerHTML = '';   // 上一位客人的结果卡收起，免得看错
+      ckRender(_ckRows);
+      if (!isLocal) ckPoll();
+      return;
+    }
+    delete _ckRowErr[id];
     var ph = data.phone || row.phone || '';
     if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: '+' + pts + ' pt a ' + ph + (isLocal ? '' : ' (cassa)'), ts: Date.now() });
     // v4.1: 加分结果大字显示，不再 6 秒自动消失（点 ✕ 或下一个客人来时才换掉）
     var _ckEl = document.getElementById('ck-toast');
     if (_ckEl) {
       clearTimeout(ckToast._t);
-      _ckEl.innerHTML = '<div class="ck-done"><button class="ck-x" onclick="document.getElementById(\'ck-toast\').innerHTML=\'\'" aria-label="Chiudi">✕</button>'
-        + ptsBoxHTML(pts, data.total_points, 'punti aggiunti ora', '•••• ' + String(ph).slice(-4) + (data.name ? ' · ' + data.name : '')) + '</div>';
+      dispSet('<div class="dp-tag">⭐ Punti aggiunti</div>' + ptsLineHTML(pts, data.total_points, 'aggiunti ora', '•••• ' + String(ph).slice(-4) + (data.name ? ' · ' + data.name : '')));   // v5.7: 一行小显示
     }
     if (isLocal) { _ckLocal = _ckLocal.filter(function(r){ return String(r.id) !== id; }); ckLocalSave(); }
     else _ckRows = _ckRows.filter(function(r){ return String(r.id) !== id; });
@@ -2555,13 +2655,14 @@ async function ckAward(id) {
     if (!isLocal) ckPoll();
     try { renderUndoBanner(); } catch (e) {}
   } catch (e) {
-    showErr('ck-err', 'Errore di connessione: riprova');
-    if (btn) { btn.disabled = false; btn.textContent = '✅ Aggiungi'; }
+    _ckRowErr[id] = '<b>❌ Connessione assente</b><br>Punti non aggiunti: riprova.';
+    ckRender(_ckRows);
   }
 }
 
 async function ckDismiss(id) {
   id = String(id);
+  delete _ckRowErr[id];
   if (id.charAt(0) === 'L') {   // v5.4: 本机加的 → 只从名单去掉
     _ckLocal = _ckLocal.filter(function(r){ return String(r.id) !== id; }); ckLocalSave(); ckRender(_ckRows); return;
   }
