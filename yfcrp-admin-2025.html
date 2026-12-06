@@ -1,8 +1,9 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.61.1</title>
+<title>Yio Fish Admin v5.62.0</title>
 <script>
+/* admin v5.62.0: 🏪 Info 加「Presentazione · 店铺介绍」（顾客页 v1.77.4 读取；需 SQL_presentazione.sql）；保存餐厅信息不再清空地址 */
 /* admin v5.61.1: BOX 页切换店铺后重新读当前店的 BOX（以前列表停在上一家店，编辑会把 BOX 改到别的店）；BOX 页标题大字显示店名 */
 /* admin v5.61.0: 操作记录「📋 Registro · 操作记录」（需 Worker v5.48.0 + SQL_registro_operazioni.sql）；写请求带 X-Yio-Src=admin */
 /* admin v5.60.0: 外卖外送合成一页「🛵 Asporto & Consegna」；营业设置变短；Info 营业时间改名 */
@@ -294,7 +295,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.61.1</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.62.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -350,7 +351,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.61.1</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.62.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -682,7 +683,7 @@ var RESTAURANT_ID = 'carpi'; // 默认，会被showStoreSelect覆盖
 var CURRENT_ROLE = 'super'; // 'super' 或 'store_admin'
 var ADMIN_TOKEN = '';        // 登录后从 Worker 拿到
 
-// v5.61.1: 操作记录——写请求加上 X-Yio-Src=admin，Worker 记录"来自后台"。
+// v5.62.0: 操作记录——写请求加上 X-Yio-Src=admin，Worker 记录"来自后台"。
 // 先问 Worker 是否支持（v5.48.0 起健康检查回 audit:1）；旧 Worker 不认这个请求头，带了会被浏览器拦下，所以不支持就不带。
 var _yioSrcOk = false;
 (function(){
@@ -771,7 +772,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.61.1</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.62.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1295,7 +1296,7 @@ async function loadMyPermissions() {
     if (typeof renderSettings === 'function' && typeof _page !== 'undefined' && _page === 'settings') {
       renderSettings();
     }
-    if (typeof _page !== 'undefined' && _page === 'consegna-schedule') renderConsegnaSchedulePage();   // v5.61.1
+    if (typeof _page !== 'undefined' && _page === 'consegna-schedule') renderConsegnaSchedulePage();   // v5.62.0
   } catch(e) { console.error('loadMyPermissions:', e); }
 }
 
@@ -1337,8 +1338,8 @@ function applyPermissions(myPerms) {
   if (_lotBtn) _lotBtn.style.display = (CURRENT_ROLE === 'super' || myPerms['nav_lottery'] === true) ? '' : 'none';
   // v5.58.4: Consegna 排班开关（默认开）
   var _csBtn = document.getElementById('nav-consegna');
-  if (_csBtn) _csBtn.style.display = _asportoPageAllowed(myPerms) ? '' : 'none';   // v5.61.1: 合并页，有一块能看就显示
-  // v5.61.1: 操作记录（默认开，分店只看本店——Worker 强制）
+  if (_csBtn) _csBtn.style.display = _asportoPageAllowed(myPerms) ? '' : 'none';   // v5.62.0: 合并页，有一块能看就显示
+  // v5.62.0: 操作记录（默认开，分店只看本店——Worker 强制）
   var _alBtn = document.getElementById('nav-auditlog');
   if (_alBtn) _alBtn.style.display = (myPerms['nav_auditlog'] === false) ? 'none' : '';
   // v5.58.2/v5.58.4: 超管专属菜单——店铺管理员一律隐藏（BOX 套餐保存只有超管能做，也归这里）
@@ -1509,7 +1510,7 @@ function escapeHtml(s) {
 }
 
 // ════════════════════════════════════════════════════════════
-// v5.61.1 · 📝 Registro · 操作记录（Worker v5.48.0 /admin/audit-log）
+// v5.62.0 · 📝 Registro · 操作记录（Worker v5.48.0 /admin/audit-log）
 // ════════════════════════════════════════════════════════════
 var _alF = { store: '', actor: '', days: '7', kind: '' };
 var _alRows = [], _alNext = null, _alBusy = false;
@@ -1766,7 +1767,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.61.1</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.62.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -1778,7 +1779,7 @@ async function switchStore(storeId) {
     renderLoyaltyPage();
   }
   if (_page === 'auditlog' && typeof renderAuditLogPage === 'function') renderAuditLogPage();   // v5.61.0
-  if (_page === 'boxes' && typeof renderBoxesPage === 'function') renderBoxesPage();   // v5.61.1: BOX 列表跟着换店
+  if (_page === 'boxes' && typeof renderBoxesPage === 'function') renderBoxesPage();   // v5.62.0: BOX 列表跟着换店
   if (_page === 'lottery' && typeof renderLotteryPage === 'function') {
     renderLotteryPage();
   }
@@ -2155,7 +2156,7 @@ function showPage(p){
       + '</div>';
     return;
   }
-  if (p === 'auditlog') {   // v5.61.1
+  if (p === 'auditlog') {   // v5.62.0
     _page = 'auditlog';
     document.querySelectorAll('.s-btn').forEach(function(b){ b.classList.remove('active'); });
     var nbal = document.getElementById('nav-auditlog'); if (nbal) nbal.classList.add('active');
@@ -3137,6 +3138,9 @@ function renderRestaurant(){
       +'<div class="fg" style="margin-bottom:12px"><label>简介（显示在菜单头部）</label><input id="r-sub" value="'+_lyEsc(R.subtitle)+'"></div>'
       +'<div class="form-row"><div class="fg"><label>货币</label><input id="r-cur" value="'+_lyEsc(R.currency)+'" style="max-width:70px"></div></div>'
       +'<div class="fg" style="margin-bottom:12px"><label>Orari (testo) · 营业时间文字（只给客人看）</label><input id="r-hours" value="'+_lyEsc(R.hours||'')+'"><div style="font-size:11px;color:var(--muted);margin-top:4px">只是显示给客人看的一句话。菜单什么时候能点，请去 ⚙️ Servizio 里的 🕐 营业时段设置。</div></div>'
+      +'<div class="fg" style="margin-bottom:12px"><label>Presentazione · 店铺介绍（店铺页「Sapori del Giappone」下面那一段）</label>'
+        +'<textarea id="r-intro" rows="7" style="width:100%;font:inherit;font-size:14px;line-height:1.6;padding:10px 12px;border:1px solid var(--border2);border-radius:var(--r);background:var(--s2);color:var(--text);resize:vertical" placeholder="Scrivi qui la presentazione del ristorante…">'+_lyEsc(R.intro||'')+'</textarea>'
+        +'<div style="font-size:11px;color:var(--muted);margin-top:4px">按回车换行，客人页面也会换行。留空 = 显示原来的默认文字。保存后客人重新打开页面就能看到。</div></div>'
       +'<div class="form-row"><div class="fg"><label>Logo 文件</label><input id="r-logo" value="'+_lyEsc(R.logo)+'"></div><div class="fg"><label>Favicon</label><input id="r-fav" value="'+_lyEsc(R.favicon||'')+'"></div></div>'
     +'</div>';
 }
@@ -3144,12 +3148,20 @@ async function saveRestaurant(){
   var newR={name:$('r-name').value.trim(),subtitle:$('r-sub').value.trim(),
      logo:$('r-logo').value.trim(),favicon:$('r-fav').value.trim(),
      currency:$('r-cur').value.trim()||'€',phone:$('r-phone').value.trim(),
-     address:$('r-addr')?$('r-addr').value.trim():'',
+     address:$('r-addr')?$('r-addr').value.trim():(R.address||''),   // v5.62.0: 页面上没有地址框时保留原地址（以前会被清空）
      hours:$('r-hours').value.trim()};
+  var introEl = $('r-intro'), newIntro = introEl ? introEl.value.replace(/\r/g, '').trim().slice(0, 3000) : null;
   try {
     markDirty();
     await saveRestaurantToDB(newR);
-    R = newR; markSaved(); toast('✅ 已保存');
+    R = Object.assign({}, R, newR);
+    // v5.62.0: 介绍文字单独保存——数据库还没加 intro 字段时，其他信息照样能保存
+    if (newIntro !== null && newIntro !== (R.intro || '')) {
+      var ir = await sbFetch('restaurants?id=eq.' + RESTAURANT_ID, { method: 'PATCH', body: JSON.stringify({ intro: newIntro }) });
+      if (!ir.ok) { markSaved(); toast('⚠️ 其他信息已保存；介绍文字没保存：请先在 Supabase 跑 SQL_presentazione.sql'); return; }
+      R.intro = newIntro;
+    }
+    markSaved(); toast('✅ 已保存');
   } catch(e) { toast('❌ 失败: '+e.message); }
 }
 
@@ -5156,7 +5168,7 @@ async function deleteBox(boxId, boxName) {
   } catch(e) { toast('❌ ' + e.message); }
 }
 
-// v5.61.1: 外卖外送合成一页——开关 + Asporto 折扣门槛 + 外送距离价格 + Consegna 排班
+// v5.62.0: 外卖外送合成一页——开关 + Asporto 折扣门槛 + 外送距离价格 + Consegna 排班
 function _curStoreName() {
   try {
     var st = (typeof STORES !== 'undefined') && STORES.find(function(x){ return x.id === RESTAURANT_ID; });
@@ -5360,7 +5372,7 @@ async function toggleSetting(key, val){
     patch[key] = _SETTINGS[key];
     await saveSettingsToDB(patch);
     toast(_SETTINGS[key] ? '✅ 已开启' : '✅ 已关闭');
-    if (_page === 'consegna-schedule') renderConsegnaSchedulePage(); else renderSettings();   // v5.61.1
+    if (_page === 'consegna-schedule') renderConsegnaSchedulePage(); else renderSettings();   // v5.62.0
   } catch(e) { toast('❌ 保存失败: '+e.message); }
 }
 
