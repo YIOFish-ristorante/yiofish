@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.10: 客人自己扫码 / 点 ACCUMULA 进来时，光标自动停在他的积分框（电脑上、员工没在打字时）；加完或删掉一位自动跳到下一位；积分框里按 Tab 跳到下一位（Shift+Tab 上一位） */
 /* redeem v5.9: 名单为空时不再显示说明文字（员工都会用了） */
 /* redeem v5.8: ☰ 里加「📦 Punti asporto da confermare」，处理顾客页以前留下的外卖待确认积分（顾客页 v1.77.3 起不再生成新的） */
 /* redeem v5.7: 「Clienti in cassa」上方做成一块小显示屏：加分结果一行（+N · Totale）；兑换码（扫码枪/输入/摄像头）也在这里验证、确认、显示结果，不再跳页面 */
@@ -703,10 +704,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.9</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.10</div>
 
 <script>
-var APP_VERSION = 'v5.9';
+var APP_VERSION = 'v5.10';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -2466,6 +2467,7 @@ async function ckPoll() {
     if (fresh.length && !_ckFirst) ckBeep();
     _ckFirst = false;
     ckRender(rows, fresh);
+    if (fresh.length) ckAutoFocus();   // v5.10: 新客人进来 → 光标跳到积分框（员工没在打字时）
   } catch (e) {
     showErr('ck-err', 'Connessione assente, riprovo…');
   } finally { _ckBusy = false; }
@@ -2548,7 +2550,7 @@ function ckRender(rows, fresh) {
       + '<div class="ck-who">' + tag + '<div class="ck-last4">•••• ' + _esc(last4) + '</div>'
       + '<div class="ck-sub">' + (r.customer_name ? '👤 ' + _esc(r.customer_name) + ' · ' : '') + _esc(ph) + ' · ' + t + ' (' + ago + ')</div></div>'
       + '<div class="ck-act">'
-      + '<input type="number" inputmode="numeric" min="1" max="1000" id="ck-pts-' + rid + '" placeholder="Punti" onkeydown="if(event.keyCode===13)ckAward(\'' + rid + '\')">'
+      + '<input type="number" inputmode="numeric" min="1" max="1000" id="ck-pts-' + rid + '" placeholder="Punti" onkeydown="if(event.keyCode===13)ckAward(\'' + rid + '\');else if(event.key===\'Tab\'){event.preventDefault();ckTabFrom(\'' + rid + '\',event.shiftKey);}">'
       + '<button class="ck-ok" id="ck-btn-' + rid + '" onclick="ckAward(\'' + rid + '\')">✅ Aggiungi</button>'
       + '<button class="ck-x" title="Rimuovi" onclick="ckDismiss(\'' + rid + '\')">✕</button>'
       + '</div>' + (_ckRowErr[rid] ? '<div class="ck-rowerr">' + _ckRowErr[rid] + '</div>' : '') + '</div>';
@@ -2632,6 +2634,43 @@ async function rdConfirm() {
   }
 }
 
+
+// ════════════════════════════════════════
+//  v5.10 · 积分框光标：新客人自动对准、加完跳下一位、Tab 跳下一位
+// ════════════════════════════════════════
+function _ckInputs() { return Array.prototype.slice.call(document.querySelectorAll('#ck-list input[id^="ck-pts-"]')); }
+function _ckFocusEl(el) {
+  if (!el) return;
+  try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+  try { el.closest('.ck-row').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+}
+// 跳到第一个还没填积分的客人
+function ckFocusNext() {
+  var pick = function(){ var ins = _ckInputs(); return ins.filter(function(i){ return !i.value; })[0] || ins[0]; };
+  _ckFocusEl(pick());
+  // 名单可能马上又刷新一次（DOM 换新）→ 稍后再对准一次
+  setTimeout(function(){ var a = document.activeElement; if (!a || !/^ck-pts-/.test(a.id || '')) _ckFocusEl(pick()); }, 400);
+}
+// 自动对准只在电脑（鼠标）上、Cassa 显示着、员工没在别的框里打字时做——不抢正在输入的光标，手机上不自动弹键盘
+function ckAutoFocus() {
+  try {
+    if (document.hidden) return;
+    if (!(window.matchMedia && window.matchMedia('(pointer: fine)').matches)) return;
+    var home = document.getElementById('step-home');
+    if (!home || home.offsetParent === null) return;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    var mm = document.getElementById('more-menu'); if (mm && mm.style.display !== 'none') return;
+    ckFocusNext();
+  } catch (e) {}
+}
+function ckTabFrom(rid, back) {
+  var ins = _ckInputs(); if (!ins.length) return;
+  var i = ins.map(function(x){ return x.id; }).indexOf('ck-pts-' + rid);
+  var j = back ? (i <= 0 ? ins.length - 1 : i - 1) : (i + 1) % ins.length;
+  _ckFocusEl(ins[j]);
+}
+
 function ckToast(html) {
   var el = document.getElementById('ck-toast'); if (!el) return;
   el.innerHTML = html;
@@ -2678,6 +2717,7 @@ async function ckAward(id) {
     if (isLocal) { _ckLocal = _ckLocal.filter(function(r){ return String(r.id) !== id; }); ckLocalSave(); }
     else _ckRows = _ckRows.filter(function(r){ return String(r.id) !== id; });
     ckRender(_ckRows);
+    ckFocusNext();   // v5.10: 加完 → 下一位
     if (!isLocal) ckPoll();
     try { renderUndoBanner(); } catch (e) {}
   } catch (e) {
@@ -2690,7 +2730,7 @@ async function ckDismiss(id) {
   id = String(id);
   delete _ckRowErr[id];
   if (id.charAt(0) === 'L') {   // v5.4: 本机加的 → 只从名单去掉
-    _ckLocal = _ckLocal.filter(function(r){ return String(r.id) !== id; }); ckLocalSave(); ckRender(_ckRows); return;
+    _ckLocal = _ckLocal.filter(function(r){ return String(r.id) !== id; }); ckLocalSave(); ckRender(_ckRows); ckFocusNext(); return;
   }
   if (!confirm('Rimuovere questo cliente dalla lista? Non verranno aggiunti punti.')) return;
   try {
@@ -2703,6 +2743,7 @@ async function ckDismiss(id) {
   } catch (e) { showErr('ck-err', 'Errore di connessione'); }
   _ckRows = _ckRows.filter(function(r){ return String(r.id) !== id; });
   ckRender(_ckRows);
+  ckFocusNext();   // v5.10
   ckPoll();
 }
 </script>
