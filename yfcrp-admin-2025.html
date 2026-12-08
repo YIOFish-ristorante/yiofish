@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.62.0</title>
+<title>Yio Fish Admin v5.63.0</title>
 <script>
-/* admin v5.62.0: 🏪 Info 加「Presentazione · 店铺介绍」（顾客页 v1.77.4 读取；需 SQL_presentazione.sql）；保存餐厅信息不再清空地址 */
+/* admin v5.63.0: 🧾 Ordini asporto · 外卖订单记录（侧栏新页 + Fedeltà 里原「Asporto da confermare」换成它；需 Worker v5.51.0 + SQL_ordini_asporto.sql）
+   admin v5.62.0: 🏪 Info 加「Presentazione · 店铺介绍」（顾客页 v1.77.4 读取；需 SQL_presentazione.sql）；保存餐厅信息不再清空地址 */
 /* admin v5.61.1: BOX 页切换店铺后重新读当前店的 BOX（以前列表停在上一家店，编辑会把 BOX 改到别的店）；BOX 页标题大字显示店名 */
 /* admin v5.61.0: 操作记录「📋 Registro · 操作记录」（需 Worker v5.48.0 + SQL_registro_operazioni.sql）；写请求带 X-Yio-Src=admin */
 /* admin v5.60.0: 外卖外送合成一页「🛵 Asporto & Consegna」；营业设置变短；Info 营业时间改名 */
@@ -295,7 +296,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.62.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.63.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -351,7 +352,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.62.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.63.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -399,6 +400,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
     </button>
     <button class="s-btn" id="nav-consegna" onclick="showPage('consegna-schedule')">
       <span class="s-ico">🛵</span>Asporto & Consegna · 外卖外送
+    </button>
+    <button class="s-btn" id="nav-ordini" onclick="showPage('ordini')">
+      <span class="s-ico">🧾</span>Ordini asporto · 外卖订单
     </button>
     <button class="s-btn" id="nav-reservations" onclick="showPage('reservations')" style="display:none;">
       <span class="s-ico">📅</span>Prenotazioni · 预订
@@ -772,7 +776,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.62.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.63.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1194,6 +1198,7 @@ var PERM_DEFS = [
   ['loyalty_correction','⭐ Fedeltà: correzione punti (Storno/Rettifica)'],
   // v5.58.4: 侧栏功能分店开关（BOX 套餐 / 错误日志 / 权限管理 / 店铺管理员 / 数据备份 一律只给超管，不做开关）
   ['nav_consegna','🛵 外卖外送：Consegna 排班'],
+  ['nav_ordini','🧾 Ordini asporto · 外卖订单记录（只看本店）'],
   ['nav_reservations','📅 PRENOTAZIONI'],
   ['nav_lottery','🎡 Lotteria (solo il proprio ristorante)'],
   ['nav_auditlog','📝 Registro operazioni · 操作记录（只看本店）']
@@ -1340,6 +1345,8 @@ function applyPermissions(myPerms) {
   var _csBtn = document.getElementById('nav-consegna');
   if (_csBtn) _csBtn.style.display = _asportoPageAllowed(myPerms) ? '' : 'none';   // v5.62.0: 合并页，有一块能看就显示
   // v5.62.0: 操作记录（默认开，分店只看本店——Worker 强制）
+  var _aoBtn = document.getElementById('nav-ordini');   // v5.63.0: 外卖订单（默认开）
+  if (_aoBtn) _aoBtn.style.display = (myPerms['nav_ordini'] === false) ? 'none' : '';
   var _alBtn = document.getElementById('nav-auditlog');
   if (_alBtn) _alBtn.style.display = (myPerms['nav_auditlog'] === false) ? 'none' : '';
   // v5.58.2/v5.58.4: 超管专属菜单——店铺管理员一律隐藏（BOX 套餐保存只有超管能做，也归这里）
@@ -1767,7 +1774,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.62.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.63.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -1780,6 +1787,7 @@ async function switchStore(storeId) {
   }
   if (_page === 'auditlog' && typeof renderAuditLogPage === 'function') renderAuditLogPage();   // v5.61.0
   if (_page === 'boxes' && typeof renderBoxesPage === 'function') renderBoxesPage();   // v5.62.0: BOX 列表跟着换店
+  if (_page === 'ordini') showPage('ordini');   // v5.63.0
   if (_page === 'lottery' && typeof renderLotteryPage === 'function') {
     renderLotteryPage();
   }
@@ -2105,7 +2113,8 @@ function showPage(p){
       || (p === 'consegna-schedule' && !_asportoPageAllowed(_mp))
       || (p === 'reservations' && _mp['nav_reservations'] === false)
       || (p === 'loyalty' && _mp['loyalty_correction'] !== true)
-      || (p === 'auditlog' && _mp['nav_auditlog'] === false);
+      || (p === 'auditlog' && _mp['nav_auditlog'] === false)
+      || (p === 'ordini' && _mp['nav_ordini'] === false);
     if (_off) { toast('⛔ Funzione non abilitata per questo ristorante · 本店未开通'); return; }
   }
   if (p==='permissions') {
@@ -2154,6 +2163,15 @@ function showPage(p){
       + '• 建议<b>每周</b>下载一次。</div>'
       + '<button class="btn btn-gold" onclick="downloadBackup()">📥 Scarica backup · 下载备份</button>'
       + '</div>';
+    return;
+  }
+  if (p === 'ordini') {   // v5.63.0
+    _page = 'ordini';
+    document.querySelectorAll('.s-btn').forEach(function(b){ b.classList.remove('active'); });
+    var nbao = document.getElementById('nav-ordini'); if (nbao) nbao.classList.add('active');
+    $('content').innerHTML = '<div class="page-head"><div><h1>🧾 Ordini asporto · 外卖订单</h1><p>' + _lyEsc(_curStoreName())
+      + ' · 客人在网页上点「发 WhatsApp」时自动记下的单子（客人之后在 WhatsApp 里改的内容这里看不到）</p></div></div><div id="ao-box"></div>';
+    aoRender('ao-box');
     return;
   }
   if (p === 'auditlog') {   // v5.62.0
@@ -5452,18 +5470,8 @@ async function renderLoyaltyPage() {
     + '</div>' : '')
 
     + '</div><div class="ly-pane" data-lytab="pending">'
-    // ── 待确认积分（打包订单）──
-    + '<div class="card" style="padding:18px 22px;margin-bottom:20px">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
-        + '<div style="font-size:14px;font-weight:600">📦 Punti asporto da confermare</div>'
-        + '<div style="display:flex;gap:6px">'
-          + '<button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="loadPendingPoints()">🔄 Aggiorna</button>'
-          + '<button class="btn btn-sm" style="border:1px solid #c0392b;color:#c0392b" onclick="batchCancelPending()">✕ Annulla tutti</button>'
-        + '</div>'
-      + '</div>'
-      + '<div style="font-size:11px;color:var(--muted);margin-bottom:12px">Conferma per assegnare i punti, oppure annulla se l\'ordine non è stato ritirato.</div>'
-      + '<div id="ly-pending-list">Caricamento...</div>'
-    + '</div>'
+    // v5.63.0: 原「📦 Punti asporto da confermare」换成外卖订单记录（外卖积分改在收银台手工加，旧的待确认记录 7 天自动取消）
+    + '<div id="ly-ao-box"></div>'
 
     + '</div><div class="ly-pane" data-lytab="clienti">'
     // ── 搜索会员 ──
@@ -5509,8 +5517,8 @@ async function renderLoyaltyPage() {
   if (CURRENT_ROLE === 'super') loadLoyaltySettings();
   // 加载奖品档位
   if (CURRENT_ROLE === 'super') loadLoyaltyRewards();
-  // 加载待确认积分
-  loadPendingPoints();
+  // v5.63.0: 外卖订单记录（替代原待确认积分）
+  aoRender('ly-ao-box');
   // 加载会员列表
   loadLoyaltyList();
 }
@@ -5520,7 +5528,7 @@ var _lyTab = 'clienti';
 try { _lyTab = sessionStorage.getItem('yf_ly_tab') || 'clienti'; } catch (e) {}
 function lyRenderTabs() {
   var bar = document.getElementById('ly-tabs'); if (!bar) return;
-  var tabs = [['clienti', '👥 Clienti · 客人'], ['pending', '📦 Asporto da confermare · 外卖待确认']];
+  var tabs = [['clienti', '👥 Clienti · 客人'], ['pending', '🧾 Ordini asporto · 外卖订单']];   // v5.63.0: 原「外卖待确认积分」换成订单记录
   if (CURRENT_ROLE === 'super') tabs.push(['premi', '🎁 Premi · 奖品目录'], ['regole', '⚙️ Regole · 积分规则']);
   if (!tabs.some(function(t){ return t[0] === _lyTab; })) _lyTab = 'clienti';
   bar.innerHTML = tabs.map(function(t){
@@ -5549,6 +5557,157 @@ async function runExpirePoints() {
     if (res.ok) toast('✅ ' + (data.message || 'Completato'));
     else toast('❌ ' + (data.error || 'Errore'));
   } catch(e) { toast('❌ ' + e.message); }
+}
+
+// ════════════════════════════════════════════════════════════
+// v5.63.0 · 🧾 Ordini asporto · 外卖订单记录（Worker v5.51.0 /asporto/orders）
+// ════════════════════════════════════════════════════════════
+var _ao = { range: 'oggi', from: '', to: '', store: '', rows: [], box: '', open: {} };
+function _aoRomeDate(addDays) {
+  var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  var d = new Date(p + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + (addDays || 0));
+  return d.toISOString().slice(0, 10);
+}
+function _aoRange() {
+  var t = _aoRomeDate(0);
+  switch (_ao.range) {
+    case 'domani': return [_aoRomeDate(1), _aoRomeDate(1)];
+    case 'ieri': return [_aoRomeDate(-1), _aoRomeDate(-1)];
+    case '7': return [_aoRomeDate(-6), t];
+    case '14': return [_aoRomeDate(-13), t];
+    case 'custom': return [_ao.from || t, _ao.to || _ao.from || t];
+    default: return [t, t];
+  }
+}
+function _aoEur(n) { return '€ ' + (Number(n) || 0).toFixed(2).replace('.', ','); }
+function _aoDay(ds) {
+  try { var d = new Date(ds + 'T12:00:00Z'); return d.toLocaleDateString('it-IT', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit' }); } catch (e) { return ds; }
+}
+function aoRender(boxId) {
+  _ao.box = boxId;
+  var el = document.getElementById(boxId); if (!el) return;
+  var isSuper = CURRENT_ROLE === 'super';
+  var rb = function(v, l){ return '<button type="button" class="ly-tab' + (_ao.range === v ? ' on' : '') + '" onclick="aoSetRange(\'' + v + '\')">' + l + '</button>'; };
+  var rg = _aoRange();
+  el.innerHTML = '<div class="card" style="padding:16px 20px;margin-bottom:14px">'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+    +   rb('oggi', 'Oggi · 今天') + rb('domani', 'Domani · 明天') + rb('ieri', 'Ieri · 昨天') + rb('7', '7 giorni · 7天') + rb('14', '14 giorni · 14天') + rb('custom', '📅 Date · 选日期')
+    +   (isSuper ? '<select id="ao-store" class="form-control" style="width:auto;padding:5px 10px;margin-left:auto" onchange="_ao.store=this.value;aoLoad()">'
+          + '<option value="">' + _lyEsc(_curStoreName()) + '</option><option value="all"' + (_ao.store === 'all' ? ' selected' : '') + '>Tutti i ristoranti · 三家店</option></select>' : '')
+    +   '<button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="aoLoad()">🔄</button>'
+    + '</div>'
+    + (_ao.range === 'custom' ? '<div style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px">Dal · 从 <input type="date" id="ao-from" class="form-control" style="width:auto;padding:5px 8px" value="' + rg[0] + '">'
+        + ' al · 到 <input type="date" id="ao-to" class="form-control" style="width:auto;padding:5px 8px" value="' + rg[1] + '">'
+        + '<button class="btn btn-sm btn-gold" onclick="_ao.from=document.getElementById(\'ao-from\').value;_ao.to=document.getElementById(\'ao-to\').value;aoLoad()">OK</button></div>' : '')
+    + '<div id="ao-sum" style="margin-top:12px"></div>'
+    + '</div>'
+    + '<div id="ao-list">Caricamento… · 加载中…</div>'
+    + '<div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6">按取餐 / 送餐日期排。客人点了发送但在 WhatsApp 里没发出、或后来取消的单子，点「✕ Annulla」作废（不算进合计，可以恢复）。订单保留 14 天，之后自动删除（WhatsApp 里还有记录）。</div>';
+  aoLoad();
+}
+function aoSetRange(v) { _ao.range = v; aoRender(_ao.box); }
+async function aoLoad() {
+  var list = document.getElementById('ao-list'); if (!list) return;
+  var rg = _aoRange();
+  if (rg[1] < rg[0]) { var tmp = rg[0]; rg[0] = rg[1]; rg[1] = tmp; }
+  var q = new URLSearchParams({ from: rg[0], to: rg[1] });
+  q.set('restaurant_id', (CURRENT_ROLE === 'super' && _ao.store === 'all') ? 'all' : RESTAURANT_ID);
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var r = await fetch(WORKER_URL + '/asporto/orders?' + q.toString(), { headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (r.status === 404 && !j.orders) { list.innerHTML = '<div class="card" style="padding:14px 18px;color:#c0392b">⚠️ Worker 还是旧版本：请先部署 Worker v5.51.0。</div>'; return; }
+    if (!r.ok) { list.innerHTML = '<div class="card" style="padding:14px 18px;color:#c0392b">❌ ' + _lyEsc(j.error || ('HTTP ' + r.status)) + '</div>'; return; }
+    if (j.need_sql) { list.innerHTML = '<div class="card" style="padding:14px 18px;color:#c0392b">⚠️ 数据库里还没有订单表：请在 Supabase → SQL Editor 跑 <b>SQL_ordini_asporto.sql</b>。</div>'; return; }
+    _ao.rows = j.orders || [];
+    aoRenderList();
+  } catch (e) { list.innerHTML = '❌ ' + _lyEsc(e.message); }
+}
+function aoRenderList() {
+  var list = document.getElementById('ao-list'), sum = document.getElementById('ao-sum');
+  if (!list) return;
+  var rows = _ao.rows, ok = rows.filter(function(o){ return o.status !== 'annullato'; });
+  var tot = ok.reduce(function(a, o){ return a + (Number(o.total) || 0); }, 0);
+  var nR = ok.filter(function(o){ return o.mode !== 'consegna'; }).length, nC = ok.length - nR, nA = rows.length - ok.length;
+  var stat = function(n, l, c){ return '<div style="flex:1;min-width:92px;background:var(--s2);border-radius:8px;padding:8px 10px"><div style="font-size:18px;font-weight:700;color:' + (c || 'var(--text)') + '">' + n + '</div><div style="font-size:11px;color:var(--muted)">' + l + '</div></div>'; };
+  if (sum) sum.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+    + stat(ok.length, 'Ordini · 单数') + stat(_aoEur(tot), 'Totale · 总金额', 'var(--gold)')
+    + stat(nR, '🥡 Ritiro · 自取') + stat(nC, '🛵 Consegna · 外送') + (nA ? stat(nA, '✕ Annullati · 作废', 'var(--muted)') : '') + '</div>';
+  if (!rows.length) { list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:10px 0">Nessun ordine · 这段时间没有订单</div>'; return; }
+  var multi = (CURRENT_ROLE === 'super' && _ao.store === 'all');
+  var html = '', lastDay = '';
+  var showDays = _aoRange()[0] !== _aoRange()[1];
+  rows.forEach(function(o, i){
+    if (showDays && o.pickup_date !== lastDay) { lastDay = o.pickup_date; html += '<div style="font-size:12px;font-weight:700;color:var(--gold);margin:14px 0 6px;text-transform:capitalize">' + _lyEsc(_aoDay(o.pickup_date)) + '</div>'; }
+    var ann = o.status === 'annullato', cons = o.mode === 'consegna';
+    var items = o.items || [];
+    var short = items.map(function(it){ return (it.box ? '🍱 ' : (it.qty + '× ')) + it.name; }).join(', ');
+    var open = !!_ao.open[o.id];
+    var det = '';
+    if (open) {
+      det = '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border2);font-size:13px;line-height:1.7">';
+      items.forEach(function(it){
+        if (it.box) {
+          det += '<div><b>🍱 ' + _lyEsc(it.name) + '</b> <span style="color:var(--muted)">' + _aoEur(it.price) + '</span></div>';
+          var g = '';
+          (it.dishes || []).forEach(function(d){
+            if ((d.group || '') !== g) { g = d.group || ''; if (g) det += '<div style="padding-left:14px;font-size:11px;color:var(--muted)">' + _lyEsc(g) + ':</div>'; }
+            det += '<div style="padding-left:22px">' + d.qty + '× ' + (d.no ? '<span style="color:var(--muted)">' + d.no + '.</span> ' : '') + _lyEsc(d.name) + '</div>';
+          });
+        } else {
+          det += '<div>' + it.qty + '× ' + (it.no ? '<span style="color:var(--muted)">' + it.no + '.</span> ' : '') + _lyEsc(it.name)
+            + (it.price ? ' <span style="color:var(--muted)">' + _aoEur(it.price * it.qty) + '</span>' : '') + '</div>'
+            + (it.note ? '<div style="padding-left:22px;color:#e67e22;font-size:12px">⚠️ ' + _lyEsc(it.note) + '</div>' : '');
+        }
+      });
+      det += '<div style="margin-top:8px;color:var(--text2)">'
+        + 'Subtotale · 原价 ' + _aoEur(o.subtotal)
+        + (Number(o.discount) > 0 ? ' · Sconto · 折扣 −' + _aoEur(o.discount) : '')
+        + (Number(o.delivery_fee) > 0 ? ' · Consegna · 送餐费 ' + _aoEur(o.delivery_fee) : '')
+        + (o.ask_zone ? ' · <span style="color:#c0392b">Fuori zona, consegna da concordare · 超范围，送餐费待商定</span>' : '')
+        + '</div>';
+      if (o.note) det += '<div style="margin-top:4px">📝 ' + _lyEsc(o.note) + '</div>';
+      if (cons) det += '<div style="margin-top:4px">' + (o.phone ? '📞 ' + _lyEsc(o.phone) + ' ' : '') + (o.address ? '📍 ' + _lyEsc(o.address) : '')
+        + (!o.phone && !o.address ? '' : '') + '</div>';
+      var ct = ''; try { ct = new Date(o.created_at).toLocaleString('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) {}
+      det += '<div style="margin-top:6px;font-size:11px;color:var(--muted)">Inviato · 发送时间 ' + ct
+        + (ann ? ' · Annullato da · 作废人 ' + _lyEsc(o.annulled_by || '') : '') + '</div>'
+        + '<div style="margin-top:8px">' + (ann
+            ? '<button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="event.stopPropagation();aoAnnulla(' + o.id + ',true,this)">↩ Ripristina · 恢复</button>'
+            : '<button class="btn btn-sm" style="border:1px solid #c0392b;color:#c0392b" onclick="event.stopPropagation();aoAnnulla(' + o.id + ',false,this)">✕ Annulla · 作废</button>')
+        + '</div></div>';
+    }
+    html += '<div class="card" style="padding:10px 14px;margin-bottom:6px;cursor:pointer;' + (ann ? 'opacity:.5;' : '') + '" onclick="aoToggle(' + o.id + ')">'
+      + '<div style="display:flex;gap:10px;align-items:baseline">'
+      +   '<span style="font-weight:700;font-variant-numeric:tabular-nums;min-width:44px">' + _lyEsc(o.pickup_time || '--:--') + '</span>'
+      +   '<span style="flex:1;font-weight:600;' + (ann ? 'text-decoration:line-through' : '') + '">' + _lyEsc(o.customer_name || '—')
+      +     ' <span style="font-size:11px;font-weight:400;color:var(--muted)">' + (cons ? '🛵 Consegna' : '🥡 Ritiro') + (multi ? ' · ' + _lyEsc(_alStoreName(o.restaurant_id)) : '') + (ann ? ' · ✕ annullato' : '') + '</span></span>'
+      +   '<span style="color:var(--gold);font-weight:700">' + _aoEur(o.total) + (o.ask_zone ? '<span style="font-size:10px;color:#c0392b"> +?</span>' : '') + '</span>'
+      + '</div>'
+      + (open ? '' : '<div style="font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + _lyEsc(short) + '</div>')
+      + det + '</div>';
+  });
+  list.innerHTML = html;
+}
+function aoToggle(id) { _ao.open[id] = !_ao.open[id]; aoRenderList(); }
+async function aoAnnulla(id, undo, btn) {
+  if (!undo && !confirm('Annullare questo ordine? · 确定作废这张单？\n(Non verrà contato nei totali · 不算进合计，可以恢复)')) return;
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var r = await fetch(WORKER_URL + '/asporto/orders/annulla', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ id: id, undo: !!undo }), cache: 'no-store'
+    });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) { toast('❌ ' + (j.error || 'Errore')); }
+    else {
+      toast(undo ? '↩ Ripristinato · 已恢复' : '✕ Annullato · 已作废');
+      var o = _ao.rows.find(function(x){ return x.id === id; });
+      if (o && j.order) Object.assign(o, j.order); else if (o) o.status = undo ? 'inviato' : 'annullato';
+    }
+  } catch (e) { toast('❌ ' + e.message); }
+  aoRenderList();
 }
 
 // ── 待确认积分（打包订单）──

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.11: ☰ 里「📦 Punti asporto da confermare」换成「🧾 Ordini asporto」——今天 / 明天的外卖订单记录，可 ✕ Annulla 作废（需 Worker v5.51.0） */
 /* redeem v5.10: 客人自己扫码 / 点 ACCUMULA 进来时，光标自动停在他的积分框（电脑上、员工没在打字时）；加完或删掉一位自动跳到下一位；积分框里按 Tab 跳到下一位（Shift+Tab 上一位） */
 /* redeem v5.9: 名单为空时不再显示说明文字（员工都会用了） */
 /* redeem v5.8: ☰ 里加「📦 Punti asporto da confermare」，处理顾客页以前留下的外卖待确认积分（顾客页 v1.77.3 起不再生成新的） */
@@ -260,7 +261,7 @@ body[data-step="login"] .more-btn{display:none}
 <div class="more-bg" id="more-bg" style="display:none" onclick="moreToggle(false)"></div>
 <div class="more-menu" id="more-menu" style="display:none">
   <div class="mm-who" id="mm-who"></div>
-  <button onclick="moreGo('pending')">📦 <span>Punti asporto da confermare</span><span id="mm-pend-n" style="display:none;margin-left:auto;background:var(--red);color:#fff;border-radius:9px;font-size:11px;padding:0 7px;line-height:18px"></span></button>
+  <button onclick="moreGo('pending')">🧾 <span>Ordini asporto</span><span id="mm-pend-n" style="display:none;margin-left:auto;background:var(--gold);color:#fff;border-radius:9px;font-size:11px;padding:0 7px;line-height:18px"></span></button>
   <button onclick="moreGo('resetpin')">🔑 <span>Reset PIN cliente</span></button>
   <button onclick="moreGo('changepwd')">🔒 <span>Cambia password</span></button>
   <button onclick="moreGo('ordine')">↕️ <span>Riordina pulsanti e sezioni</span></button>
@@ -540,18 +541,23 @@ body[data-step="login"] .more-btn{display:none}
     </div>
   </div>
 
-  <!-- STEP: pending (待确认积分列表) -->
+  <!-- STEP: pending → v5.11 外卖订单记录（Ordini asporto） -->
   <div id="step-pending" style="display:none">
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <h2 style="margin:0">📦 Punti asporto da confermare</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">🧾 Ordini asporto</h2>
         <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5">Ordini d'asporto rimasti in attesa. Dal 6/12 i nuovi ordini non arrivano più qui: i punti si aggiungono in cassa. <b>Se hai già aggiunto i punti a mano, premi ✕ Annulla</b> (altrimenti il cliente li riceve due volte). Senza risposta si annullano da soli dopo 7 giorni.</div>
+      <div style="display:flex;gap:6px;margin-bottom:12px">
+        <button class="btn btn-gold" id="ao-d0" style="margin:0;flex:1;width:auto;padding:8px;font-size:13px" onclick="aoDay(0)">Oggi</button>
+        <button class="btn btn-ghost" id="ao-d1" style="margin:0;flex:1;width:auto;padding:8px;font-size:13px" onclick="aoDay(1)">Domani</button>
+        <button class="btn btn-ghost" style="margin:0;flex:0 0 auto;width:auto;padding:8px 12px;font-size:13px" onclick="loadPending()">🔄</button>
+      </div>
+      <div id="ao-sum" style="font-size:13px;color:var(--muted);margin-bottom:10px"></div>
       <div id="pending-toast"></div>
       <div id="pending-err"></div>
       <div id="pending-list">Caricamento...</div>
-      <button class="btn btn-ghost" style="margin-top:12px" onclick="loadPending()">🔄 Aggiorna</button>
+      <div style="font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5">Ordini registrati quando il cliente preme «Invia su WhatsApp». Le modifiche fatte poi in chat WhatsApp qui non si vedono. Se un ordine non è arrivato o è stato annullato, premi ✕ Annulla. Gli ordini restano qui 14 giorni.</div>
     </div>
   </div>
 
@@ -704,10 +710,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.10</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.11</div>
 
 <script>
-var APP_VERSION = 'v5.10';
+var APP_VERSION = 'v5.11';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -938,10 +944,11 @@ function moreToggle(open) {
     var w = document.getElementById('mm-who');
     var names = {carpi:'Carpi', imola:'Imola', legnago:'Legnago'};
     if (w) w.textContent = '👤 ' + (_username || '') + ' · ' + (names[_store] || _store || '') + ' · ' + APP_VERSION;
-    try {   // v5.8: ☰ 里显示还有几条外卖待确认
-      fetch(WORKER_URL + '/loyalty/pending/list?restaurant_id=' + encodeURIComponent(_store), { headers: {'Authorization':'Bearer '+_token}, cache: 'no-store' })
+    try {   // v5.11: ☰ 里显示今天有几张外卖单
+      var _d0 = _aoRomeDate(0);
+      fetch(WORKER_URL + '/asporto/orders?from=' + _d0 + '&to=' + _d0 + '&restaurant_id=' + encodeURIComponent(_store), { headers: {'Authorization':'Bearer '+_token}, cache: 'no-store' })
         .then(function(x){ return x.json(); }).then(function(d){
-          var n = (d && d.pending) ? d.pending.length : 0, el = document.getElementById('mm-pend-n');
+          var n = (d && d.orders) ? d.orders.filter(function(o){ return o.status !== 'annullato'; }).length : 0, el = document.getElementById('mm-pend-n');
           if (el) { el.style.display = n ? '' : 'none'; el.textContent = n; }
         }).catch(function(){});
     } catch (e) {}
@@ -1411,44 +1418,89 @@ function _esc(s) {
 }
 function _euro(n) { return '€ ' + Number(n).toFixed(2).replace('.', ','); }
 
+// v5.11: 🧾 外卖订单记录（Worker v5.51.0 /asporto/orders），沿用 step-pending 这一页
+var _aoOff = 0, _aoRows = [], _aoOpen = {};
+function _aoRomeDate(add) {
+  var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  var d = new Date(p + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + (add || 0));
+  return d.toISOString().slice(0, 10);
+}
+function aoDay(n) {
+  _aoOff = n;
+  var a = document.getElementById('ao-d0'), b = document.getElementById('ao-d1');
+  if (a) a.className = 'btn ' + (n === 0 ? 'btn-gold' : 'btn-ghost');
+  if (b) b.className = 'btn ' + (n === 1 ? 'btn-gold' : 'btn-ghost');
+  loadPending();
+}
 async function loadPending() {
   var box = document.getElementById('pending-list');
-  if (box) box.innerHTML = 'Caricamento...';
+  if (box && !_aoRows.length) box.innerHTML = 'Caricamento...';
   showErr('pending-err', '');
+  var d = _aoRomeDate(_aoOff);
   try {
-    var res = await fetch(WORKER_URL + '/loyalty/pending/list?restaurant_id=' + encodeURIComponent(_store), {
-      headers: {'Authorization':'Bearer '+_token},
-      cache: 'no-store'
+    var res = await fetch(WORKER_URL + '/asporto/orders?from=' + d + '&to=' + d + '&restaurant_id=' + encodeURIComponent(_store), {
+      headers: {'Authorization':'Bearer '+_token}, cache: 'no-store'
     });
-    var data = await res.json();
-    if (!res.ok) { showErr('pending-err', data.error || 'Errore'); if(box) box.innerHTML=''; return; }
-    var list = data.pending || [];
-    if (!list.length) {
-      box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px 0">Nessun ordine in attesa 🎉</div>';
-      return;
+    var data = {}; try { data = await res.json(); } catch (e) {}
+    if (res.status === 404 && !data.orders) { showErr('pending-err', 'Worker da aggiornare (v5.51.0)'); if (box) box.innerHTML = ''; return; }
+    if (!res.ok) { showErr('pending-err', data.error || 'Errore'); if (box) box.innerHTML = ''; return; }
+    if (data.need_sql) { showErr('pending-err', 'Database: manca la tabella ordini (SQL_ordini_asporto.sql)'); if (box) box.innerHTML = ''; return; }
+    _aoRows = data.orders || [];
+    aoRenderStaff();
+  } catch (e) { showErr('pending-err', e.message); if (box) box.innerHTML = ''; }
+}
+function aoRenderStaff() {
+  var box = document.getElementById('pending-list'), sum = document.getElementById('ao-sum');
+  if (!box) return;
+  var ok = _aoRows.filter(function(o){ return o.status !== 'annullato'; });
+  var tot = ok.reduce(function(a, o){ return a + (Number(o.total) || 0); }, 0);
+  var nC = ok.filter(function(o){ return o.mode === 'consegna'; }).length;
+  if (sum) sum.innerHTML = '<b style="color:var(--text)">' + ok.length + '</b> ordini · <b style="color:var(--gold)">' + _euro(tot) + '</b>'
+    + ' · 🥡 ' + (ok.length - nC) + ' · 🛵 ' + nC + (_aoRows.length > ok.length ? ' · ✕ ' + (_aoRows.length - ok.length) : '');
+  if (!_aoRows.length) { box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px 0">Nessun ordine</div>'; return; }
+  box.innerHTML = _aoRows.map(function(o){
+    var ann = o.status === 'annullato', cons = o.mode === 'consegna', open = !!_aoOpen[o.id];
+    var items = o.items || [];
+    var det = '';
+    if (open) {
+      det = '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:13px;line-height:1.6">'
+        + items.map(function(it){
+            if (it.box) return '<div><b>🍱 ' + _esc(it.name) + '</b></div>' + (it.dishes || []).map(function(x){
+              return '<div style="padding-left:16px">' + x.qty + '× ' + (x.no ? x.no + '. ' : '') + _esc(x.name) + '</div>'; }).join('');
+            return '<div>' + it.qty + '× ' + (it.no ? it.no + '. ' : '') + _esc(it.name) + '</div>'
+              + (it.note ? '<div style="padding-left:16px;color:#e67e22;font-size:12px">⚠️ ' + _esc(it.note) + '</div>' : '');
+          }).join('')
+        + (o.note ? '<div style="margin-top:4px">📝 ' + _esc(o.note) + '</div>' : '')
+        + (cons && (o.phone || o.address) ? '<div style="margin-top:4px">' + (o.phone ? '📞 ' + _esc(o.phone) + ' ' : '') + (o.address ? '📍 ' + _esc(o.address) : '') + '</div>' : '')
+        + '<div style="margin-top:8px">' + (ann
+            ? '<button class="btn btn-ghost" style="padding:7px 12px;font-size:13px" onclick="event.stopPropagation();aoAnnullaStaff(' + o.id + ',true,this)">↩ Ripristina</button>'
+            : '<button class="btn btn-ghost" style="padding:7px 12px;font-size:13px;color:var(--red);border-color:var(--red)" onclick="event.stopPropagation();aoAnnullaStaff(' + o.id + ',false,this)">✕ Annulla</button>')
+        + '</div></div>';
     }
-    var html = '';
-    list.forEach(function(p){
-      var when = '';
-      try { when = new Date(p.created_at).toLocaleString('it-IT', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); } catch(e){}
-      html += '<div style="border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:10px">'
-        + '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">'
-          + '<span style="font-weight:500">' + _esc(p.phone) + '</span>'
-          + '<span style="color:var(--gold);font-weight:500">' + _euro(p.amount) + '</span>'
-        + '</div>'
-        + (p.items_summary ? '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">' + _esc(p.items_summary) + '</div>' : '')
-        + '<div style="font-size:11px;color:var(--muted2);margin-bottom:8px">' + when + '</div>'
-        + '<div style="display:flex;gap:8px">'
-          + '<button class="btn btn-green" style="flex:1;padding:8px;font-size:13px" onclick="confirmPending(' + p.id + ',\'confirm\',this)">✅ Conferma</button>'
-          + '<button class="btn btn-ghost" style="flex:1;padding:8px;font-size:13px" onclick="confirmPending(' + p.id + ',\'cancel\',this)">✕ Annulla</button>'
-        + '</div>'
-      + '</div>';
+    return '<div style="border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;margin-bottom:8px;cursor:pointer;' + (ann ? 'opacity:.5;' : '') + '" onclick="_aoOpen[' + o.id + ']=!_aoOpen[' + o.id + '];aoRenderStaff()">'
+      + '<div style="display:flex;gap:10px;align-items:baseline">'
+      +   '<b style="min-width:42px">' + _esc(o.pickup_time || '--:--') + '</b>'
+      +   '<span style="flex:1;font-weight:500;' + (ann ? 'text-decoration:line-through' : '') + '">' + _esc(o.customer_name || '—') + ' <span style="font-size:11px;color:var(--muted)">' + (cons ? '🛵' : '🥡') + '</span></span>'
+      +   '<span style="color:var(--gold);font-weight:600">' + _euro(o.total || 0) + '</span>'
+      + '</div>'
+      + (open ? '' : '<div style="font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
+          + _esc(items.map(function(it){ return (it.box ? '🍱 ' : it.qty + '× ') + it.name; }).join(', ')) + '</div>')
+      + det + '</div>';
+  }).join('');
+}
+async function aoAnnullaStaff(id, undo, btn) {
+  if (!undo && !confirm('Annullare questo ordine?')) return;
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    var res = await fetch(WORKER_URL + '/asporto/orders/annulla', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token },
+      body: JSON.stringify({ id: id, undo: !!undo }), cache: 'no-store'
     });
-    box.innerHTML = html;
-  } catch(e) {
-    showErr('pending-err', e.message);
-    if (box) box.innerHTML = '';
-  }
+    var data = {}; try { data = await res.json(); } catch (e) {}
+    if (!res.ok) showErr('pending-err', data.error || 'Errore');
+    else { var o = _aoRows.find(function(x){ return x.id === id; }); if (o) o.status = undo ? 'inviato' : 'annullato'; }
+  } catch (e) { showErr('pending-err', e.message); }
+  aoRenderStaff();
 }
 
 // ───── PIN 首设确认（方案B，v5.32.5 Worker）─────
