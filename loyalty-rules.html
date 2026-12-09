@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>YIO Fish · Programma Fedeltà</title>
+<title>YIO Fish · Programma Fedeltà e Privacy</title>
+<!-- loyalty-rules v2.1 · 2026-12-09: 隐私说明按店写 Titolare（Carpi/Legnago = YIOFISH S.R.L.，Imola = SUSHI999 IMOLA S.R.L.）
+     loyalty-rules v2.0 · 2026-12-09: 规则更新（FEDELTÀ 按钮、8 位兑换码、积分在核销时才扣）+ 奖品说明 + 🔒 Privacy 隐私说明（#privacy） -->
 <link rel="icon" type="image/png" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -15,16 +17,18 @@
   --text:#1a1510;--muted:#7a7060;--muted2:#b0a898;
   --border:#e2ddd4;--r:8px;
 }
+html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;min-height:100vh;padding-bottom:48px}
 .topbar{background:#1a1510;color:#f4f1ec;padding:0 20px;height:54px;display:flex;align-items:center;gap:10px;margin-bottom:0}
 .t-logo{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;letter-spacing:4px}
 .t-sub{font-size:11px;color:rgba(244,241,236,.4);letter-spacing:1px}
+.t-priv{margin-left:auto;font-size:11px;color:rgba(212,171,72,.85);text-decoration:none;letter-spacing:1px}
 .hero{background:linear-gradient(135deg,#1a1510 0%,#2d2318 100%);color:#f4f1ec;text-align:center;padding:40px 24px 36px}
 .hero-icon{font-size:48px;margin-bottom:12px}
 .hero-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;letter-spacing:6px;margin-bottom:8px}
 .hero-sub{font-size:13px;color:rgba(212,171,72,.8);letter-spacing:2px}
 .wrap{max-width:560px;margin:0 auto;padding:0 16px}
-.section{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:24px;margin-top:16px}
+.section{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:24px;margin-top:16px;scroll-margin-top:12px}
 .section-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px}
 .rule-row{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--border)}
 .rule-row:last-child{border-bottom:none;padding-bottom:0}
@@ -39,12 +43,20 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
 .highlight-box{background:#fdf8ee;border:1px solid rgba(184,144,46,.3);border-radius:var(--r);padding:16px;margin-top:16px}
 .highlight-box .label{font-size:11px;color:#7a6020;letter-spacing:1px;margin-bottom:4px}
 .highlight-box .value{font-size:22px;font-weight:700;color:var(--gold)}
-.highlight-box .desc{font-size:12px;color:var(--muted);margin-top:4px}
+.highlight-box .desc{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;margin-right:4px}
 .tag-green{background:#edfaf3;color:#27ae60}
 .tag-gold{background:#fdf8ee;color:#b8902e}
 .tag-red{background:#fdf0ee;color:#c0392b}
+.priv p,.priv li{font-size:13px;line-height:1.65;color:var(--text)}
+.priv h4{font-size:13px;font-weight:600;color:var(--gold);margin:16px 0 4px}
+.priv h4:first-of-type{margin-top:0}
+.priv ul{padding-left:18px}
+.priv li{margin:2px 0}
+.priv a{color:var(--gold)}
+.priv .upd{font-size:11px;color:var(--muted);margin-top:16px}
 .footer{text-align:center;padding:32px 16px 0;font-size:12px;color:var(--muted2)}
+.footer a{color:var(--muted2)}
 </style>
 </head>
 <body>
@@ -52,6 +64,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
 <div class="topbar">
   <span class="t-logo">YIO</span>
   <span class="t-sub">PROGRAMMA FEDELTÀ</span>
+  <a class="t-priv" href="#privacy">🔒 PRIVACY</a>
 </div>
 
 <div class="hero">
@@ -88,7 +101,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       <div class="rule-icon">📱</div>
       <div class="rule-text">
         <strong>Come ricevere i punti</strong><br>
-        Mostra il tuo QR code allo staff oppure comunica il tuo numero di telefono al momento del pagamento.
+        Alla cassa mostra la tua carta fedeltà (il QR nella pagina <strong>⭐ FEDELTÀ</strong>), oppure tocca <strong>⭐ ACCUMULA PUNTI</strong> per inviare il tuo numero alla cassa, oppure comunica il tuo numero allo staff.
       </div>
     </div>
   </div>
@@ -99,25 +112,29 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
 
     <div class="step-row">
       <div class="step-num">1</div>
-      <div class="step-text">Apri la pagina del ristorante e clicca su <strong>⭐ PUNTI</strong></div>
+      <div class="step-text">Apri la pagina del ristorante e tocca <strong>⭐ FEDELTÀ</strong>, poi <strong>🎁 CATALOGO PREMI</strong></div>
     </div>
     <div class="step-row">
       <div class="step-num">2</div>
-      <div class="step-text">Inserisci il tuo numero di telefono per vedere il saldo punti e i premi disponibili</div>
+      <div class="step-text">Scegli il premio e tocca <strong>Riscatta</strong>: confermi con il tuo PIN e ricevi un <strong>codice di 8 cifre</strong> (anche come QR)</div>
     </div>
     <div class="step-row">
       <div class="step-num">3</div>
-      <div class="step-text">Scegli il premio che desideri e clicca <strong>Riscatta</strong> — riceverai un codice di 6 caratteri</div>
-    </div>
-    <div class="step-row">
-      <div class="step-num">4</div>
-      <div class="step-text">Mostra il codice allo staff che lo verificherà e ti consegnerà il premio</div>
+      <div class="step-text">Mostra il codice alla cassa: lo staff lo verifica e ti consegna il premio</div>
     </div>
 
     <div class="highlight-box" style="margin-top:16px">
       <div class="label">VALIDITÀ CODICE RISCATTO</div>
       <div class="value">24 ore</div>
-      <div class="desc">Il codice generato è valido per 24 ore dalla sua creazione. Passato questo tempo il codice scade e i punti vengono restituiti automaticamente.</div>
+      <div class="desc">Il codice è valido 24 ore. <strong>I punti vengono scalati solo quando lo staff conferma la consegna del premio</strong>: se il codice scade senza essere usato, i punti restano sul tuo conto.</div>
+    </div>
+
+    <div class="rule-row" style="margin-top:8px">
+      <div class="rule-icon">📍</div>
+      <div class="rule-text">
+        Alcuni premi sono disponibili solo in un ristorante: in questo caso il codice indica dove ritirarlo.
+        <div class="note">I premi e la loro disponibilità possono cambiare nel tempo.</div>
+      </div>
     </div>
   </div>
 
@@ -184,11 +201,48 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
     </div>
   </div>
 
+  <!-- 隐私说明 -->
+  <div class="section priv" id="privacy">
+    <div class="section-title">🔒 Privacy · Come usiamo i tuoi dati</div>
+
+    <h4>Titolare del trattamento</h4>
+    <p>Il titolare è la società che gestisce il ristorante in cui usi il servizio:</p>
+    <ul>
+      <li><b>YIO Fish Carpi e YIO Fish Legnago:</b> YIOFISH S.R.L. · P.IVA 03991800362 · Viale dell'Industria 19, 41012 Carpi (MO)</li>
+      <li><b>YIO Fish Imola:</b> SUSHI999 IMOLA S.R.L. · C.F. 04329441200 · Via Giuseppe Fanin 21, 40026 Imola (BO)</li>
+    </ul>
+    <p>Il programma fedeltà è comune ai tre ristoranti: i tuoi punti sono visibili in tutti e tre.<br>
+    Email: <a href="mailto:zhou136103031@gmail.com">zhou136103031@gmail.com</a> · WhatsApp: <a href="https://wa.me/393778826875">+39 377 882 6875</a></p>
+
+    <h4>Quali dati raccogliamo</h4>
+    <ul>
+      <li><b>Programma fedeltà:</b> nome, numero di telefono, punti accumulati e premi riscattati.</li>
+      <li><b>Ordini da asporto e consegna:</b> nome, piatti ordinati, data e orario; per la consegna anche telefono e indirizzo.</li>
+    </ul>
+
+    <h4>Perché li usiamo</h4>
+    <p>Solo per gestire il programma fedeltà (punti e premi) e per preparare e consegnare i tuoi ordini. La base giuridica è il servizio che ci chiedi (art. 6.1.b GDPR). Non usiamo i tuoi dati per pubblicità e non li vendiamo né li cediamo a terzi.</p>
+
+    <h4>Per quanto tempo</h4>
+    <ul>
+      <li><b>Programma fedeltà:</b> finché resti iscritto. I punti scadono dopo 12 mesi.</li>
+      <li><b>Ordini:</b> il riepilogo dell'ordine resta nel nostro sistema per 14 giorni, poi viene cancellato automaticamente.</li>
+    </ul>
+
+    <h4>Chi può vederli</h4>
+    <p>Il personale dei nostri ristoranti e i fornitori tecnici che gestiscono il sito e il database per nostro conto. Se invii l'ordine con WhatsApp, il messaggio passa anche da WhatsApp, secondo la sua informativa.</p>
+
+    <h4>I tuoi diritti</h4>
+    <p>Puoi chiedere in qualsiasi momento di vedere, correggere o cancellare i tuoi dati. Per cancellare tutto subito: pagina <b>⭐ FEDELTÀ</b> → <b>Elimina account</b>. Oppure scrivici ai contatti qui sopra. Puoi anche presentare reclamo al Garante per la protezione dei dati personali (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">garanteprivacy.it</a>).</p>
+
+    <div class="upd">Ultimo aggiornamento: 9 dicembre 2026</div>
+  </div>
+
 </div>
 
 <div class="footer">
-  YIO Fish · Programma Fedeltà<br>
-  <span style="font-size:10px;letter-spacing:1px">yio.it</span>
+  YIO Fish · Programma Fedeltà · <a href="#privacy">Privacy</a><br>
+  <span style="font-size:10px;letter-spacing:1px">YIOFISH S.R.L. · P.IVA 03991800362 · SUSHI999 IMOLA S.R.L. · C.F. 04329441200 · yio.it</span>
 </div>
 
 </body>
