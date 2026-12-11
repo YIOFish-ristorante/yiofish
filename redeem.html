@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.13: 🏅 会员等级——加分后显示屏显示等级徽章，升级时提示「⬆️ Nuovo livello」；☰「📇 Carta di carta」纸卡转电子卡（最后一个章的格数 + 章数）（需 Worker v5.54.0） */
 /* redeem v5.12: Clienti in cassa 可以输入消费金额（€）——系统按本店比例四舍五入换算积分（39 € → 4 punti）；默认仍是积分，名单右上「Punti ⇄ €」切换，记在这台设备（需 Worker v5.53.0） */
 /* redeem v5.11: ☰ 里「📦 Punti asporto da confermare」换成「🧾 Ordini asporto」——今天 / 明天的外卖订单记录，可 ✕ Annulla 作废（需 Worker v5.51.0） */
 /* redeem v5.10: 客人自己扫码 / 点 ACCUMULA 进来时，光标自动停在他的积分框（电脑上、员工没在打字时）；加完或删掉一位自动跳到下一位；积分框里按 Tab 跳到下一位（Shift+Tab 上一位） */
@@ -270,6 +271,7 @@ body[data-step="login"] .more-btn{display:none}
 <div class="more-menu" id="more-menu" style="display:none">
   <div class="mm-who" id="mm-who"></div>
   <button onclick="moreGo('pending')">🧾 <span>Ordini asporto</span><span id="mm-pend-n" style="display:none;margin-left:auto;background:var(--gold);color:#fff;border-radius:9px;font-size:11px;padding:0 7px;line-height:18px"></span></button>
+  <button onclick="moreGo('paper')">📇 <span>Carta di carta → digitale</span></button>
   <button onclick="moreGo('resetpin')">🔑 <span>Reset PIN cliente</span></button>
   <button onclick="moreGo('changepwd')">🔒 <span>Cambia password</span></button>
   <button onclick="moreGo('ordine')">↕️ <span>Riordina pulsanti e sezioni</span></button>
@@ -569,6 +571,29 @@ body[data-step="login"] .more-btn{display:none}
     </div>
   </div>
 
+  <!-- STEP: paper（v5.13 纸卡转电子卡） -->
+  <div id="step-paper" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">📇 Carta di carta → digitale</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.55">Il cliente deve essere già registrato (pagina FEDELTÀ). I punti della carta passano 1:1 sulla carta digitale e i timbri contano come visite per il livello.<br><b>Dopo il trasferimento scrivi «DIGITALE» sulla carta di carta o ritirala.</b></div>
+      <div id="paper-err"></div>
+      <div class="field-label">Numero di telefono del cliente</div>
+      <input type="tel" id="paper-phone" placeholder="Es. 3771234567" onkeydown="if(event.keyCode===13)document.getElementById('paper-last').focus()">
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><div class="field-label">Ultimo timbro (casella 1–48)</div>
+          <input type="number" inputmode="numeric" min="1" max="48" id="paper-last" placeholder="Es. 9" oninput="paperCalc()" onkeydown="if(event.keyCode===13)document.getElementById('paper-stamps').focus()"></div>
+        <div style="flex:1"><div class="field-label">Numero di timbri</div>
+          <input type="number" inputmode="numeric" min="1" max="48" id="paper-stamps" placeholder="Es. 2" oninput="paperCalc()" onkeydown="if(event.keyCode===13)paperGo()"></div>
+      </div>
+      <div id="paper-calc" style="font-size:13px;color:var(--muted);margin:-4px 0 12px"></div>
+      <button class="btn btn-gold" id="paper-btn" onclick="paperGo()">Trasferisci punti</button>
+      <div id="paper-res" style="margin-top:12px"></div>
+    </div>
+  </div>
+
   <!-- STEP: lotwins（抽奖：搜索 + 有效奖品，从 ☰ 打开） v5.0 -->
   <div id="step-lotwins" style="display:none">
     <div class="card">
@@ -718,10 +743,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.12</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.13</div>
 
 <script>
-var APP_VERSION = 'v5.12';
+var APP_VERSION = 'v5.13';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -801,7 +826,7 @@ async function undoLastOp() {
   } catch (e) { alert('❌ Errore: ' + e.message); }
 }
 
-var ALL_STEPS = ['login','home','pending','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
+var ALL_STEPS = ['login','home','paper','pending','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
 
 // 页面加载时自动填入已保存的用户名
 // v3.9: 刷新页面不退出登录——登录凭证（7 天有效）存在本机，打开页面直接回到菜单
@@ -875,7 +900,7 @@ var TAB_OF = {
   code:'cassa', confirm:'cassa', success:'cassa', scan:'cassa', 'redeem-scan':'cassa',
   lottery:'lotteria',
   reservations:'prenotazioni', oggi:'oggi',
-  lotwins:'lotteria', pending:'altro', resetpin:'altro', 'resetpin-success':'altro', changepwd:'altro', 'changepwd-success':'altro', ordine:'altro'
+  lotwins:'lotteria', pending:'altro', paper:'altro', resetpin:'altro', 'resetpin-success':'altro', changepwd:'altro', 'changepwd-success':'altro', ordine:'altro'
 };
 var _curStep = 'login', _rightStep = 'reservations', _shownSet = {};
 function isWide() { try { return window.matchMedia('(min-width: 980px)').matches; } catch (e) { return false; } }
@@ -2672,6 +2697,24 @@ function dispShowTop() {
   var el = document.getElementById('ck-toast');
   try { if (el && el.firstChild) el.firstChild.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
 }
+// v5.13: 会员等级徽章
+var TIER_LBL = { classic: ['CLASSIC', '#2e6b4f', '#e7f3ec'], silver: ['SILVER', '#5d6670', '#eef1f4'], gold: ['GOLD', '#8a6a12', '#fbf2d9'], diamond: ['DIAMOND', '#1d2a44', '#e6ecf7'] };
+function tierBadge(t) {
+  if (!t || !TIER_LBL[t.tier]) return '';
+  var L = TIER_LBL[t.tier];
+  return '<span style="display:inline-block;font-size:10px;font-weight:700;letter-spacing:1px;border-radius:9px;padding:2px 8px;background:' + L[2] + ';color:' + L[1] + ';border:1px solid ' + L[1] + '55;vertical-align:2px">' + (t.tier === 'diamond' ? '💎 ' : t.tier === 'gold' ? '🟡 ' : t.tier === 'silver' ? '⚪ ' : '🟢 ') + L[0] + '</span>';
+}
+function tierLine(t) {
+  if (!t || !TIER_LBL[t.tier]) return '';
+  var h = '<div style="margin-top:6px;font-size:12px;color:var(--muted)">' + tierBadge(t);
+  if (t.next && TIER_LBL[t.next.tier]) {
+    var p = []; if (t.next.points > 0) p.push(t.next.points + ' pt'); if (t.next.visits > 0) p.push(t.next.visits + ' visit' + (t.next.visits === 1 ? 'a' : 'e'));
+    if (p.length) h += ' · mancano ' + p.join(' + ') + ' per ' + TIER_LBL[t.next.tier][0];
+  }
+  h += '</div>';
+  if (t.upgraded) h += '<div style="margin-top:6px;background:#fdf8ee;border:1px solid #b8902e;border-radius:8px;padding:7px 10px;font-size:13px;color:#7a6020"><b>⬆️ Nuovo livello: ' + TIER_LBL[t.tier][0] + '!</b> Fai i complimenti al cliente 🎉</div>';
+  return h;
+}
 function ptsLineHTML(delta, total, deltaLbl, who) {
   var d = parseInt(delta, 10) || 0, hasTot = (total !== undefined && total !== null && total !== '');
   return '<div class="disp-pts">'
@@ -2731,6 +2774,53 @@ async function rdConfirm() {
   }
 }
 
+
+// ════════════════════════════════════════
+//  v5.13 · 📇 纸卡转电子卡
+// ════════════════════════════════════════
+function paperCalc() {
+  var l = parseInt(document.getElementById('paper-last').value, 10), st = parseInt(document.getElementById('paper-stamps').value, 10), el = document.getElementById('paper-calc');
+  if (!el) return;
+  if (!l) { el.innerHTML = ''; return; }
+  if (l < 1 || l > 48) { el.innerHTML = '<span style="color:var(--red)">La casella va da 1 a 48</span>'; return; }
+  if (st && st > l) { el.innerHTML = '<span style="color:var(--red)">I timbri non possono essere più di ' + l + '</span>'; return; }
+  el.innerHTML = '= <b style="color:#27ae60">+' + l + ' punti</b>' + (st ? ' · <b>' + st + ' visit' + (st === 1 ? 'a' : 'e') + '</b> per il livello' : '');
+}
+async function paperGo(again) {
+  var phone = (document.getElementById('paper-phone').value || '').replace(/\s+/g, '');
+  var l = parseInt(document.getElementById('paper-last').value, 10), st = parseInt(document.getElementById('paper-stamps').value, 10);
+  showErr('paper-err', ''); document.getElementById('paper-res').innerHTML = '';
+  if (!/^\+?\d{9,13}$/.test(phone)) { showErr('paper-err', 'Inserisci il numero di telefono del cliente'); return; }
+  if (!(l >= 1 && l <= 48)) { showErr('paper-err', 'Ultimo timbro: da 1 a 48'); return; }
+  if (!(st >= 1 && st <= l)) { showErr('paper-err', 'Numero di timbri: da 1 a ' + l); return; }
+  if (!again && !confirm('Trasferire ' + l + ' punti (' + st + ' timbri) sulla carta digitale di ' + phone + '?')) return;
+  var b = document.getElementById('paper-btn'); if (b) { b.disabled = true; b.textContent = '...'; }
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/paper-card', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token },
+      body: JSON.stringify({ phone: phone, restaurant_id: _store, last_box: l, stamps: st, confirm_again: !!again }), cache: 'no-store'
+    });
+    var data = {}; try { data = await res.json(); } catch (e) {}
+    if (res.status === 409 && data.already) {
+      if (confirm('⚠️ ' + (data.error || 'Carta già trasferita') + '.\n\nÈ un\'altra carta di carta? Premi OK solo se il cliente ha davvero una seconda carta.')) { if (b) { b.disabled = false; b.textContent = 'Trasferisci punti'; } return paperGo(true); }
+    } else if (res.status === 404) {
+      showErr('paper-err', 'Cliente non trovato: prima deve registrarsi nella pagina FEDELTÀ');
+    } else if (!res.ok) {
+      showErr('paper-err', data.error || ('Errore ' + res.status));
+    } else {
+      if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: '+' + data.points_added + ' pt carta di carta · ' + phone, ts: Date.now() });
+      document.getElementById('paper-res').innerHTML = '<div class="disp">'
+        + '<div class="dp-tag">📇 Carta trasferita · ' + st + ' timbri</div>'
+        + ptsLineHTML(data.points_added, data.total_points, 'punti', '•••• ' + phone.slice(-4) + (data.name ? ' · ' + data.name : ''))
+        + tierLine(data.tier)
+        + '<div class="dp-who" style="margin-top:6px"><b>Scrivi «DIGITALE» sulla carta di carta o ritirala.</b></div></div>';
+      ['paper-phone', 'paper-last', 'paper-stamps'].forEach(function(id){ document.getElementById(id).value = ''; });
+      paperCalc();
+      try { renderUndoBanner(); } catch (e) {}
+    }
+  } catch (e) { showErr('paper-err', 'Errore di connessione'); }
+  if (b) { b.disabled = false; b.textContent = 'Trasferisci punti'; }
+}
 
 // ════════════════════════════════════════
 //  v5.10 · 积分框光标：新客人自动对准、加完跳下一位、Tab 跳下一位
@@ -2817,7 +2907,7 @@ async function ckAward(id) {
     var _ckEl = document.getElementById('ck-toast');
     if (_ckEl) {
       clearTimeout(ckToast._t);
-      dispSet('<div class="dp-tag">⭐ Punti aggiunti' + (eurMode ? ' · € ' + amt.toFixed(2).replace('.', ',') : '') + '</div>' + ptsLineHTML(pts, data.total_points, 'aggiunti ora', '•••• ' + String(ph).slice(-4) + (data.name ? ' · ' + data.name : '')));   // v5.7: 一行小显示
+      dispSet('<div class="dp-tag">⭐ Punti aggiunti' + (eurMode ? ' · € ' + amt.toFixed(2).replace('.', ',') : '') + '</div>' + ptsLineHTML(pts, data.total_points, 'aggiunti ora', '•••• ' + String(ph).slice(-4) + (data.name ? ' · ' + data.name : '')) + tierLine(data.tier));   // v5.7: 一行小显示；v5.13: 等级
     }
     if (isLocal) { _ckLocal = _ckLocal.filter(function(r){ return String(r.id) !== id; }); ckLocalSave(); }
     else _ckRows = _ckRows.filter(function(r){ return String(r.id) !== id; });

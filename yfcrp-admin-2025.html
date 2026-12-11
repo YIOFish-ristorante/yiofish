@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.64.0</title>
+<title>Yio Fish Admin v5.65.0</title>
 <script>
-/* admin v5.64.0: 会员积分记录里，按金额加的那几笔在积分下面显示消费金额（€ 39,50）；需 Worker v5.53.0
+/* admin v5.65.0: 🏅 会员等级——Fedeltà 新标签「🏅 Livelli」（超管：门槛、重新计算）；会员名单加等级列和按等级筛选；客人详情显示等级、12 个月积分/次数，超管可手动给等级（需 Worker v5.54.0 + SQL_livelli.sql）
+   admin v5.64.0: 会员积分记录里，按金额加的那几笔在积分下面显示消费金额（€ 39,50）；需 Worker v5.53.0
    admin v5.63.0: 🧾 Ordini asporto · 外卖订单记录（侧栏新页 + Fedeltà 里原「Asporto da confermare」换成它；需 Worker v5.51.0 + SQL_ordini_asporto.sql）
    admin v5.62.0: 🏪 Info 加「Presentazione · 店铺介绍」（顾客页 v1.77.4 读取；需 SQL_presentazione.sql）；保存餐厅信息不再清空地址 */
 /* admin v5.61.1: BOX 页切换店铺后重新读当前店的 BOX（以前列表停在上一家店，编辑会把 BOX 改到别的店）；BOX 页标题大字显示店名 */
@@ -297,7 +298,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.64.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.65.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -353,7 +354,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.64.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.65.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -777,7 +778,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.64.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.65.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1775,7 +1776,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.64.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.65.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -5418,6 +5419,7 @@ async function renderLoyaltyPage() {
     + '<div class="page-head"><div><h1>⭐ Fedeltà · 积分</h1><p>Gestione punti fedeltà clienti · 三家店通用</p></div></div>'
     + '<div id="ly-tabs" class="ly-tabs"></div>'   // v5.59.0: 分标签
 
+    + '<div class="ly-pane" data-lytab="livelli"><div id="tier-box"></div></div>'   // v5.65.0
     + '<div class="ly-pane" data-lytab="regole">'
     // ── 积分设置区块（仅 super_admin）──
     + (CURRENT_ROLE === 'super' ? '<div class="card" style="padding:18px 22px;margin-bottom:20px;border-left:3px solid #d4af37">'
@@ -5513,6 +5515,7 @@ async function renderLoyaltyPage() {
     + '</div>'   // v5.59.0: 最后一个 ly-pane
   + '</div>';
   lyRenderTabs();   // v5.59.0
+  if (_lyTab === 'livelli') tierLoadConfig();   // v5.65.0
 
   // 加载积分设置
   if (CURRENT_ROLE === 'super') loadLoyaltySettings();
@@ -5530,7 +5533,7 @@ try { _lyTab = sessionStorage.getItem('yf_ly_tab') || 'clienti'; } catch (e) {}
 function lyRenderTabs() {
   var bar = document.getElementById('ly-tabs'); if (!bar) return;
   var tabs = [['clienti', '👥 Clienti · 客人'], ['pending', '🧾 Ordini asporto · 外卖订单']];   // v5.63.0: 原「外卖待确认积分」换成订单记录
-  if (CURRENT_ROLE === 'super') tabs.push(['premi', '🎁 Premi · 奖品目录'], ['regole', '⚙️ Regole · 积分规则']);
+  if (CURRENT_ROLE === 'super') tabs.push(['livelli', '🏅 Livelli · 会员等级'], ['premi', '🎁 Premi · 奖品目录'], ['regole', '⚙️ Regole · 积分规则']);
   if (!tabs.some(function(t){ return t[0] === _lyTab; })) _lyTab = 'clienti';
   bar.innerHTML = tabs.map(function(t){
     return '<button type="button" class="ly-tab' + (t[0] === _lyTab ? ' on' : '') + '" onclick="lySwitchTab(\'' + t[0] + '\')">' + t[1] + '</button>';
@@ -5543,6 +5546,7 @@ function lySwitchTab(t) {
   _lyTab = t;
   try { sessionStorage.setItem('yf_ly_tab', t); } catch (e) {}
   lyRenderTabs();
+  if (t === 'livelli') tierLoadConfig();   // v5.65.0
 }
 
 async function runExpirePoints() {
@@ -5868,6 +5872,7 @@ async function lyLoadCustomerByPhone(phone) {
     if (!res.ok) { toast('❌ ' + (data.error || 'Errore')); return; }
     if (data.customer) {
       _loyaltyCustomer = data.customer;
+      _lyDetailTier = data.tier || null;   // v5.65.0
       renderCustomerDetail(data.customer, data.transactions || []);
       return;
     }
@@ -6052,6 +6057,7 @@ function renderCustomerDetail(customer, transactions) {
       + '</div>'
     + '</div>'
 
+    + tierDetailHTML(customer)   // v5.65.0 等级
     // PIN 安全状态 + 重置
     + '<div style="background:var(--bg);border-radius:var(--r);padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'
       + '<div>'
@@ -6697,6 +6703,8 @@ function lyFilterStore(rid) {
 }
 
 // 排序：点击表头切换。同列再点切换升降序
+var _lyTierFilter = '';   // v5.65.0
+function lyFilterTier(t) { _lyTierFilter = t; renderLoyaltyList(); }
 function lySortBy(key) {
   if (_lySortKey === key) {
     _lySortDir = (_lySortDir === 'asc') ? 'desc' : 'asc';
@@ -6705,6 +6713,131 @@ function lySortBy(key) {
     _lySortDir = (key === 'total_points' || key === 'created_at') ? 'desc' : 'asc';
   }
   renderLoyaltyList();
+}
+
+// ════════════════════════════════════════════════════════════
+// v5.65.0 · 🏅 会员等级（Worker v5.54.0）
+// ════════════════════════════════════════════════════════════
+var TIER_INFO = { classic: ['CLASSIC', '#2e6b4f', '🟢'], silver: ['SILVER', '#7d8894', '⚪'], gold: ['GOLD', '#b8902e', '🟡'], diamond: ['DIAMOND', '#5a76a8', '💎'] };
+var TIER_KEYS = ['classic', 'silver', 'gold', 'diamond'];
+function tierOfRow(c) {   // 名单用：保存的等级（保留期 / 手动）
+  var now = Date.now(), t = 'classic', r = function(x){ return TIER_KEYS.indexOf(x); };
+  if (c && c.tier_kept && c.tier_kept_until && new Date(c.tier_kept_until).getTime() > now && r(c.tier_kept) > r(t)) t = c.tier_kept;
+  if (c && c.tier_override && c.tier_override_until && new Date(c.tier_override_until).getTime() > now && r(c.tier_override) > r(t)) t = c.tier_override;
+  return t;
+}
+function tierBadgeAdm(t) {
+  var I = TIER_INFO[t] || TIER_INFO.classic;
+  return '<span style="display:inline-block;font-size:10px;font-weight:700;letter-spacing:1px;border-radius:9px;padding:1px 8px;border:1px solid ' + I[1] + ';color:' + I[1] + ';white-space:nowrap">' + I[2] + ' ' + I[0] + '</span>';
+}
+var _tierCfg = null;
+async function tierLoadConfig() {
+  var box = document.getElementById('tier-box'); if (!box) return;
+  box.innerHTML = '<div class="card" style="padding:16px 20px">Caricamento… · 加载中…</div>';
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var r = await fetch(WORKER_URL + '/loyalty/tiers/config', { headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (r.status === 404 && !j.config) { box.innerHTML = '<div class="card" style="padding:16px 20px;color:#c0392b">⚠️ Worker 还是旧版本：请先部署 Worker v5.54.0。</div>'; return; }
+    if (!r.ok) { box.innerHTML = '<div class="card" style="padding:16px 20px;color:#c0392b">❌ ' + _lyEsc(j.error || ('HTTP ' + r.status)) + '</div>'; return; }
+    _tierCfg = j.config; tierRenderConfig();
+  } catch (e) { box.innerHTML = '<div class="card" style="padding:16px 20px;color:#c0392b">❌ ' + _lyEsc(e.message) + '</div>'; }
+}
+function tierRenderConfig() {
+  var box = document.getElementById('tier-box'); if (!box || !_tierCfg) return;
+  var L = _tierCfg.levels, inp = 'width:80px;padding:6px 8px;border:1px solid var(--border2);border-radius:var(--r);font-size:14px;background:var(--surface);text-align:center';
+  var row = function(k){ return '<tr><td style="padding:8px 6px">' + tierBadgeAdm(k) + '</td>'
+    + '<td style="padding:8px 6px"><input type="number" min="0" id="tc-' + k + '-p" value="' + L[k].points + '" style="' + inp + '"></td>'
+    + '<td style="padding:8px 6px"><input type="number" min="0" id="tc-' + k + '-v" value="' + L[k].visits + '" style="' + inp + '"></td></tr>'; };
+  box.innerHTML = '<div class="card" style="padding:18px 22px;margin-bottom:16px;border-left:3px solid #d4af37">'
+    + '<div style="font-size:15px;font-weight:600;margin-bottom:6px">🏅 Soglie dei livelli · 等级门槛</div>'
+    + '<div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px">Ultimi 12 mesi, tutti e tre i ristoranti. Servono <b>entrambe</b> le condizioni (punti e visite). Ogni visita (stesso ristorante, stesso giorno) conta al massimo <b>' + _tierCfg.cap + '</b> punti per il livello (le tavolate grandi prendono tutti i punti, ma per il livello vale il massimo). CLASSIC = tutti i registrati.<br>最近 12 个月、三家店一起算；积分和次数两个条件都要满足；每次到店最多算 cap 分进等级。</div>'
+    + '<table style="border-collapse:collapse;font-size:13px"><thead><tr style="color:var(--muted);font-size:11px"><th></th><th style="padding:4px 6px">Punti · 分</th><th style="padding:4px 6px">Visite · 次</th></tr></thead><tbody>'
+    + row('silver') + row('gold') + row('diamond') + '</tbody></table>'
+    + '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted);align-items:center">'
+    +   '<label>Max punti per visita · 每次最多算 <input type="number" min="1" id="tc-cap" value="' + _tierCfg.cap + '" style="' + inp + ';width:70px"></label>'
+    +   '<label>Livello mantenuto per (giorni) · 保留天数 <input type="number" min="30" id="tc-keep" value="' + _tierCfg.keep_days + '" style="' + inp + ';width:80px"></label>'
+    + '</div>'
+    + '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" onclick="tierSaveConfig()">💾 Salva · 保存</button></div>'
+    + '</div>'
+    + '<div class="card" style="padding:18px 22px;border-left:3px solid #5a76a8">'
+    + '<div style="font-size:15px;font-weight:600;margin-bottom:6px">🔄 Ricalcola i livelli di tutti · 全部重新计算</div>'
+    + '<div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px">Da fare <b>una volta al lancio</b> e dopo aver cambiato le soglie. Ogni cliente viene comunque ricalcolato da solo quando apre la carta o riceve punti. Chi ha già un livello lo mantiene fino alla scadenza.<br>上线时按一次；改了门槛以后也按一次。平时客人打开卡片或加分时会自动重新算。</div>'
+    + '<button class="btn btn-sm" style="border:1px solid var(--border2)" id="tier-rc-btn" onclick="tierRecomputeAll()">▶️ Avvia · 开始</button>'
+    + '<div id="tier-rc-out" style="margin-top:12px;font-size:13px"></div>'
+    + '</div>';
+}
+async function tierSaveConfig() {
+  var g = function(id){ return parseInt((document.getElementById(id) || {}).value, 10); };
+  var cfg = { cap: g('tc-cap'), keep_days: g('tc-keep'), levels: {} };
+  ['silver', 'gold', 'diamond'].forEach(function(k){ cfg.levels[k] = { points: g('tc-' + k + '-p'), visits: g('tc-' + k + '-v') }; });
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var r = await fetch(WORKER_URL + '/loyalty/tiers/config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ config: cfg }), cache: 'no-store' });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (j.need_sql) { toast('⚠️ 请先在 Supabase 跑 SQL_livelli.sql'); return; }
+    if (!r.ok) { toast('❌ ' + (j.error || 'Errore')); return; }
+    _tierCfg = j.config; tierRenderConfig(); toast('✅ Salvato · 已保存 — premi «Ricalcola» per aggiornare tutti');
+  } catch (e) { toast('❌ ' + e.message); }
+}
+async function tierRecomputeAll() {
+  var btn = document.getElementById('tier-rc-btn'), out = document.getElementById('tier-rc-out');
+  if (btn) btn.disabled = true;
+  var off = 0, tot = { classic: 0, silver: 0, gold: 0, diamond: 0 }, n = 0, upd = 0;
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    for (var guard = 0; guard < 200; guard++) {
+      var r = await fetch(WORKER_URL + '/loyalty/tiers/recompute', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ offset: off }), cache: 'no-store' });
+      var j = {}; try { j = await r.json(); } catch (e) {}
+      if (j.need_sql) { out.innerHTML = '<span style="color:#c0392b">⚠️ 请先在 Supabase 跑 SQL_livelli.sql</span>'; break; }
+      if (!r.ok) { out.innerHTML = '<span style="color:#c0392b">❌ ' + _lyEsc(j.error || ('HTTP ' + r.status)) + '</span>'; break; }
+      n += j.processed || 0; upd += j.updated || 0;
+      Object.keys(j.counts || {}).forEach(function(k){ tot[k] = (tot[k] || 0) + j.counts[k]; });
+      out.innerHTML = 'In corso… · 进行中… ' + n + ' clienti';
+      if (j.done) {
+        out.innerHTML = '✅ Fatto · 完成：' + n + ' clienti · ' + upd + ' aggiornati<br>'
+          + TIER_KEYS.map(function(k){ return tierBadgeAdm(k) + ' <b>' + (tot[k] || 0) + '</b>'; }).join(' &nbsp; ');
+        _lyListData = []; break;
+      }
+      off = j.next_offset;
+    }
+  } catch (e) { out.innerHTML = '<span style="color:#c0392b">❌ ' + _lyEsc(e.message) + '</span>'; }
+  if (btn) btn.disabled = false;
+}
+var _lyDetailTier = null;
+function tierDetailHTML(customer) {
+  var t = _lyDetailTier;
+  if (!t) return '';
+  var I = TIER_INFO[t.tier] || TIER_INFO.classic;
+  var h = '<div style="background:var(--bg);border-radius:var(--r);padding:14px;margin-bottom:14px">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div>'
+    + '<div style="font-size:12px;font-weight:600">🏅 Livello · 等级 &nbsp;' + tierBadgeAdm(t.tier) + '</div>'
+    + '<div style="font-size:11px;color:var(--muted);margin-top:4px">Ultimi 12 mesi: <b>' + (t.points_12m || 0) + '</b> punti livello · <b>' + (t.visits_12m || 0) + '</b> visite'
+    + (t.next ? ' · per ' + TIER_INFO[t.next.tier][0] + ' mancano ' + t.next.points + ' pt + ' + t.next.visits + ' visite' : '')
+    + (t.kept_until ? ' · mantenuto fino al ' + new Date(t.kept_until).toLocaleDateString('it-IT') : '')
+    + (t.override_until ? ' · <b>assegnato a mano</b> fino al ' + new Date(t.override_until).toLocaleDateString('it-IT') : '') + '</div></div>';
+  if (CURRENT_ROLE === 'super') {
+    h += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
+      + '<select id="tier-ov" style="padding:5px 8px;border:1px solid var(--border2);border-radius:var(--r);background:var(--surface);font-size:12px"><option value="silver">SILVER</option><option value="gold">GOLD</option><option value="diamond">DIAMOND</option></select>'
+      + '<select id="tier-ov-m" style="padding:5px 8px;border:1px solid var(--border2);border-radius:var(--r);background:var(--surface);font-size:12px"><option value="12">12 mesi</option><option value="6">6 mesi</option><option value="3">3 mesi</option></select>'
+      + '<button class="btn btn-sm btn-gold" onclick="tierOverride(' + customer.id + ',true)">Assegna · 手动给</button>'
+      + (t.override_until ? '<button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="tierOverride(' + customer.id + ',false)">Rimuovi · 取消</button>' : '')
+      + '</div>';
+  }
+  return h + '</div></div>';
+}
+async function tierOverride(id, on) {
+  var t = on ? document.getElementById('tier-ov').value : null, m = on ? parseInt(document.getElementById('tier-ov-m').value, 10) : 12;
+  if (on && !confirm('Assegnare ' + TIER_INFO[t][0] + ' per ' + m + ' mesi a questo cliente?\n手动给这个客人 ' + TIER_INFO[t][0] + '，' + m + ' 个月？')) return;
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var r = await fetch(WORKER_URL + '/loyalty/tiers/override', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ customer_id: id, tier: t, months: m }), cache: 'no-store' });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (j.need_sql) { toast('⚠️ 请先在 Supabase 跑 SQL_livelli.sql'); return; }
+    if (!r.ok) { toast('❌ ' + (j.error || 'Errore')); return; }
+    toast(on ? '✅ Livello assegnato' : '✅ Livello manuale rimosso');
+    if (_loyaltyCustomer && _loyaltyCustomer.phone) lyLoadCustomerByPhone(_loyaltyCustomer.phone);
+  } catch (e) { toast('❌ ' + e.message); }
 }
 
 function renderLoyaltyList() {
@@ -6724,6 +6857,9 @@ function renderLoyaltyList() {
     if (!_lyStoreFilter) return true;
     return (c.main_store || '') === _lyStoreFilter;
   });
+  var tierCounts = { classic: 0, silver: 0, gold: 0, diamond: 0 };   // v5.65.0
+  filtered.forEach(function(c){ tierCounts[tierOfRow(c)]++; });
+  if (_lyTierFilter) filtered = filtered.filter(function(c){ return tierOfRow(c) === _lyTierFilter; });
   var invalidCount = _lyListData.filter(function(c){ return !lyPhoneValid(c.phone); }).length;
 
   // 排序
@@ -6776,12 +6912,17 @@ function renderLoyaltyList() {
       + '</div>';
   }
 
+  filterBar += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center"><span style="font-size:11px;color:var(--muted)">Livello · 等级:</span>'
+    + '<button onclick="lyFilterTier(\'\')" style="' + _pill + (_lyTierFilter === '' ? 'background:var(--gold);color:#1a1510' : 'background:transparent;color:var(--muted)') + '">Tutti</button>'
+    + TIER_KEYS.map(function(k){ return '<button onclick="lyFilterTier(\'' + k + '\')" style="' + _pill + (_lyTierFilter === k ? 'background:var(--gold);color:#1a1510' : 'background:transparent;color:var(--muted)') + '">' + TIER_INFO[k][2] + ' ' + TIER_INFO[k][0] + ' (' + tierCounts[k] + ')</button>'; }).join('')
+    + '</div>';
   listEl.innerHTML = filterBar
     + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">'
     + '<thead><tr style="border-bottom:2px solid var(--border)">'
       + '<th style="text-align:left;'+thBase+'" onclick="lySortBy(\'name\')">Nome ' + arrow('name') + '</th>'
       + '<th style="text-align:left;'+thBase+'" onclick="lySortBy(\'phone\')">Telefono ' + arrow('phone') + '</th>'
       + '<th style="text-align:left;'+thBase+'" onclick="lySortBy(\'main_store\')">Negozio ' + arrow('main_store') + '</th>'
+      + '<th style="text-align:left;'+thBase+'">Livello</th>'
       + '<th style="text-align:right;'+thBase+'" onclick="lySortBy(\'total_points\')">Punti ' + arrow('total_points') + '</th>'
       + '<th style="text-align:right;'+thBase+'" onclick="lySortBy(\'created_at\')">Dal ' + arrow('created_at') + '</th>'
     + '</tr></thead><tbody>'
@@ -6792,6 +6933,7 @@ function renderLoyaltyList() {
             + (lyPhoneValid(c.phone) ? '' : ' <span style="font-size:10px;background:rgba(192,57,43,.15);color:#c0392b;border:1px solid rgba(192,57,43,.35);border-radius:3px;padding:0 5px;vertical-align:1px">non valido</span>')
           + '</td>'
           + '<td style="padding:8px 4px;font-size:12px" title="Punti accumulati per negozio">' + lyStoreCell(c) + '</td>'
+          + '<td style="padding:8px 4px">' + tierBadgeAdm(tierOfRow(c)) + '</td>'
           + '<td style="padding:8px 4px;text-align:right;font-weight:600;color:#d4af37">' + c.total_points + '</td>'
           + '<td style="padding:8px 4px;text-align:right;color:var(--muted);font-size:11px">' + new Date(c.created_at).toLocaleDateString('it-IT') + '</td>'
         + '</tr>';

@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YIO Fish · Programma Fedeltà e Privacy</title>
-<!-- loyalty-rules v2.2 · 2026-12-09: 隐私联系方式改为 yiofishcarpi@gmail.com / WhatsApp 339 140 6020
+<!-- loyalty-rules v2.3 · 2026-12-11: 🏅 Livelli（#livelli）：CLASSIC / SILVER / GOLD / DIAMOND，门槛从 Worker /public/loyalty/tiers 读
+     loyalty-rules v2.2 · 2026-12-09: 隐私联系方式改为 yiofishcarpi@gmail.com / WhatsApp 339 140 6020
      loyalty-rules v2.1 · 2026-12-09: 隐私说明按店写 Titolare（Carpi/Legnago = YIOFISH S.R.L.，Imola = SUSHI999 IMOLA S.R.L.）
      loyalty-rules v2.0 · 2026-12-09: 规则更新（FEDELTÀ 按钮、8 位兑换码、积分在核销时才扣）+ 奖品说明 + 🔒 Privacy 隐私说明（#privacy） -->
 <link rel="icon" type="image/png" href="icon.png">
@@ -139,6 +140,26 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
     </div>
   </div>
 
+  <!-- 会员等级 -->
+  <div class="section" id="livelli">
+    <div class="section-title">🏅 Livelli · CLASSIC · SILVER · GOLD · DIAMOND</div>
+    <div class="rule-text" style="margin-bottom:10px">Più vieni a trovarci, più sale il tuo livello. Contano gli <strong>ultimi 12 mesi</strong>, in tutti e tre i ristoranti YIO Fish. Servono <strong>entrambe</strong> le condizioni: punti e visite.</div>
+    <div id="lv-table">
+      <div class="rule-row"><div class="rule-icon">🟢</div><div class="rule-text"><strong>CLASSIC</strong> · subito, con la registrazione</div></div>
+      <div class="rule-row"><div class="rule-icon">⚪</div><div class="rule-text"><strong>SILVER</strong> · <span data-lv="silver">30 punti e 3 visite</span></div></div>
+      <div class="rule-row"><div class="rule-icon">🟡</div><div class="rule-text"><strong>GOLD</strong> · <span data-lv="gold">60 punti e 6 visite</span></div></div>
+      <div class="rule-row"><div class="rule-icon">💎</div><div class="rule-text"><strong>DIAMOND</strong> · <span data-lv="diamond">100 punti e 10 visite</span></div></div>
+    </div>
+    <div class="highlight-box">
+      <div class="desc" style="margin-top:0">
+        • Per il livello ogni visita conta al massimo <b data-lv="cap">30</b> punti (i punti in più restano comunque sul tuo conto).<br>
+        • Una volta raggiunto, il livello resta valido almeno <b data-lv="keep">12 mesi</b>.<br>
+        • Hai ancora la carta fedeltà di carta? Portala alla cassa: i punti e i timbri passano sulla carta digitale e contano per il livello.<br>
+        • Nella pagina ⭐ FEDELTÀ vedi quanto ti manca per il livello successivo.
+      </div>
+    </div>
+  </div>
+
   <!-- 积分有效期 -->
   <div class="section">
     <div class="section-title">⏳ Scadenza dei punti</div>
@@ -246,5 +267,21 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <span style="font-size:10px;letter-spacing:1px">YIOFISH S.R.L. · P.IVA 03991800362 · SUSHI999 IMOLA S.R.L. · C.F. 04329441200 · yio.it</span>
 </div>
 
+<script>
+// 门槛从系统读（后台改了这里自动跟着变）
+(function(){
+  try {
+    fetch('/api/public/loyalty/tiers', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.levels) return;
+      ['silver','gold','diamond'].forEach(function(k){
+        var l = d.levels[k], el = document.querySelector('[data-lv="' + k + '"]');
+        if (l && el) el.textContent = l.points + ' punti e ' + l.visits + ' visite';
+      });
+      var c = document.querySelector('[data-lv="cap"]'); if (c && d.cap) c.textContent = d.cap;
+      var k2 = document.querySelector('[data-lv="keep"]'); if (k2 && d.keep_days) k2.textContent = Math.round(d.keep_days / 30.4) + ' mesi';
+    }).catch(function(){});
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
