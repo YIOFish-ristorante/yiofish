@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YIO Fish · Programma Fedeltà e Privacy</title>
-<!-- loyalty-rules v2.5 · 2026-12-11: 生日礼改成奖品池里的奖品（每个等级最多几份 + 哪些奖品），从 /public/loyalty/tiers 的 birthday.items 读
+<!-- loyalty-rules v2.6 · 2026-12-11: 生日礼条件显示人数（tavolo da N persone o conto da € X）
+     loyalty-rules v2.5 · 2026-12-11: 生日礼改成奖品池里的奖品（每个等级最多几份 + 哪些奖品），从 /public/loyalty/tiers 的 birthday.items 读
      loyalty-rules v2.4 · 2026-12-11: 🎂 Regalo di compleanno（#compleanno）+ 🏅 Premi del livello：从 /public/loyalty/tiers 读，后台开通后才显示；Privacy 加生日（日+月）
      loyalty-rules v2.3 · 2026-12-11: 🏅 Livelli（#livelli）：CLASSIC / SILVER / GOLD / DIAMOND，门槛从 Worker /public/loyalty/tiers 读
      loyalty-rules v2.2 · 2026-12-09: 隐私联系方式改为 yiofishcarpi@gmail.com / WhatsApp 339 140 6020
@@ -313,7 +314,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
           var mx = (B.max || {})[k] || 0;
           var it = (B.items || []).filter(function(x){ return x.tiers && x.tiers[k]; });
           if (!mx || !it.length) return;
-          var t = 'Scegli <strong>' + mx + '</strong> regal' + (mx === 1 ? 'o' : 'i') + ' tra:<br>' + it.map(function(x){ var q = x.tiers[k]; return '• ' + esc(x.name) + (q.qty > 1 ? ' ×' + q.qty : '') + (q.min > 0 ? ' <span style="color:var(--muted)">(con un conto da ' + eur(q.min) + ')</span>' : ''); }).join('<br>');
+          var t = 'Scegli <strong>' + mx + '</strong> regal' + (mx === 1 ? 'o' : 'i') + ' tra:<br>' + it.map(function(x){ var q = x.tiers[k]; return '• ' + esc(x.name) + (q.qty > 1 ? ' ×' + q.qty : '') + ((q.people > 0 || q.min > 0) ? ' <span style="color:var(--muted)">(' + [q.people > 0 ? 'tavolo da ' + q.people + ' persone' : '', q.min > 0 ? 'conto da ' + eur(q.min) : ''].filter(Boolean).join(' o ') + ')</span>' : ''); }).join('<br>');
           rows += '<div class="rule-row"><div class="rule-icon">' + ICON[k] + '</div><div class="rule-text"><strong>' + k.toUpperCase() + '</strong><br>' + t + '</div></div>';
         });
         document.getElementById('bd-table').innerHTML = rows;

@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.67.0</title>
+<title>Yio Fish Admin v5.68.0</title>
 <script>
-/* admin v5.67.0: 🎂 生日礼改成奖品池里的奖品——编辑奖品多一块「🎂 Regalo di compleanno」（等级 / 份数 / 最低消费 / 只当生日礼）；「🏅 Livelli」里改成每个等级一共最多几份；需 Worker v5.56.0 + SQL_compleanno_premi.sql
+/* admin v5.68.0: 🎂 奖品的生日礼多一栏「Da persone · 几人起」，和最低消费达到一个就行（需 Worker v5.57.0）
+   admin v5.67.0: 🎂 生日礼改成奖品池里的奖品——编辑奖品多一块「🎂 Regalo di compleanno」（等级 / 份数 / 最低消费 / 只当生日礼）；「🏅 Livelli」里改成每个等级一共最多几份；需 Worker v5.56.0 + SQL_compleanno_premi.sql
    admin v5.66.0: 🎂 生日礼 + 🏅 等级专属奖品——「🏅 Livelli」里设置哪些店开通、前后几天、各等级礼物（按消费金额 2 档）和专属奖品（每年几次）；客人详情显示生日（超管可改 / 删）和领过的礼物；需 Worker v5.55.0 + SQL_compleanno.sql
    admin v5.65.0: 🏅 会员等级——Fedeltà 新标签「🏅 Livelli」（超管：门槛、重新计算）；会员名单加等级列和按等级筛选；客人详情显示等级、12 个月积分/次数，超管可手动给等级（需 Worker v5.54.0 + SQL_livelli.sql）
    admin v5.64.0: 会员积分记录里，按金额加的那几笔在积分下面显示消费金额（€ 39,50）；需 Worker v5.53.0
@@ -300,7 +301,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.67.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.68.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -356,7 +357,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.67.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.68.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -780,7 +781,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.67.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.68.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1778,7 +1779,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.67.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.68.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -6284,7 +6285,7 @@ function renderRewardsAdmin() {
         + '<div style="font-size:13px;font-weight:600">' + _lyEsc(r.name) + '</div>'
         + '<div style="font-size:11px;color:var(--gold);margin-top:2px">' + _lyEsc(r.points_cost) + ' pt · ' + rwCatLabel(r.category) + ' · ' + scope + dates + '</div>'
         + '<div style="font-size:11px;margin-top:3px">📦 ' + stockTxt + '</div>'
-        + (r.birthday && r.birthday.tiers ? '<div style="font-size:11px;margin-top:3px;color:#c0577a">🎂 ' + (r.birthday.only ? '<b>solo compleanno</b> · ' : '') + TIER_KEYS.filter(function(k){ return r.birthday.tiers[k]; }).map(function(k){ var t = r.birthday.tiers[k]; return TIER_INFO[k][0] + ' ×' + t.qty + (t.min ? ' (€ ' + t.min + ')' : ''); }).join(' · ') + '</div>' : '')
+        + (r.birthday && r.birthday.tiers ? '<div style="font-size:11px;margin-top:3px;color:#c0577a">🎂 ' + (r.birthday.only ? '<b>solo compleanno</b> · ' : '') + TIER_KEYS.filter(function(k){ return r.birthday.tiers[k]; }).map(function(k){ var t = r.birthday.tiers[k]; return TIER_INFO[k][0] + ' ×' + t.qty + ((t.people || t.min) ? ' (' + [t.people ? t.people + ' pers.' : '', t.min ? '€ ' + t.min : ''].filter(Boolean).join(' o ') + ')' : ''); }).join(' · ') + '</div>' : '')
       + '</div>'
       + '<div style="display:flex;gap:6px;flex-shrink:0">'
         + '<button class="btn btn-sm" style="border:1px solid var(--border2);font-size:11px" onclick="openRewardForm(' + i + ')">✏️</button>'
@@ -6553,12 +6554,13 @@ function rwBdFormHTML(r, inp, lab) {
     return '<tr><td style="' + cell + '">' + tierBadgeAdm(k) + '</td>'
       + '<td style="' + cell + ';text-align:center"><input type="checkbox" id="rf-bd-' + k + '"' + (t ? ' checked' : '') + ' style="width:18px;height:18px"></td>'
       + '<td style="' + cell + '"><input id="rf-bd-' + k + '-q" type="number" min="1" max="10" value="' + (t ? t.qty : 1) + '" style="' + inp + ';width:64px;text-align:center"></td>'
-      + '<td style="' + cell + '"><input id="rf-bd-' + k + '-m" type="text" inputmode="decimal" value="' + (t && t.min ? _lyEsc(String(t.min)) : '') + '" placeholder="0" style="' + inp + ';width:84px;text-align:center"></td></tr>';
+      + '<td style="' + cell + '"><input id="rf-bd-' + k + '-p" type="number" min="0" max="50" value="' + (t && t.people ? t.people : '') + '" placeholder="–" style="' + inp + ';width:64px;text-align:center"></td>'
+      + '<td style="' + cell + '"><input id="rf-bd-' + k + '-m" type="text" inputmode="decimal" value="' + (t && t.min ? _lyEsc(String(t.min)) : '') + '" placeholder="–" style="' + inp + ';width:84px;text-align:center"></td></tr>';
   }).join('');
   return '<div style="margin-top:16px;padding:12px 14px;border:1px solid rgba(224,122,156,.5);border-radius:var(--r);background:rgba(224,122,156,.05)">'
     + '<div style="font-size:13px;font-weight:600">🎂 Regalo di compleanno · 生日礼</div>'
-    + '<div style="font-size:11px;color:var(--muted);margin:4px 0 8px;line-height:1.5">勾选的等级在生日期间可以<b>免费</b>领这个奖品（客人在奖品池里用 0 积分兑换，或员工结账时直接送）。<br>Quantità = 这个奖品最多领几份；Conto da € = 账单要满多少（员工在收银台判断，0 或空 = 不限）。<br>每个等级一共最多领几份，在「🏅 Livelli → 🎂 Regalo di compleanno」里设。</div>'
-    + '<table style="border-collapse:collapse"><thead><tr style="font-size:11px;color:var(--muted);text-align:left"><th></th><th style="' + cell + '">Gratis</th><th style="' + cell + '">Quantità · 份数</th><th style="' + cell + '">Conto da € · 满多少</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    + '<div style="font-size:11px;color:var(--muted);margin:4px 0 8px;line-height:1.5">勾选的等级在生日期间可以<b>免费</b>领这个奖品（客人在奖品池里用 0 积分兑换，或员工结账时直接送）。<br>Quantità = 这个奖品最多领几份；Da persone = 几个人一起吃才送；Conto da € = 账单要满多少。人数和金额<b>达到一个就行</b>，员工在收银台判断；都空 = 不限。<br>每个等级一共最多领几份，在「🏅 Livelli → 🎂 Regalo di compleanno」里设。</div>'
+    + '<table style="border-collapse:collapse"><thead><tr style="font-size:11px;color:var(--muted);text-align:left"><th></th><th style="' + cell + '">Gratis</th><th style="' + cell + '">Quantità · 份数</th><th style="' + cell + '">Da persone · 几人起</th><th style="' + cell + '">Conto da € · 满多少</th></tr></thead><tbody>' + rows + '</tbody></table>'
     + '<label style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:8px"><input type="checkbox" id="rf-bd-only"' + (B.only ? ' checked' : '') + '> Solo come regalo di compleanno · 只当生日礼（不能用积分换；平时客人看不到）</label>'
     + '</div>';
 }
@@ -6569,10 +6571,11 @@ function rwBdRead() {
     var q = parseInt(document.getElementById('rf-bd-' + k + '-q').value, 10);
     var mRaw = String(document.getElementById('rf-bd-' + k + '-m').value || '').trim().replace(',', '.');
     var m = mRaw === '' ? 0 : parseFloat(mRaw);
-    if (!(q >= 1 && q <= 10) || isNaN(m) || m < 0) { bad = TIER_INFO[k][0]; return; }
-    tiers[k] = { qty: q, min: m };
+    var pRaw = String(document.getElementById('rf-bd-' + k + '-p').value || '').trim(), pp = pRaw === '' ? 0 : parseInt(pRaw, 10);
+    if (!(q >= 1 && q <= 10) || isNaN(m) || m < 0 || isNaN(pp) || pp < 0 || pp > 50) { bad = TIER_INFO[k][0]; return; }
+    tiers[k] = { qty: q, min: m, people: pp };
   });
-  if (bad) { toast('⚠️ 🎂 ' + bad + ': 份数 1–10，金额要是数字'); return false; }
+  if (bad) { toast('⚠️ 🎂 ' + bad + ': 份数 1–10，人数 0–50，金额要是数字'); return false; }
   var only = !!(document.getElementById('rf-bd-only') || {}).checked;
   if (only && !Object.keys(tiers).length) { toast('⚠️ 🎂 勾了「只当生日礼」就要至少勾一个等级'); return false; }
   return Object.keys(tiers).length ? { only: only, tiers: tiers } : null;

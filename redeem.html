@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.16: 🎂 生日礼条件可以是「tavolo da N persone」或「conto da € X」，达到一个就行（需 Worker v5.57.0） */
 /* redeem v5.15: 🎂 生日礼改成奖品池里的奖品：加分后列出这个客人能领的生日奖品（已给 / 份数 / 金额不够会灰掉）；扫到生日兑换码显示「GRATIS · conto da € …」，确认后不扣积分（需 Worker v5.56.0） */
 /* redeem v5.14: 🎂 生日礼 + 🏅 等级专属奖品——加分后显示屏出现「🎁」按钮（按等级 / 消费金额分档），点了记一笔、可撤回；☰「🎂 Compleanno / Premi livello」查号码、登记生日（需 Worker v5.55.0） */
 /* redeem v5.13: 🏅 会员等级——加分后显示屏显示等级徽章，升级时提示「⬆️ Nuovo livello」；☰「📇 Carta di carta」纸卡转电子卡（最后一个章的格数 + 章数）（需 Worker v5.54.0） */
@@ -777,10 +778,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.15</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.16</div>
 
 <script>
-var APP_VERSION = 'v5.15';
+var APP_VERSION = 'v5.16';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -1357,7 +1358,7 @@ async function doVerify() {
       '<div class="reward-box">'
         + '<div class="reward-name">🎁 ' + _esc(data.reward_name) + '</div>'
         + (data.reward_description ? '<div class="reward-desc">' + _esc(data.reward_description) + '</div>' : '')
-        + (data.birthday ? '<div class="reward-pts">🎂 Regalo di compleanno · GRATIS' + (data.birthday.min > 0 ? ' · conto da ' + pkEur(data.birthday.min) : '') + '</div>' : '<div class="reward-pts">− ' + _esc(data.points_cost) + ' punti</div>')
+        + (data.birthday ? '<div class="reward-pts">🎂 Regalo di compleanno · GRATIS' + (pkCond(data.birthday.min, data.birthday.people) ? ' · ' + pkCond(data.birthday.min, data.birthday.people) : '') + '</div>' : '<div class="reward-pts">− ' + _esc(data.points_cost) + ' punti</div>')
         + '<div class="customer-info">👤 ' + _esc(data.customer_name || '—') + ' · 📱 ' + _esc(data.customer_phone) + '</div>'
       + '</div>'
       + '<div class="msg msg-info">⏱ Codice valido fino alle ' + expStr + '</div>';
@@ -2778,7 +2779,7 @@ async function rdVerify(code) {
     var _bd = data.birthday;   // v5.15: 🎂 生日礼兑换码
     dispSet('<div class="dp-tag">' + (_bd ? '🎂 Regalo di compleanno' : '🎁 Riscatto premio') + ' · codice ' + _esc(code) + '</div>'
       + '<div class="dp-rw">' + _esc(data.reward_name || '') + '</div>'
-      + (_bd ? '<div class="pk-bd" style="margin:6px 0"><b>GRATIS · livello ' + _esc(String(_bd.tier || '').toUpperCase()) + '</b>' + (_bd.min > 0 ? ' · <b style="color:var(--red)">solo con un conto da ' + pkEur(_bd.min) + '</b> — controlla il conto prima di confermare' : '') + '</div>' : '')
+      + (_bd ? '<div class="pk-bd" style="margin:6px 0"><b>GRATIS · livello ' + _esc(String(_bd.tier || '').toUpperCase()) + '</b>' + (pkCond(_bd.min, _bd.people) ? ' · <b style="color:var(--red)">solo con ' + pkCond(_bd.min, _bd.people) + '</b> — controlla prima di confermare' : '') + '</div>' : '')
       + '<div class="dp-who">' + (_bd ? '' : '<b style="color:var(--red)">−' + _esc(data.points_cost) + ' punti</b> · ') + '👤 ' + _esc(data.customer_name || '—') + ' · 📱 ' + _esc(data.customer_phone || '') + (exp ? ' · valido fino alle ' + exp : '') + '</div>'
       + '<div class="dp-btns"><button class="ck-ok" id="rd-ok" onclick="rdConfirm()">✅ Conferma riscatto</button><button class="ck-x" onclick="dispClear()">Annulla</button></div>', 'rw');
     var b = document.getElementById('rd-ok'); if (b) b.focus({ preventScroll: true });   // 回车 = 确认
@@ -2817,6 +2818,8 @@ async function rdConfirm() {
 //  加分后（或 ☰「Compleanno / Premi livello」查号码）显示：可以送的礼物按钮 → 点了记一笔（每年次数服务器把关）
 // ════════════════════════════════════════
 var _pkCtx = null;   // { customer_id, phone, name, amount, perks, box }
+// v5.16: 条件 = 几个人起 或 满多少 €（达到一个就行）
+function pkCond(min, people) { var p = []; if (people > 0) p.push('tavolo da ' + people + ' persone'); if (min > 0) p.push('conto da ' + pkEur(min)); return p.join(' o '); }
 var PK_MESI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 function pkEur(v) { v = Number(v) || 0; return '€ ' + (v % 1 ? v.toFixed(2).replace('.', ',') : String(v)); }
 function pkDM(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
@@ -2835,11 +2838,11 @@ function pkInnerHTML(P, amount, hideClaimed) {
     var items = b.items || [], hasAmt = amount !== null && amount !== undefined;
     h += '<div class="pk-bd"><div class="pk-t">🎂 ' + (b.today ? 'Oggi è il suo compleanno!' : 'Compleanno ' + _esc(bdLbl)) + ' · regali: ancora ' + b.left + ' su ' + b.max + '</div>';
     items.forEach(function(o){
-      var low = hasAmt && amount < o.min, dis = o.left <= 0 || o.sold_out || low;
-      var why = o.left <= 0 ? 'già dato' : (o.sold_out ? 'esaurito' : (low ? 'conto sotto ' + pkEur(o.min) : (o.min > 0 ? 'conto da ' + pkEur(o.min) : '')));
+      var low = hasAmt && o.min > 0 && !o.people && amount < o.min, dis = o.left <= 0 || o.sold_out || low;   // 设了人数 → 金额不够也可能人数够，由员工看
+      var why = o.left <= 0 ? 'già dato' : (o.sold_out ? 'esaurito' : (low ? 'conto sotto ' + pkEur(o.min) : pkCond(o.min, o.people)));
       h += '<button class="pk-btn' + (dis ? ' off' : '') + '"' + (dis ? ' disabled' : '') + ' onclick="pkClaim(\'birthday\',' + Number(o.reward_id) + ')">🎁 ' + _esc(o.name) + (o.qty > 1 ? ' <small>(' + o.used + '/' + o.qty + ')</small>' : '') + (why ? ' <small>' + _esc(why) + '</small>' : '') + '</button>';
     });
-    if (!hasAmt && items.some(function(o){ return o.min > 0; })) h += '<div class="pk-s">Controlla il conto del tavolo prima di dare il regalo.</div>';
+    if (items.some(function(o){ return o.people > 0 || (!hasAmt && o.min > 0); })) h += '<div class="pk-s">Controlla persone al tavolo / conto prima di dare il regalo (basta una delle due condizioni).</div>';
     h += '<div class="pk-s">Il cliente può anche prenderli dal Catalogo premi (codice gratis). Dolce già ordinato → toglilo dal conto (omaggio). Bottiglie: anche da portare a casa. 🔞 Alcolici solo a maggiorenni. Valido fino al ' + pkDM(b.until) + '.</div></div>';
   } else if (b.active && b.enabled_here && (b.claimed || []).length && !hideClaimed) {
     h += '<div class="pk-line">🎂 Regali di compleanno già dati: ' + b.claimed.map(function(c){ return _esc(c.gift || '') + ' (' + pkDate(c.at) + ')'; }).join(', ') + '</div>';
