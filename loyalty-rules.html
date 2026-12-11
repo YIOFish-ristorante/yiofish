@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YIO Fish · Programma Fedeltà e Privacy</title>
-<!-- loyalty-rules v2.4 · 2026-12-11: 🎂 Regalo di compleanno（#compleanno）+ 🏅 Premi del livello：从 /public/loyalty/tiers 读，后台开通后才显示；Privacy 加生日（日+月）
+<!-- loyalty-rules v2.5 · 2026-12-11: 生日礼改成奖品池里的奖品（每个等级最多几份 + 哪些奖品），从 /public/loyalty/tiers 的 birthday.items 读
+     loyalty-rules v2.4 · 2026-12-11: 🎂 Regalo di compleanno（#compleanno）+ 🏅 Premi del livello：从 /public/loyalty/tiers 读，后台开通后才显示；Privacy 加生日（日+月）
      loyalty-rules v2.3 · 2026-12-11: 🏅 Livelli（#livelli）：CLASSIC / SILVER / GOLD / DIAMOND，门槛从 Worker /public/loyalty/tiers 读
      loyalty-rules v2.2 · 2026-12-09: 隐私联系方式改为 yiofishcarpi@gmail.com / WhatsApp 339 140 6020
      loyalty-rules v2.1 · 2026-12-09: 隐私说明按店写 Titolare（Carpi/Legnago = YIOFISH S.R.L.，Imola = SUSHI999 IMOLA S.R.L.）
@@ -164,7 +165,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <!-- v2.4 生日礼 + 等级专属奖品（后台开通后才显示） -->
   <div class="section" id="compleanno" style="display:none">
     <div class="section-title">🎂 Regalo di compleanno</div>
-    <div class="rule-text" style="margin-bottom:10px">Inserisci giorno e mese del tuo compleanno nella pagina ⭐ FEDELTÀ (alla registrazione, oppure dopo con il tuo PIN). Per il tuo compleanno ti aspetta un regalo, in base al tuo livello:</div>
+    <div class="rule-text" style="margin-bottom:10px">Inserisci giorno e mese del tuo compleanno nella pagina ⭐ FEDELTÀ (alla registrazione, oppure dopo con il tuo PIN). Nei giorni del tuo compleanno trovi i regali nel <strong>🎁 Catalogo premi</strong> con il simbolo 🎂: li ritiri <strong>gratis</strong>, senza punti (oppure chiedi in cassa). In base al tuo livello:</div>
     <div id="bd-table"></div>
     <div class="highlight-box">
       <div class="desc" style="margin-top:0">
@@ -308,9 +309,11 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       var hasPerks = P && ['silver','gold','diamond'].some(function(k){ return (P[k] || []).length; });
       if (sec && B && (B.enabled_stores || []).length) {
         var rows = '';
-        ['classic','silver','gold','diamond'].forEach(function(k){
-          var g = (B.gifts || {})[k] || []; if (!g.length) return;
-          var t = g.map(function(o, i){ return (o.min > 0 ? 'con un conto da ' + eur(o.min) + ': ' : (i > 0 ? 'altrimenti: ' : '')) + '<strong>' + esc(o.text) + '</strong>'; }).join('<br>');
+        ['classic','silver','gold','diamond'].forEach(function(k){   // v2.5: 礼物 = 奖品池里设了生日的奖品
+          var mx = (B.max || {})[k] || 0;
+          var it = (B.items || []).filter(function(x){ return x.tiers && x.tiers[k]; });
+          if (!mx || !it.length) return;
+          var t = 'Scegli <strong>' + mx + '</strong> regal' + (mx === 1 ? 'o' : 'i') + ' tra:<br>' + it.map(function(x){ var q = x.tiers[k]; return '• ' + esc(x.name) + (q.qty > 1 ? ' ×' + q.qty : '') + (q.min > 0 ? ' <span style="color:var(--muted)">(con un conto da ' + eur(q.min) + ')</span>' : ''); }).join('<br>');
           rows += '<div class="rule-row"><div class="rule-icon">' + ICON[k] + '</div><div class="rule-text"><strong>' + k.toUpperCase() + '</strong><br>' + t + '</div></div>';
         });
         document.getElementById('bd-table').innerHTML = rows;
