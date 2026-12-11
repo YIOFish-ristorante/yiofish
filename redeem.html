@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.12: Clienti in cassa 可以输入消费金额（€）——系统按本店比例四舍五入换算积分（39 € → 4 punti）；默认仍是积分，名单右上「Punti ⇄ €」切换，记在这台设备（需 Worker v5.53.0） */
 /* redeem v5.11: ☰ 里「📦 Punti asporto da confermare」换成「🧾 Ordini asporto」——今天 / 明天的外卖订单记录，可 ✕ Annulla 作废（需 Worker v5.51.0） */
 /* redeem v5.10: 客人自己扫码 / 点 ACCUMULA 进来时，光标自动停在他的积分框（电脑上、员工没在打字时）；加完或删掉一位自动跳到下一位；积分框里按 Tab 跳到下一位（Shift+Tab 上一位） */
 /* redeem v5.9: 名单为空时不再显示说明文字（员工都会用了） */
@@ -225,6 +226,13 @@ body[data-step="login"] .more-btn{display:none}
 .ck-rowerr b{font-size:14px}
 .ck-act input::-webkit-outer-spin-button,.ck-act input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .ck-act input{-moz-appearance:textfield;text-align:center}
+/* v5.12: 金额模式 */
+.ck-eur{position:relative;flex:1;min-width:110px;max-width:170px;display:flex}
+.ck-eur input{max-width:none !important;padding-left:30px !important}
+.ck-eur .cur{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:22px;font-weight:700;color:#b8902e;pointer-events:none}
+.ck-calc{flex-basis:100%;text-align:right;font-size:13px;color:var(--muted);margin-top:-4px}
+.ck-calc b{color:#27ae60;font-size:16px}
+#ck-mode.eur{border-color:#b8902e;color:#7a6020;background:#fdf8ee}
 
 /* v5.7: 小显示屏 */
 .disp{position:relative;background:#fdf8ee;border:1px solid rgba(184,144,46,.4);border-radius:12px;padding:10px 40px 10px 14px;margin-top:10px}
@@ -306,7 +314,7 @@ body[data-step="login"] .more-btn{display:none}
     <div class="ck-card">
       <div class="ck-head">
         <div class="ck-title">🧾 Clienti in cassa <span class="ck-count" id="ck-count" style="display:none"></span></div>
-        <button class="ck-toggle" id="ck-toggle" onclick="ckToggle()"></button>
+        <div style="display:flex;gap:6px"><button class="ck-toggle" id="ck-mode" onclick="ckModeToggle()" title="Punti ⇄ €"></button><button class="ck-toggle" id="ck-toggle" onclick="ckToggle()"></button></div>
       </div>
       <div id="ck-toast"></div>
       <div id="ck-err"></div>
@@ -710,10 +718,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.11</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.12</div>
 
 <script>
-var APP_VERSION = 'v5.11';
+var APP_VERSION = 'v5.12';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -2458,6 +2466,39 @@ function ckEnabled() { try { return localStorage.getItem('yio_staff_cassa_off') 
 function ckRenderToggle() {
   var b = document.getElementById('ck-toggle');
   if (b) b.textContent = ckEnabled() ? '🔔 Cassa ON' : '🔕 Cassa OFF';
+  var m = document.getElementById('ck-mode');
+  if (m) { m.textContent = ckEur() ? '€ Importo' : '⭐ Punti'; m.classList.toggle('eur', ckEur()); }
+}
+// v5.12: 输入方式——积分（默认）或消费金额（€，系统换算），记在这台设备
+function ckEur() { try { return localStorage.getItem('yio_staff_ckmode') === 'eur'; } catch (e) { return false; } }
+function ckModeToggle() {
+  var eur = !ckEur();
+  try { if (eur) localStorage.setItem('yio_staff_ckmode', 'eur'); else localStorage.removeItem('yio_staff_ckmode'); } catch (e) {}
+  ckRenderToggle();
+  if (eur) ckLoadRate();
+  ckRender(_ckRows);
+  scToast(eur ? '€ Inserisci l\'importo speso: i punti si calcolano da soli' : '⭐ Inserisci direttamente i punti');
+}
+// 本店比例（和服务器同一个设置）：只用来在框旁边预先显示"= N punti"，真正的积分由服务器算
+var _ckRate = { rate: 10, mode: 'euros_per_point', ok: false };
+function ckLoadRate() {
+  if (!_token || !_store) return;
+  fetch(WORKER_URL + '/public/rest/v1/restaurant_settings?restaurant_id=eq.' + encodeURIComponent(_store) + '&select=points_per_euro,loyalty_mode', { headers: { 'Authorization': 'Bearer ' + _token }, cache: 'no-store' })
+    .then(function(r){ return r.json(); }).then(function(d){
+      var x = Array.isArray(d) && d[0];
+      if (x) { _ckRate = { rate: parseFloat(x.points_per_euro) || 10, mode: x.loyalty_mode || 'euros_per_point', ok: true }; }
+      _ckInputs().forEach(function(i){ ckCalc(i.id.replace('ck-pts-', '')); });
+    }).catch(function(){});
+}
+function ckAmt(v) { var x = parseFloat(String(v || '').replace(',', '.').replace(/[^0-9.]/g, '')); return isFinite(x) ? Math.round(x * 100) / 100 : 0; }
+function ckPtsOf(a) { var raw = _ckRate.mode === 'per_euro' ? a * _ckRate.rate : a / _ckRate.rate; return Math.round(raw + 1e-9); }
+function ckCalc(rid) {
+  var inp = document.getElementById('ck-pts-' + rid), out = document.getElementById('ck-calc-' + rid);
+  if (!inp || !out) return;
+  var a = ckAmt(inp.value);
+  if (!a) { out.innerHTML = ''; return; }
+  var p = ckPtsOf(a);
+  out.innerHTML = p >= 1 ? '€ ' + a.toFixed(2).replace('.', ',') + ' = <b>' + p + ' punti</b>' : '<span style="color:var(--red)">Importo troppo basso: 0 punti</span>';
 }
 function ckToggle() {
   var on = !ckEnabled();
@@ -2473,6 +2514,7 @@ function ckOnStep(step) {
   if (step === 'login' || !_token) { panel.style.display = 'none'; ckStop(); _ckSeen = {}; _ckFirst = true; return; }
   panel.style.display = '';
   ckRenderToggle();
+  if (ckEur() && !_ckRate.ok) ckLoadRate();   // v5.12
   if (ckEnabled()) { if (!_ckTimer) { ckPoll(); ckStart(); } }
   else ckShowOff();
 }
@@ -2602,13 +2644,16 @@ function ckRender(rows, fresh) {
       + '<div class="ck-who">' + tag + '<div class="ck-last4">•••• ' + _esc(last4) + '</div>'
       + '<div class="ck-sub">' + (r.customer_name ? '👤 ' + _esc(r.customer_name) + ' · ' : '') + _esc(ph) + ' · ' + t + ' (' + ago + ')</div></div>'
       + '<div class="ck-act">'
-      + '<input type="number" inputmode="numeric" min="1" max="1000" id="ck-pts-' + rid + '" placeholder="Punti" onkeydown="if(event.keyCode===13)ckAward(\'' + rid + '\');else if(event.key===\'Tab\'){event.preventDefault();ckTabFrom(\'' + rid + '\',event.shiftKey);}">'
+      + (ckEur()
+          ? '<span class="ck-eur"><span class="cur">€</span><input type="text" inputmode="decimal" autocomplete="off" id="ck-pts-' + rid + '" placeholder="Importo" oninput="ckCalc(\'' + rid + '\')" onkeydown="if(event.keyCode===13)ckAward(\'' + rid + '\');else if(event.key===\'Tab\'){event.preventDefault();ckTabFrom(\'' + rid + '\',event.shiftKey);}"></span>'
+          : '<input type="number" inputmode="numeric" min="1" max="1000" id="ck-pts-' + rid + '" placeholder="Punti" onkeydown="if(event.keyCode===13)ckAward(\'' + rid + '\');else if(event.key===\'Tab\'){event.preventDefault();ckTabFrom(\'' + rid + '\',event.shiftKey);}">')
       + '<button class="ck-ok" id="ck-btn-' + rid + '" onclick="ckAward(\'' + rid + '\')">✅ Aggiungi</button>'
       + '<button class="ck-x" title="Rimuovi" onclick="ckDismiss(\'' + rid + '\')">✕</button>'
-      + '</div>' + (_ckRowErr[rid] ? '<div class="ck-rowerr">' + _ckRowErr[rid] + '</div>' : '') + '</div>';
+      + '</div>' + (ckEur() ? '<div class="ck-calc" id="ck-calc-' + rid + '"></div>' : '')
+      + (_ckRowErr[rid] ? '<div class="ck-rowerr">' + _ckRowErr[rid] + '</div>' : '') + '</div>';
   });
   box.innerHTML = html;
-  Object.keys(typed).forEach(function(id){ var el = document.getElementById('ck-pts-' + id); if (el) el.value = typed[id]; });
+  Object.keys(typed).forEach(function(id){ var el = document.getElementById('ck-pts-' + id); if (el) { el.value = typed[id]; if (ckEur()) ckCalc(id); } });
   if (focusId) { var f = document.getElementById('ck-pts-' + focusId); if (f) f.focus({ preventScroll: true }); }
 }
 
@@ -2733,8 +2778,13 @@ async function ckAward(id) {
   id = String(id);
   var isLocal = id.charAt(0) === 'L';
   var inp = document.getElementById('ck-pts-' + id), btn = document.getElementById('ck-btn-' + id);
-  var pts = parseInt((inp && inp.value) || '0', 10);
-  if (!pts || pts < 1 || pts > 1000) { showErr('ck-err', 'Inserisci i punti (da 1 a 1000)'); if (inp) inp.focus(); return; }
+  var eurMode = ckEur();   // v5.12: 金额模式 → 把金额交给服务器换算
+  var amt = eurMode ? ckAmt(inp && inp.value) : 0;
+  var pts = eurMode ? ckPtsOf(amt) : parseInt((inp && inp.value) || '0', 10);
+  if (eurMode) {
+    if (!amt || amt <= 0) { showErr('ck-err', "Inserisci l'importo speso (es. 39,50)"); if (inp) inp.focus(); return; }
+    if (amt > 20000) { showErr('ck-err', 'Importo troppo alto'); if (inp) inp.focus(); return; }
+  } else if (!pts || pts < 1 || pts > 1000) { showErr('ck-err', 'Inserisci i punti (da 1 a 1000)'); if (inp) inp.focus(); return; }
   var row = _ckAll().filter(function(r){ return String(r.id) === id; })[0] || {};
   showErr('ck-err', '');
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
@@ -2743,11 +2793,13 @@ async function ckAward(id) {
     var res = isLocal
       ? await fetch(WORKER_URL + '/loyalty/adjust', {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token },
-          body: JSON.stringify({ phone: row.phone, restaurant_id: _store, points: pts, description: 'Punti in cassa (' + (row.src || 'staff') + ')' }), cache: 'no-store'
+          body: JSON.stringify(eurMode
+            ? { phone: row.phone, restaurant_id: _store, amount: amt, description: 'Punti in cassa (' + (row.src || 'staff') + ')' }
+            : { phone: row.phone, restaurant_id: _store, points: pts, description: 'Punti in cassa (' + (row.src || 'staff') + ')' }), cache: 'no-store'
         })
       : await fetch(WORKER_URL + '/loyalty/checkin/award', {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token },
-          body: JSON.stringify({ id: Number(id), points: pts }), cache: 'no-store'
+          body: JSON.stringify(eurMode ? { id: Number(id), amount: amt } : { id: Number(id), points: pts }), cache: 'no-store'
         });
     var data = await res.json().catch(function(){ return {}; });
     if (!res.ok) {   // v5.6: 错误显示在这一行里，不会被刷新冲掉
@@ -2758,13 +2810,14 @@ async function ckAward(id) {
       return;
     }
     delete _ckRowErr[id];
+    if (eurMode) pts = parseInt(data.points_adjusted || data.points_added, 10) || pts;   // v5.12: 以服务器算的为准
     var ph = data.phone || row.phone || '';
     if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: '+' + pts + ' pt a ' + ph + (isLocal ? '' : ' (cassa)'), ts: Date.now() });
     // v4.1: 加分结果大字显示，不再 6 秒自动消失（点 ✕ 或下一个客人来时才换掉）
     var _ckEl = document.getElementById('ck-toast');
     if (_ckEl) {
       clearTimeout(ckToast._t);
-      dispSet('<div class="dp-tag">⭐ Punti aggiunti</div>' + ptsLineHTML(pts, data.total_points, 'aggiunti ora', '•••• ' + String(ph).slice(-4) + (data.name ? ' · ' + data.name : '')));   // v5.7: 一行小显示
+      dispSet('<div class="dp-tag">⭐ Punti aggiunti' + (eurMode ? ' · € ' + amt.toFixed(2).replace('.', ',') : '') + '</div>' + ptsLineHTML(pts, data.total_points, 'aggiunti ora', '•••• ' + String(ph).slice(-4) + (data.name ? ' · ' + data.name : '')));   // v5.7: 一行小显示
     }
     if (isLocal) { _ckLocal = _ckLocal.filter(function(r){ return String(r.id) !== id; }); ckLocalSave(); }
     else _ckRows = _ckRows.filter(function(r){ return String(r.id) !== id; });

@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.63.0</title>
+<title>Yio Fish Admin v5.64.0</title>
 <script>
-/* admin v5.63.0: 🧾 Ordini asporto · 外卖订单记录（侧栏新页 + Fedeltà 里原「Asporto da confermare」换成它；需 Worker v5.51.0 + SQL_ordini_asporto.sql）
+/* admin v5.64.0: 会员积分记录里，按金额加的那几笔在积分下面显示消费金额（€ 39,50）；需 Worker v5.53.0
+   admin v5.63.0: 🧾 Ordini asporto · 外卖订单记录（侧栏新页 + Fedeltà 里原「Asporto da confermare」换成它；需 Worker v5.51.0 + SQL_ordini_asporto.sql）
    admin v5.62.0: 🏪 Info 加「Presentazione · 店铺介绍」（顾客页 v1.77.4 读取；需 SQL_presentazione.sql）；保存餐厅信息不再清空地址 */
 /* admin v5.61.1: BOX 页切换店铺后重新读当前店的 BOX（以前列表停在上一家店，编辑会把 BOX 改到别的店）；BOX 页标题大字显示店名 */
 /* admin v5.61.0: 操作记录「📋 Registro · 操作记录」（需 Worker v5.48.0 + SQL_registro_operazioni.sql）；写请求带 X-Yio-Src=admin */
@@ -296,7 +297,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.63.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.64.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -352,7 +353,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.63.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.64.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -776,7 +777,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.63.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.64.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1774,7 +1775,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.63.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.64.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -6009,13 +6010,16 @@ function renderCustomerDetail(customer, transactions) {
         // v5.41.0 冲正：可冲 = 未作废、非 storno/expire_deduct、且正积分未过期
         var canStorno = !tx.voided && tx.type !== 'storno' && tx.type !== 'expire_deduct'
           && !(tx.points > 0 && tx.expires_at && new Date(tx.expires_at) < new Date());
-        var titleHtml = (tx.voided ? '<s>' : '') + typeLabel + (tx.description ? ' · ' + _lyEsc(tx.description) : '') + (tx.voided ? '</s>' : '')
+        var _amt = (tx.amount_eur != null && tx.amount_eur !== '') ? Number(tx.amount_eur) : null;   // v5.64.0
+        var _desc = tx.description ? String(tx.description).replace(/ · € [0-9.,]+$/, '') : '';
+        var titleHtml = (tx.voided ? '<s>' : '') + typeLabel + (_desc ? ' · ' + _lyEsc(_desc) : '') + (tx.voided ? '</s>' : '')
           + (tx.voided ? ' <span style="font-size:10px;background:#c0392b;color:#fff;border-radius:3px;padding:1px 5px;vertical-align:1px">ANNULLATA</span>' : '');
         return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);' + (tx.voided ? 'opacity:.55' : '') + '">'
           + '<div style="min-width:0"><div style="font-size:13px;' + (tx.type === 'storno' ? 'color:#c0392b' : '') + '">' + titleHtml + '</div>'
             + '<div style="font-size:11px;color:var(--muted)">#' + tx.id + ' · ' + dateStr + (tx.operator ? ' · ' + _lyEsc(tx.operator) : '') + (tx.restaurant_id ? ' · ' + _lyEsc(tx.restaurant_id) : '') + '</div></div>'
           + '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">'
-            + '<div style="font-weight:600;color:' + (isPos ? '#27ae60' : '#c0392b') + '">' + (isPos ? '+' : '') + tx.points + ' pt</div>'
+            + '<div style="text-align:right"><div style="font-weight:600;color:' + (isPos ? '#27ae60' : '#c0392b') + '">' + (isPos ? '+' : '') + tx.points + ' pt</div>'
+              + (_amt !== null && isFinite(_amt) ? '<div style="font-size:11px;color:var(--muted)">€ ' + _amt.toFixed(2).replace('.', ',') + '</div>' : '') + '</div>'
             + (canStorno ? '<button class="btn btn-sm" style="background:#fdf0ee;color:#c0392b;border:1px solid rgba(192,57,43,.3);padding:3px 8px;font-size:11px" onclick="stornoTx(' + tx.id + ',' + tx.points + ',\'' + (tx.type || '') + '\')">↩︎ Storno</button>' : '')
           + '</div>'
         + '</div>';
