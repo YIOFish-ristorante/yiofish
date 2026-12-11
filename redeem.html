@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.15: 🎂 生日礼改成奖品池里的奖品：加分后列出这个客人能领的生日奖品（已给 / 份数 / 金额不够会灰掉）；扫到生日兑换码显示「GRATIS · conto da € …」，确认后不扣积分（需 Worker v5.56.0） */
 /* redeem v5.14: 🎂 生日礼 + 🏅 等级专属奖品——加分后显示屏出现「🎁」按钮（按等级 / 消费金额分档），点了记一笔、可撤回；☰「🎂 Compleanno / Premi livello」查号码、登记生日（需 Worker v5.55.0） */
 /* redeem v5.13: 🏅 会员等级——加分后显示屏显示等级徽章，升级时提示「⬆️ Nuovo livello」；☰「📇 Carta di carta」纸卡转电子卡（最后一个章的格数 + 章数）（需 Worker v5.54.0） */
 /* redeem v5.12: Clienti in cassa 可以输入消费金额（€）——系统按本店比例四舍五入换算积分（39 € → 4 punti）；默认仍是积分，名单右上「Punti ⇄ €」切换，记在这台设备（需 Worker v5.53.0） */
@@ -776,10 +777,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.14</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.15</div>
 
 <script>
-var APP_VERSION = 'v5.14';
+var APP_VERSION = 'v5.15';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -1356,7 +1357,7 @@ async function doVerify() {
       '<div class="reward-box">'
         + '<div class="reward-name">🎁 ' + _esc(data.reward_name) + '</div>'
         + (data.reward_description ? '<div class="reward-desc">' + _esc(data.reward_description) + '</div>' : '')
-        + '<div class="reward-pts">− ' + _esc(data.points_cost) + ' punti</div>'
+        + (data.birthday ? '<div class="reward-pts">🎂 Regalo di compleanno · GRATIS' + (data.birthday.min > 0 ? ' · conto da ' + pkEur(data.birthday.min) : '') + '</div>' : '<div class="reward-pts">− ' + _esc(data.points_cost) + ' punti</div>')
         + '<div class="customer-info">👤 ' + _esc(data.customer_name || '—') + ' · 📱 ' + _esc(data.customer_phone) + '</div>'
       + '</div>'
       + '<div class="msg msg-info">⏱ Codice valido fino alle ' + expStr + '</div>';
@@ -2774,9 +2775,11 @@ async function rdVerify(code) {
     var exp = '';
     try { var e = new Date(data.expires_at); exp = e.getHours() + ':' + (e.getMinutes() < 10 ? '0' : '') + e.getMinutes(); } catch (x) {}
     _rdPending = { id: data.redemption_id, code: code, name: data.reward_name, phone: data.customer_phone, cust: data.customer_name };
-    dispSet('<div class="dp-tag">🎁 Riscatto premio · codice ' + _esc(code) + '</div>'
+    var _bd = data.birthday;   // v5.15: 🎂 生日礼兑换码
+    dispSet('<div class="dp-tag">' + (_bd ? '🎂 Regalo di compleanno' : '🎁 Riscatto premio') + ' · codice ' + _esc(code) + '</div>'
       + '<div class="dp-rw">' + _esc(data.reward_name || '') + '</div>'
-      + '<div class="dp-who"><b style="color:var(--red)">−' + _esc(data.points_cost) + ' punti</b> · 👤 ' + _esc(data.customer_name || '—') + ' · 📱 ' + _esc(data.customer_phone || '') + (exp ? ' · valido fino alle ' + exp : '') + '</div>'
+      + (_bd ? '<div class="pk-bd" style="margin:6px 0"><b>GRATIS · livello ' + _esc(String(_bd.tier || '').toUpperCase()) + '</b>' + (_bd.min > 0 ? ' · <b style="color:var(--red)">solo con un conto da ' + pkEur(_bd.min) + '</b> — controlla il conto prima di confermare' : '') + '</div>' : '')
+      + '<div class="dp-who">' + (_bd ? '' : '<b style="color:var(--red)">−' + _esc(data.points_cost) + ' punti</b> · ') + '👤 ' + _esc(data.customer_name || '—') + ' · 📱 ' + _esc(data.customer_phone || '') + (exp ? ' · valido fino alle ' + exp : '') + '</div>'
       + '<div class="dp-btns"><button class="ck-ok" id="rd-ok" onclick="rdConfirm()">✅ Conferma riscatto</button><button class="ck-x" onclick="dispClear()">Annulla</button></div>', 'rw');
     var b = document.getElementById('rd-ok'); if (b) b.focus({ preventScroll: true });   // 回车 = 确认
     dispShowTop();
@@ -2799,7 +2802,8 @@ async function rdConfirm() {
       return;
     }
     if (data.tx_id) saveLastOp({ tx_id: data.tx_id, label: 'Riscatto −' + (data.points_deducted || '?') + ' pt', ts: Date.now() });
-    dispSet('<div class="dp-tag">🎉 Riscattato: ' + _esc(p.name || '') + ' — consegna il premio</div>'
+    if (data.birthday) dispSet('<div class="dp-tag">🎂 Regalo di compleanno consegnato: ' + _esc(p.name || '') + '</div><div class="dp-who">Nessun punto scalato · •••• ' + _esc(String(p.phone || '').slice(-4)) + (p.cust ? ' · ' + _esc(p.cust) : '') + ' · fai gli auguri 🎉</div>');
+    else dispSet('<div class="dp-tag">🎉 Riscattato: ' + _esc(p.name || '') + ' — consegna il premio</div>'
       + ptsLineHTML(-(data.points_deducted || 0), data.remaining_points, 'scalati', '•••• ' + String(p.phone || '').slice(-4) + (p.cust ? ' · ' + p.cust : '')));
     try { renderUndoBanner(); } catch (e) {}
   } catch (e) {
@@ -2828,22 +2832,17 @@ function pkInnerHTML(P, amount, hideClaimed) {
   if (b.need_sql) return '';
   var bdLbl = b.set && b.day ? b.day + ' ' + PK_MESI[b.month - 1] : '';
   if (b.claimable) {
-    var opts = b.options || [], hasAmt = amount !== null && amount !== undefined, pick = -1;
-    if (hasAmt) { for (var i = 0; i < opts.length; i++) if (amount >= opts[i].min) { pick = i; break; } }
-    h += '<div class="pk-bd"><div class="pk-t">🎂 ' + (b.today ? 'Oggi è il suo compleanno!' : 'Compleanno ' + _esc(bdLbl) + ' · regalo da dare') + '</div>';
-    if (hasAmt && pick < 0) {
-      h += '<div class="pk-s">Conto ' + pkEur(amount) + ': sotto il minimo (' + pkEur(opts[opts.length - 1].min) + '), nessun regalo questa volta. Può tornare entro il ' + pkDM(b.until) + '.</div>';
-    } else {
-      opts.forEach(function(o, i){
-        var dis = hasAmt && i !== pick;
-        h += '<button class="pk-btn' + (dis ? ' off' : '') + '"' + (dis ? ' disabled' : '') + ' onclick="pkClaim(\'birthday\',' + i + ')">🎁 ' + _esc(o.text)
-          + (o.min > 0 ? ' <small>conto da ' + pkEur(o.min) + '</small>' : (opts.length > 1 ? ' <small>conto più basso</small>' : '')) + '</button>';
-      });
-      if (!hasAmt && opts.some(function(o){ return o.min > 0; })) h += '<div class="pk-s">Scegli in base al conto del tavolo.</div>';
-    }
-    h += '<div class="pk-s">Dolce già ordinato → toglilo dal conto (omaggio). Altrimenti portalo ora o da asporto. Bottiglie: anche da portare a casa. 🔞 Alcolici solo a maggiorenni. Valido fino al ' + pkDM(b.until) + '.</div></div>';
-  } else if (b.active && b.enabled_here && b.claimed && !hideClaimed) {
-    h += '<div class="pk-line">🎂 Regalo di compleanno già dato il ' + pkDate(b.claimed.at) + (b.claimed.gift ? ' (' + _esc(b.claimed.gift) + ')' : '') + '</div>';
+    var items = b.items || [], hasAmt = amount !== null && amount !== undefined;
+    h += '<div class="pk-bd"><div class="pk-t">🎂 ' + (b.today ? 'Oggi è il suo compleanno!' : 'Compleanno ' + _esc(bdLbl)) + ' · regali: ancora ' + b.left + ' su ' + b.max + '</div>';
+    items.forEach(function(o){
+      var low = hasAmt && amount < o.min, dis = o.left <= 0 || o.sold_out || low;
+      var why = o.left <= 0 ? 'già dato' : (o.sold_out ? 'esaurito' : (low ? 'conto sotto ' + pkEur(o.min) : (o.min > 0 ? 'conto da ' + pkEur(o.min) : '')));
+      h += '<button class="pk-btn' + (dis ? ' off' : '') + '"' + (dis ? ' disabled' : '') + ' onclick="pkClaim(\'birthday\',' + Number(o.reward_id) + ')">🎁 ' + _esc(o.name) + (o.qty > 1 ? ' <small>(' + o.used + '/' + o.qty + ')</small>' : '') + (why ? ' <small>' + _esc(why) + '</small>' : '') + '</button>';
+    });
+    if (!hasAmt && items.some(function(o){ return o.min > 0; })) h += '<div class="pk-s">Controlla il conto del tavolo prima di dare il regalo.</div>';
+    h += '<div class="pk-s">Il cliente può anche prenderli dal Catalogo premi (codice gratis). Dolce già ordinato → toglilo dal conto (omaggio). Bottiglie: anche da portare a casa. 🔞 Alcolici solo a maggiorenni. Valido fino al ' + pkDM(b.until) + '.</div></div>';
+  } else if (b.active && b.enabled_here && (b.claimed || []).length && !hideClaimed) {
+    h += '<div class="pk-line">🎂 Regali di compleanno già dati: ' + b.claimed.map(function(c){ return _esc(c.gift || '') + ' (' + pkDate(c.at) + ')'; }).join(', ') + '</div>';
   } else if (b.active && b.enabled_here && b.waiting_until) {
     h += '<div class="pk-line">🎂 Compleanno ' + _esc(bdLbl) + ', ma registrato da poco: regalo dal ' + _esc(b.waiting_until.split('-').reverse().join('/')) + '</div>';
   } else if (!b.set) {
@@ -2865,11 +2864,11 @@ function pkRefresh() { var el = _pkCtx && document.getElementById(_pkCtx.boxId);
 async function pkClaim(kind, ref) {
   var c = _pkCtx; if (!c) return;
   var P = c.perks, txt = '';
-  if (kind === 'birthday') txt = ((P.birthday.options || [])[ref] || {}).text || '';
+  if (kind === 'birthday') txt = ((P.birthday.items || []).filter(function(o){ return String(o.reward_id) === String(ref); })[0] || {}).name || '';
   else txt = ((P.perks || []).filter(function(p){ return p.id === ref; })[0] || {}).text || '';
   if (!confirm((kind === 'birthday' ? '🎂 Regalo di compleanno' : '🏅 Premio livello') + ':\n' + txt + '\n\nCliente ••••' + String(c.phone || '').slice(-4) + (c.name ? ' · ' + c.name : '') + '\n\nConfermi?')) return;
   var body = { customer_id: c.customer_id, restaurant_id: _store, kind: kind };
-  if (kind === 'birthday') body.option = ref; else body.perk_id = ref;
+  if (kind === 'birthday') body.reward_id = ref; else body.perk_id = ref;
   if (c.amount !== null && c.amount !== undefined) body.amount = c.amount;
   var el = document.getElementById(c.boxId);
   try {
