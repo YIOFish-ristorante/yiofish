@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.65.0</title>
+<title>Yio Fish Admin v5.66.0</title>
 <script>
-/* admin v5.65.0: 🏅 会员等级——Fedeltà 新标签「🏅 Livelli」（超管：门槛、重新计算）；会员名单加等级列和按等级筛选；客人详情显示等级、12 个月积分/次数，超管可手动给等级（需 Worker v5.54.0 + SQL_livelli.sql）
+/* admin v5.66.0: 🎂 生日礼 + 🏅 等级专属奖品——「🏅 Livelli」里设置哪些店开通、前后几天、各等级礼物（按消费金额 2 档）和专属奖品（每年几次）；客人详情显示生日（超管可改 / 删）和领过的礼物；需 Worker v5.55.0 + SQL_compleanno.sql
+   admin v5.65.0: 🏅 会员等级——Fedeltà 新标签「🏅 Livelli」（超管：门槛、重新计算）；会员名单加等级列和按等级筛选；客人详情显示等级、12 个月积分/次数，超管可手动给等级（需 Worker v5.54.0 + SQL_livelli.sql）
    admin v5.64.0: 会员积分记录里，按金额加的那几笔在积分下面显示消费金额（€ 39,50）；需 Worker v5.53.0
    admin v5.63.0: 🧾 Ordini asporto · 外卖订单记录（侧栏新页 + Fedeltà 里原「Asporto da confermare」换成它；需 Worker v5.51.0 + SQL_ordini_asporto.sql）
    admin v5.62.0: 🏪 Info 加「Presentazione · 店铺介绍」（顾客页 v1.77.4 读取；需 SQL_presentazione.sql）；保存餐厅信息不再清空地址 */
@@ -298,7 +299,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.65.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.66.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -354,7 +355,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.65.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.66.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -778,7 +779,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.65.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.66.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1776,7 +1777,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.65.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.66.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -5873,6 +5874,7 @@ async function lyLoadCustomerByPhone(phone) {
     if (data.customer) {
       _loyaltyCustomer = data.customer;
       _lyDetailTier = data.tier || null;   // v5.65.0
+      _lyDetailPerks = data.perks || null;   // v5.66.0
       renderCustomerDetail(data.customer, data.transactions || []);
       return;
     }
@@ -6058,6 +6060,7 @@ function renderCustomerDetail(customer, transactions) {
     + '</div>'
 
     + tierDetailHTML(customer)   // v5.65.0 等级
+    + bdDetailHTML(customer)     // v5.66.0 生日
     // PIN 安全状态 + 重置
     + '<div style="background:var(--bg);border-radius:var(--r);padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'
       + '<div>'
@@ -6760,6 +6763,7 @@ function tierRenderConfig() {
     + '</div>'
     + '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" onclick="tierSaveConfig()">💾 Salva · 保存</button></div>'
     + '</div>'
+    + bdCfgHTML() + '<div id="perks-cfg">' + perksCfgHTML() + '</div>'   // v5.66.0
     + '<div class="card" style="padding:18px 22px;border-left:3px solid #5a76a8">'
     + '<div style="font-size:15px;font-weight:600;margin-bottom:6px">🔄 Ricalcola i livelli di tutti · 全部重新计算</div>'
     + '<div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px">Da fare <b>una volta al lancio</b> e dopo aver cambiato le soglie. Ogni cliente viene comunque ricalcolato da solo quando apre la carta o riceve punti. Chi ha già un livello lo mantiene fino alla scadenza.<br>上线时按一次；改了门槛以后也按一次。平时客人打开卡片或加分时会自动重新算。</div>'
@@ -6777,7 +6781,7 @@ async function tierSaveConfig() {
     var j = {}; try { j = await r.json(); } catch (e) {}
     if (j.need_sql) { toast('⚠️ 请先在 Supabase 跑 SQL_livelli.sql'); return; }
     if (!r.ok) { toast('❌ ' + (j.error || 'Errore')); return; }
-    _tierCfg = j.config; tierRenderConfig(); toast('✅ Salvato · 已保存 — premi «Ricalcola» per aggiornare tutti');
+    _tierCfg = j.config; _tierPerksEdit = null; tierRenderConfig(); toast('✅ Salvato · 已保存 — premi «Ricalcola» per aggiornare tutti');
   } catch (e) { toast('❌ ' + e.message); }
 }
 async function tierRecomputeAll() {
@@ -6803,6 +6807,163 @@ async function tierRecomputeAll() {
     }
   } catch (e) { out.innerHTML = '<span style="color:#c0392b">❌ ' + _lyEsc(e.message) + '</span>'; }
   if (btn) btn.disabled = false;
+}
+// ════════════════════════════════════════════════════════════
+// v5.66.0 · 🎂 生日礼 + 🏅 等级专属奖品（Worker v5.55.0）
+// ════════════════════════════════════════════════════════════
+var BD_MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+var _tierPerksEdit = null;
+function bdCfgHTML() {
+  var B = _tierCfg && _tierCfg.birthday;
+  if (!B) return '<div class="card" style="padding:16px 20px;margin-bottom:16px;color:#c0392b">⚠️ 生日礼需要 Worker v5.55.0：请先部署新 Worker。</div>';
+  var inp = 'padding:6px 8px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px;background:var(--surface)';
+  var stores = rwStores();
+  var h = '<div class="card" style="padding:18px 22px;margin-bottom:16px;border-left:3px solid #e07a9c">'
+    + '<div style="font-size:15px;font-weight:600;margin-bottom:6px">🎂 Regalo di compleanno · 生日礼</div>'
+    + '<div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px">Il cliente registra giorno e mese (alla registrazione, o dopo con il PIN). Nei giorni intorno al compleanno, quando il personale aggiunge i punti compare il pulsante del regalo. Una volta all\'anno, solo consumando al tavolo.<br>'
+    + '生日前后几天内，员工加分时会出现送礼按钮；每年一次。每个等级最多 2 档：消费满多少送什么（第二档可以写 0 = 不够第一档金额时送的）。留空 = 这一档不送。</div>'
+    + '<div style="font-size:13px;font-weight:600;margin-bottom:6px">Attivo nei locali · 哪些店开通</div><div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px">'
+    + stores.map(function(s){ return '<label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" class="bd-st" value="' + _lyEsc(s.id) + '"' + (B.enabled_stores.indexOf(s.id) >= 0 ? ' checked' : '') + '> ' + _lyEsc(s.name) + '</label>'; }).join('')
+    + '</div><div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px;font-size:12px;color:var(--muted);align-items:center">'
+    + '<label>Valido ± giorni dal compleanno · 生日前后几天 <input type="number" min="0" max="31" id="bd-win" value="' + B.window_days + '" style="' + inp + ';width:64px;text-align:center"></label>'
+    + '<label>Attesa dopo la registrazione (giorni) · 新填生日等几天 <input type="number" min="0" max="365" id="bd-wait" value="' + B.wait_days + '" style="' + inp + ';width:64px;text-align:center"></label></div>'
+    + '<table style="border-collapse:collapse;font-size:13px;width:100%;max-width:720px"><thead><tr style="color:var(--muted);font-size:11px;text-align:left"><th></th><th style="padding:4px 6px">Conto da € · 满多少</th><th style="padding:4px 6px">Regalo · 送什么</th></tr></thead><tbody>';
+  TIER_KEYS.forEach(function(k){
+    var g = B.gifts[k] || [];
+    for (var i = 0; i < 2; i++) {
+      var o = g[i] || { min: '', text: '' };
+      h += '<tr><td style="padding:5px 6px;white-space:nowrap">' + (i === 0 ? tierBadgeAdm(k) : '<span style="font-size:11px;color:var(--muted)">altrimenti · 否则</span>') + '</td>'
+        + '<td style="padding:5px 6px"><input type="text" inputmode="decimal" id="bd-' + k + '-m' + i + '" value="' + (o.text ? _lyEsc(String(o.min)) : '') + '" placeholder="' + (i === 0 ? '60' : '0') + '" style="' + inp + ';width:80px;text-align:center"></td>'
+        + '<td style="padding:5px 6px"><input type="text" maxlength="80" id="bd-' + k + '-t' + i + '" value="' + _lyEsc(o.text || '') + '" placeholder="' + (i === 0 ? 'Es. 1 dolce' : '(vuoto = niente)') + '" style="' + inp + ';width:100%"></td></tr>';
+    }
+  });
+  h += '</tbody></table>'
+    + '<div style="font-size:11px;color:var(--muted);margin-top:6px">Il cliente vede il testo in italiano, scritto così com\'è. · 客人看到的就是这里写的文字（意大利语）。</div>'
+    + '<div style="margin-top:14px"><button class="btn btn-gold btn-sm" onclick="tierSaveExtra(\'birthday\')">💾 Salva compleanno · 保存</button></div></div>';
+  return h;
+}
+function perksCfgHTML() {
+  if (!_tierCfg || !_tierCfg.perks) return '';
+  if (!_tierPerksEdit) _tierPerksEdit = JSON.parse(JSON.stringify(_tierCfg.perks));
+  var inp = 'padding:6px 8px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px;background:var(--surface)';
+  var h = '<div class="card" style="padding:18px 22px;margin-bottom:16px;border-left:3px solid #8a6ad0">'
+    + '<div style="font-size:15px;font-weight:600;margin-bottom:6px">🏅 Premi del livello · 等级专属奖品</div>'
+    + '<div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px">Senza punti, N volte per anno solare, in tutti i locali. Il personale li vede come pulsanti quando aggiunge i punti.<br>不扣积分、每个日历年可以领几次、三家店通用。员工加分时会看到按钮。删掉的奖品不会再出现（领取记录保留）。</div>';
+  ['silver', 'gold', 'diamond'].forEach(function(k){
+    var L = _tierPerksEdit[k] || [];
+    h += '<div style="margin:10px 0 4px">' + tierBadgeAdm(k) + '</div>';
+    if (!L.length) h += '<div style="font-size:12px;color:var(--muted);margin:2px 0 4px">Nessun premio · 暂无</div>';
+    L.forEach(function(p, i){
+      h += '<div style="display:flex;gap:8px;align-items:center;margin:4px 0;flex-wrap:wrap">'
+        + '<input type="text" maxlength="80" id="pk-' + k + '-t' + i + '" value="' + _lyEsc(p.text) + '" placeholder="Es. Antipasto omaggio" style="' + inp + ';flex:1;min-width:200px">'
+        + '<input type="number" min="1" max="52" id="pk-' + k + '-n' + i + '" value="' + p.per_year + '" style="' + inp + ';width:64px;text-align:center"><span style="font-size:12px;color:var(--muted)">volte/anno · 次/年</span>'
+        + '<button class="btn btn-sm" style="border:1px solid var(--border2);color:#c0392b" onclick="perkEdit(\'' + k + '\',' + i + ')">✕</button></div>';
+    });
+    h += '<button class="btn btn-sm" style="border:1px dashed var(--border2);margin-top:4px" onclick="perkEdit(\'' + k + '\',-1)">＋ Aggiungi · 添加</button>';
+  });
+  h += '<div style="margin-top:16px"><button class="btn btn-gold btn-sm" onclick="tierSaveExtra(\'perks\')">💾 Salva premi · 保存</button></div></div>';
+  return h;
+}
+function perkSync() {
+  if (!_tierPerksEdit) return;
+  ['silver', 'gold', 'diamond'].forEach(function(k){
+    (_tierPerksEdit[k] || []).forEach(function(p, i){
+      var t = document.getElementById('pk-' + k + '-t' + i), n = document.getElementById('pk-' + k + '-n' + i);
+      if (t) p.text = t.value.trim(); if (n) p.per_year = parseInt(n.value, 10) || 1;
+    });
+  });
+}
+function perkEdit(k, i) {
+  perkSync();
+  var L = _tierPerksEdit[k] = _tierPerksEdit[k] || [];
+  if (i < 0) L.push({ id: 'p' + Date.now().toString(36), text: '', per_year: 1 });   // 编号不重复使用
+  else { if (L[i].text && !confirm('Eliminare «' + L[i].text + '»? · 删掉这个奖品？')) return; L.splice(i, 1); }
+  var el = document.getElementById('perks-cfg'); if (el) el.innerHTML = perksCfgHTML();
+}
+async function tierSaveExtra(what) {
+  var cfg = { cap: _tierCfg.cap, keep_days: _tierCfg.keep_days, levels: _tierCfg.levels };
+  if (what === 'birthday') {
+    var B = { enabled_stores: [], window_days: parseInt(document.getElementById('bd-win').value, 10), wait_days: parseInt(document.getElementById('bd-wait').value, 10), gifts: {} };
+    document.querySelectorAll('.bd-st').forEach(function(c){ if (c.checked) B.enabled_stores.push(c.value); });
+    var bad = '';
+    TIER_KEYS.forEach(function(k){
+      B.gifts[k] = [];
+      for (var i = 0; i < 2; i++) {
+        var t = (document.getElementById('bd-' + k + '-t' + i).value || '').trim(), mRaw = (document.getElementById('bd-' + k + '-m' + i).value || '').trim().replace(',', '.');
+        if (!t) continue;
+        var m = mRaw === '' ? 0 : parseFloat(mRaw);
+        if (isNaN(m) || m < 0) { bad = TIER_INFO[k][0]; continue; }
+        B.gifts[k].push({ min: m, text: t });
+      }
+    });
+    if (bad) { toast('❌ ' + bad + ': importo non valido · 金额不对'); return; }
+    cfg.birthday = B;
+  } else {
+    perkSync();
+    var empty = false;
+    ['silver', 'gold', 'diamond'].forEach(function(k){ (_tierPerksEdit[k] || []).forEach(function(p){ if (!p.text) empty = true; }); });
+    if (empty) { toast('❌ Scrivi il nome di ogni premio (o eliminalo) · 每个奖品都要写名字'); return; }
+    cfg.perks = _tierPerksEdit;
+  }
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var r = await fetch(WORKER_URL + '/loyalty/tiers/config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ config: cfg }), cache: 'no-store' });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (j.need_sql) { toast('⚠️ 请先在 Supabase 跑 SQL_livelli.sql'); return; }
+    if (!r.ok) { toast('❌ ' + (j.error || 'Errore')); return; }
+    _tierCfg = j.config; _tierPerksEdit = null; tierRenderConfig(); toast('✅ Salvato · 已保存');
+  } catch (e) { toast('❌ ' + e.message); }
+}
+// 客人详情：生日 + 领取记录
+var _lyDetailPerks = null;
+function bdDetailHTML(customer) {
+  var P = _lyDetailPerks;
+  if (!P || !P.birthday) return '';
+  var b = P.birthday, isSuper = CURRENT_ROLE === 'super';
+  var stores = {}; rwStores().forEach(function(s){ stores[s.id] = s.name; });
+  var sel = 'padding:5px 8px;border:1px solid var(--border2);border-radius:var(--r);background:var(--surface);font-size:12px';
+  var h = '<div style="background:var(--bg);border-radius:var(--r);padding:14px;margin-bottom:14px">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div>'
+    + '<div style="font-size:12px;font-weight:600">🎂 Compleanno · 生日 &nbsp;' + (b.set && b.day ? '<b>' + b.day + ' ' + BD_MESI[b.month - 1] + '</b>' : '<span style="color:var(--muted);font-weight:400">non registrato · 未登记</span>') + '</div>'
+    + (b.set && b.set_at ? '<div style="font-size:11px;color:var(--muted);margin-top:4px">Registrato il ' + new Date(b.set_at).toLocaleDateString('it-IT') + (b.waiting_until ? ' · regalo dal ' + b.waiting_until.split('-').reverse().join('/') : '') + '</div>' : '')
+    + (b.active ? '<div style="font-size:11px;margin-top:4px;color:#b8902e">🎁 Periodo del regalo: fino al ' + String(b.until || '').split('-').reverse().join('/') + (b.claimed ? ' · <b>già ritirato</b>' : '') + '</div>' : '')
+    + (b.need_sql ? '<div style="font-size:11px;color:#c0392b;margin-top:4px">⚠️ 请先在 Supabase 跑 SQL_compleanno.sql</div>' : '')
+    + '</div>';
+  if (isSuper || !b.set) {
+    var dOpt = '<option value="">Giorno</option>', mOpt = '<option value="">Mese</option>';
+    for (var d = 1; d <= 31; d++) dOpt += '<option value="' + d + '"' + (b.day === d ? ' selected' : '') + '>' + d + '</option>';
+    BD_MESI.forEach(function(n, i){ mOpt += '<option value="' + (i + 1) + '"' + (b.month === i + 1 ? ' selected' : '') + '>' + n + '</option>'; });
+    h += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select id="bd-d" style="' + sel + '">' + dOpt + '</select><select id="bd-m" style="' + sel + '">' + mOpt + '</select>'
+      + '<button class="btn btn-sm btn-gold" onclick="bdAdminSet(' + customer.id + ',false)">' + (b.set ? 'Correggi · 改' : 'Salva · 登记') + '</button>'
+      + (isSuper && b.set ? '<button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="bdAdminSet(' + customer.id + ',true)">Cancella · 删除</button>' : '')
+      + '</div>';
+  }
+  h += '</div>';
+  var cl = P.claims || [];
+  if (cl.length) {
+    h += '<div style="margin-top:10px;font-size:11px;color:var(--muted)">Regali ricevuti · 领过的礼物</div><div style="margin-top:4px">'
+      + cl.map(function(c){ return '<div style="font-size:12px;padding:3px 0;border-bottom:1px dashed var(--border2)">' + new Date(c.created_at).toLocaleDateString('it-IT') + ' · ' + (c.kind === 'birthday' ? '🎂' : '🏅') + ' ' + _lyEsc(c.gift_text || '') + ' · ' + _lyEsc(stores[c.restaurant_id] || c.restaurant_id || '') + (c.amount_eur ? ' · € ' + Number(c.amount_eur).toFixed(2).replace('.', ',') : '') + ' · ' + _lyEsc(c.operator || '') + '</div>'; }).join('')
+      + '</div>';
+  }
+  return h + '</div>';
+}
+async function bdAdminSet(id, clear) {
+  var body = { customer_id: id };
+  if (clear) { if (!confirm('Cancellare il compleanno di questo cliente? · 删除这个客人的生日？')) return; body.clear = true; }
+  else {
+    body.day = parseInt(document.getElementById('bd-d').value, 10); body.month = parseInt(document.getElementById('bd-m').value, 10);
+    if (!body.day || !body.month) { toast('❌ Scegli giorno e mese · 选日和月'); return; }
+    if (!confirm('Compleanno: ' + body.day + ' ' + BD_MESI[body.month - 1] + '?')) return;
+  }
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var r = await fetch(WORKER_URL + '/loyalty/birthday/staff-set', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify(body), cache: 'no-store' });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (j.need_sql) { toast('⚠️ 请先在 Supabase 跑 SQL_compleanno.sql'); return; }
+    if (!r.ok) { toast('❌ ' + (j.error || 'Errore')); return; }
+    toast('✅ Salvato · 已保存');
+    if (_loyaltyCustomer && _loyaltyCustomer.phone) lyLoadCustomerByPhone(_loyaltyCustomer.phone);
+  } catch (e) { toast('❌ ' + e.message); }
 }
 var _lyDetailTier = null;
 function tierDetailHTML(customer) {

@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YIO Fish · Programma Fedeltà e Privacy</title>
-<!-- loyalty-rules v2.3 · 2026-12-11: 🏅 Livelli（#livelli）：CLASSIC / SILVER / GOLD / DIAMOND，门槛从 Worker /public/loyalty/tiers 读
+<!-- loyalty-rules v2.4 · 2026-12-11: 🎂 Regalo di compleanno（#compleanno）+ 🏅 Premi del livello：从 /public/loyalty/tiers 读，后台开通后才显示；Privacy 加生日（日+月）
+     loyalty-rules v2.3 · 2026-12-11: 🏅 Livelli（#livelli）：CLASSIC / SILVER / GOLD / DIAMOND，门槛从 Worker /public/loyalty/tiers 读
      loyalty-rules v2.2 · 2026-12-09: 隐私联系方式改为 yiofishcarpi@gmail.com / WhatsApp 339 140 6020
      loyalty-rules v2.1 · 2026-12-09: 隐私说明按店写 Titolare（Carpi/Legnago = YIOFISH S.R.L.，Imola = SUSHI999 IMOLA S.R.L.）
      loyalty-rules v2.0 · 2026-12-09: 规则更新（FEDELTÀ 按钮、8 位兑换码、积分在核销时才扣）+ 奖品说明 + 🔒 Privacy 隐私说明（#privacy） -->
@@ -160,6 +161,26 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
     </div>
   </div>
 
+  <!-- v2.4 生日礼 + 等级专属奖品（后台开通后才显示） -->
+  <div class="section" id="compleanno" style="display:none">
+    <div class="section-title">🎂 Regalo di compleanno</div>
+    <div class="rule-text" style="margin-bottom:10px">Inserisci giorno e mese del tuo compleanno nella pagina ⭐ FEDELTÀ (alla registrazione, oppure dopo con il tuo PIN). Per il tuo compleanno ti aspetta un regalo, in base al tuo livello:</div>
+    <div id="bd-table"></div>
+    <div class="highlight-box">
+      <div class="desc" style="margin-top:0">
+        • Valido <b data-bd="win">7 giorni prima e 7 giorni dopo</b> il compleanno, <b>una volta all'anno</b>.<br>
+        • Solo consumando al tavolo, <span data-bd="stores">nei ristoranti aderenti</span>. Mostra la carta in cassa.<br>
+        • Il compleanno deve essere registrato da almeno <b data-bd="wait">30 giorni</b>. Una volta salvato non si può cambiare da soli: per correzioni chiedi al personale.<br>
+        • Gli alcolici sono riservati ai maggiorenni.
+      </div>
+    </div>
+    <div id="pk-wrap" style="display:none;margin-top:14px">
+      <div class="section-title" style="font-size:15px">🏅 Premi del livello</div>
+      <div class="rule-text" style="margin-bottom:8px">Senza punti, ogni anno solare, in tutti i ristoranti YIO Fish. Chiedi in cassa e mostra la carta.</div>
+      <div id="pk-table"></div>
+    </div>
+  </div>
+
   <!-- 积分有效期 -->
   <div class="section">
     <div class="section-title">⏳ Scadenza dei punti</div>
@@ -238,7 +259,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
 
     <h4>Quali dati raccogliamo</h4>
     <ul>
-      <li><b>Programma fedeltà:</b> nome, numero di telefono, punti accumulati e premi riscattati.</li>
+      <li><b>Programma fedeltà:</b> nome, numero di telefono, punti accumulati e premi riscattati; se lo inserisci, il giorno e il mese del tuo compleanno (senza l'anno) per il regalo di compleanno.</li>
       <li><b>Ordini da asporto e consegna:</b> nome, piatti ordinati, data e orario; per la consegna anche telefono e indirizzo.</li>
     </ul>
 
@@ -257,7 +278,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
     <h4>I tuoi diritti</h4>
     <p>Puoi chiedere in qualsiasi momento di vedere, correggere o cancellare i tuoi dati. Per cancellare tutto subito: pagina <b>⭐ FEDELTÀ</b> → <b>Elimina account</b>. Oppure scrivici ai contatti qui sopra. Puoi anche presentare reclamo al Garante per la protezione dei dati personali (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">garanteprivacy.it</a>).</p>
 
-    <div class="upd">Ultimo aggiornamento: 9 dicembre 2026</div>
+    <div class="upd">Ultimo aggiornamento: 11 dicembre 2026</div>
   </div>
 
 </div>
@@ -279,6 +300,40 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       });
       var c = document.querySelector('[data-lv="cap"]'); if (c && d.cap) c.textContent = d.cap;
       var k2 = document.querySelector('[data-lv="keep"]'); if (k2 && d.keep_days) k2.textContent = Math.round(d.keep_days / 30.4) + ' mesi';
+      // v2.4: 生日礼 / 等级专属奖品
+      var esc = function(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+      var eur = function(v){ v = Number(v) || 0; return '€ ' + (v % 1 ? v.toFixed(2).replace('.', ',') : v); };
+      var ICON = { classic: '🟢', silver: '⚪', gold: '🟡', diamond: '💎' };
+      var B = d.birthday, P = d.perks, sec = document.getElementById('compleanno');
+      var hasPerks = P && ['silver','gold','diamond'].some(function(k){ return (P[k] || []).length; });
+      if (sec && B && (B.enabled_stores || []).length) {
+        var rows = '';
+        ['classic','silver','gold','diamond'].forEach(function(k){
+          var g = (B.gifts || {})[k] || []; if (!g.length) return;
+          var t = g.map(function(o, i){ return (o.min > 0 ? 'con un conto da ' + eur(o.min) + ': ' : (i > 0 ? 'altrimenti: ' : '')) + '<strong>' + esc(o.text) + '</strong>'; }).join('<br>');
+          rows += '<div class="rule-row"><div class="rule-icon">' + ICON[k] + '</div><div class="rule-text"><strong>' + k.toUpperCase() + '</strong><br>' + t + '</div></div>';
+        });
+        document.getElementById('bd-table').innerHTML = rows;
+        var w = document.querySelector('[data-bd="win"]'); if (w) w.textContent = B.window_days + ' giorni prima e ' + B.window_days + ' giorni dopo';
+        var wt = document.querySelector('[data-bd="wait"]'); if (wt) wt.textContent = B.wait_days + ' giorni';
+        var st = document.querySelector('[data-bd="stores"]');
+        if (st) st.textContent = B.enabled_stores.length >= 3 ? 'in tutti i ristoranti YIO Fish' : 'a ' + B.enabled_stores.map(function(x){ return 'YIO Fish ' + x.charAt(0).toUpperCase() + x.slice(1); }).join(' e ');
+        sec.style.display = '';
+      }
+      if (sec && hasPerks) {
+        var pr = '';
+        ['silver','gold','diamond'].forEach(function(k){
+          var L = P[k] || []; if (!L.length) return;
+          pr += '<div class="rule-row"><div class="rule-icon">' + ICON[k] + '</div><div class="rule-text"><strong>' + k.toUpperCase() + '</strong><br>'
+            + L.map(function(p){ return esc(p.text) + ' · <strong>' + p.per_year + (p.per_year === 1 ? ' volta' : ' volte') + ' all\'anno</strong>'; }).join('<br>') + '</div></div>';
+        });
+        document.getElementById('pk-table').innerHTML = pr;
+        document.getElementById('pk-wrap').style.display = '';
+        if (!(B && (B.enabled_stores || []).length)) {   // 只有专属奖品
+          Array.prototype.forEach.call(sec.children, function(n){ if (n.id !== 'pk-wrap') n.style.display = 'none'; });
+          sec.style.display = '';
+        }
+      }
     }).catch(function(){});
   } catch (e) {}
 })();

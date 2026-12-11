@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.14: 🎂 生日礼 + 🏅 等级专属奖品——加分后显示屏出现「🎁」按钮（按等级 / 消费金额分档），点了记一笔、可撤回；☰「🎂 Compleanno / Premi livello」查号码、登记生日（需 Worker v5.55.0） */
 /* redeem v5.13: 🏅 会员等级——加分后显示屏显示等级徽章，升级时提示「⬆️ Nuovo livello」；☰「📇 Carta di carta」纸卡转电子卡（最后一个章的格数 + 章数）（需 Worker v5.54.0） */
 /* redeem v5.12: Clienti in cassa 可以输入消费金额（€）——系统按本店比例四舍五入换算积分（39 € → 4 punti）；默认仍是积分，名单右上「Punti ⇄ €」切换，记在这台设备（需 Worker v5.53.0） */
 /* redeem v5.11: ☰ 里「📦 Punti asporto da confermare」换成「🧾 Ordini asporto」——今天 / 明天的外卖订单记录，可 ✕ Annulla 作废（需 Worker v5.51.0） */
@@ -246,6 +247,19 @@ body[data-step="login"] .more-btn{display:none}
 .dp-n.plus{color:#27ae60}.dp-n.minus{color:var(--red)}.dp-n.tot{color:var(--gold)}
 .dp-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
 .dp-who{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+/* v5.14 🎂 生日礼 / 🏅 专属奖品 */
+.pk-bd{margin-top:8px;background:#fdf6e3;border:2px solid #d4a72c;border-radius:10px;padding:9px 11px}
+.pk-pk{margin-top:8px;background:#f6f3ee;border:1px solid #d8cdb8;border-radius:10px;padding:9px 11px}
+.pk-t{font-weight:700;font-size:14px;color:#7a5a0e;margin-bottom:6px}
+.pk-t small{font-weight:400;color:var(--muted)}
+.pk-btn{display:block;width:100%;text-align:left;margin:5px 0;padding:10px 12px;border-radius:8px;border:1px solid #b8902e;background:#fff;color:#3a2c0a;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.pk-btn small{font-weight:400;color:var(--muted);margin-left:4px}
+.pk-btn.off{opacity:.4;cursor:not-allowed}
+.pk-s{font-size:11.5px;color:#7a6a4a;margin-top:6px;line-height:1.5}
+.pk-line{font-size:12px;color:var(--muted);margin-top:6px}
+.pk-line a{color:#8a6a12}
+.pk-done{margin-top:8px;background:#eaf7ef;border:1px solid #27ae60;border-radius:10px;padding:9px 11px;font-size:13px;color:#1e6b3f;line-height:1.5}
+.pk-undo{margin-left:6px;border:1px solid #c0392b55;background:#fff;color:#c0392b;border-radius:6px;font-size:12px;padding:2px 8px;cursor:pointer}
 .dp-tag{font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:2px}
 .dp-rw{font-size:17px;font-weight:600;color:var(--text)}
 .dp-btns{display:flex;gap:8px;margin-top:10px}
@@ -271,6 +285,7 @@ body[data-step="login"] .more-btn{display:none}
 <div class="more-menu" id="more-menu" style="display:none">
   <div class="mm-who" id="mm-who"></div>
   <button onclick="moreGo('pending')">🧾 <span>Ordini asporto</span><span id="mm-pend-n" style="display:none;margin-left:auto;background:var(--gold);color:#fff;border-radius:9px;font-size:11px;padding:0 7px;line-height:18px"></span></button>
+  <button onclick="moreGo('perks')">🎂 <span>Compleanno / Premi livello</span></button>
   <button onclick="moreGo('paper')">📇 <span>Carta di carta → digitale</span></button>
   <button onclick="moreGo('resetpin')">🔑 <span>Reset PIN cliente</span></button>
   <button onclick="moreGo('changepwd')">🔒 <span>Cambia password</span></button>
@@ -571,6 +586,24 @@ body[data-step="login"] .more-btn{display:none}
     </div>
   </div>
 
+  <!-- STEP: perks（v5.14 生日礼 / 等级专属奖品） -->
+  <div id="step-perks" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">🎂 Compleanno / Premi livello</h2>
+        <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.55">Di solito i regali compaiono da soli quando aggiungi i punti. Qui puoi controllare un cliente senza aggiungere punti, o registrare il suo compleanno.</div>
+      <div id="pk-err"></div>
+      <div class="field-label">Numero di telefono del cliente</div>
+      <input type="tel" id="pk-phone" placeholder="Es. 3771234567" onkeydown="if(event.keyCode===13)pkLookup()">
+      <div class="field-label">Conto del tavolo € (facoltativo)</div>
+      <input type="text" inputmode="decimal" id="pk-amt" placeholder="Es. 85,50" onkeydown="if(event.keyCode===13)pkLookup()">
+      <button class="btn btn-gold" onclick="pkLookup()">Cerca</button>
+      <div id="pk-res" style="margin-top:12px"></div>
+    </div>
+  </div>
+
   <!-- STEP: paper（v5.13 纸卡转电子卡） -->
   <div id="step-paper" style="display:none">
     <div class="card">
@@ -743,10 +776,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.13</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.14</div>
 
 <script>
-var APP_VERSION = 'v5.13';
+var APP_VERSION = 'v5.14';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -826,7 +859,7 @@ async function undoLastOp() {
   } catch (e) { alert('❌ Errore: ' + e.message); }
 }
 
-var ALL_STEPS = ['login','home','paper','pending','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
+var ALL_STEPS = ['login','home','perks','paper','pending','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
 
 // 页面加载时自动填入已保存的用户名
 // v3.9: 刷新页面不退出登录——登录凭证（7 天有效）存在本机，打开页面直接回到菜单
@@ -2776,6 +2809,136 @@ async function rdConfirm() {
 
 
 // ════════════════════════════════════════
+//  v5.14 · 🎂 生日礼 + 🏅 等级专属奖品
+//  加分后（或 ☰「Compleanno / Premi livello」查号码）显示：可以送的礼物按钮 → 点了记一笔（每年次数服务器把关）
+// ════════════════════════════════════════
+var _pkCtx = null;   // { customer_id, phone, name, amount, perks, box }
+var PK_MESI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+function pkEur(v) { v = Number(v) || 0; return '€ ' + (v % 1 ? v.toFixed(2).replace('.', ',') : String(v)); }
+function pkDM(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
+function pkDate(iso) { try { var d = new Date(iso); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); } catch (e) { return ''; } }
+// 生成礼物区（放在加分结果下面）
+function pkBlockHTML(P, ctx) {
+  if (!P || !P.birthday) return '';
+  _pkCtx = { customer_id: ctx.customer_id, phone: ctx.phone, name: ctx.name, amount: ctx.amount, perks: P, boxId: ctx.boxId || 'pk-box' };
+  return '<div id="' + _pkCtx.boxId + '">' + pkInnerHTML(P, ctx.amount) + '</div>';
+}
+function pkInnerHTML(P, amount, hideClaimed) {
+  var b = P.birthday || {}, h = '';
+  if (b.need_sql) return '';
+  var bdLbl = b.set && b.day ? b.day + ' ' + PK_MESI[b.month - 1] : '';
+  if (b.claimable) {
+    var opts = b.options || [], hasAmt = amount !== null && amount !== undefined, pick = -1;
+    if (hasAmt) { for (var i = 0; i < opts.length; i++) if (amount >= opts[i].min) { pick = i; break; } }
+    h += '<div class="pk-bd"><div class="pk-t">🎂 ' + (b.today ? 'Oggi è il suo compleanno!' : 'Compleanno ' + _esc(bdLbl) + ' · regalo da dare') + '</div>';
+    if (hasAmt && pick < 0) {
+      h += '<div class="pk-s">Conto ' + pkEur(amount) + ': sotto il minimo (' + pkEur(opts[opts.length - 1].min) + '), nessun regalo questa volta. Può tornare entro il ' + pkDM(b.until) + '.</div>';
+    } else {
+      opts.forEach(function(o, i){
+        var dis = hasAmt && i !== pick;
+        h += '<button class="pk-btn' + (dis ? ' off' : '') + '"' + (dis ? ' disabled' : '') + ' onclick="pkClaim(\'birthday\',' + i + ')">🎁 ' + _esc(o.text)
+          + (o.min > 0 ? ' <small>conto da ' + pkEur(o.min) + '</small>' : (opts.length > 1 ? ' <small>conto più basso</small>' : '')) + '</button>';
+      });
+      if (!hasAmt && opts.some(function(o){ return o.min > 0; })) h += '<div class="pk-s">Scegli in base al conto del tavolo.</div>';
+    }
+    h += '<div class="pk-s">Dolce già ordinato → toglilo dal conto (omaggio). Altrimenti portalo ora o da asporto. Bottiglie: anche da portare a casa. 🔞 Alcolici solo a maggiorenni. Valido fino al ' + pkDM(b.until) + '.</div></div>';
+  } else if (b.active && b.enabled_here && b.claimed && !hideClaimed) {
+    h += '<div class="pk-line">🎂 Regalo di compleanno già dato il ' + pkDate(b.claimed.at) + (b.claimed.gift ? ' (' + _esc(b.claimed.gift) + ')' : '') + '</div>';
+  } else if (b.active && b.enabled_here && b.waiting_until) {
+    h += '<div class="pk-line">🎂 Compleanno ' + _esc(bdLbl) + ', ma registrato da poco: regalo dal ' + _esc(b.waiting_until.split('-').reverse().join('/')) + '</div>';
+  } else if (!b.set) {
+    h += '<div class="pk-line">🎂 Compleanno non registrato · <a href="#" onclick="pkSetBirthday();return false">Aggiungi</a></div>';
+  }
+  var pk = P.perks || [];
+  if (pk.length) {
+    h += '<div class="pk-pk"><div class="pk-t">🏅 Premi del livello ' + _esc(String(P.tier || '').toUpperCase()) + ' <small>(senza punti)</small></div>';
+    pk.forEach(function(p){
+      h += p.left > 0
+        ? '<button class="pk-btn" onclick="pkClaim(\'perk\',\'' + _esc(p.id) + '\')">🎁 ' + _esc(p.text) + ' <small>ancora ' + p.left + '/' + p.per_year + ' nel ' + (P.year || '') + '</small></button>'
+        : '<div class="pk-line">✓ ' + _esc(p.text) + ' · già usato ' + p.used + '/' + p.per_year + ' nel ' + (P.year || '') + '</div>';
+    });
+    h += '</div>';
+  }
+  return h;
+}
+function pkRefresh() { var el = _pkCtx && document.getElementById(_pkCtx.boxId); if (el) el.innerHTML = pkInnerHTML(_pkCtx.perks, _pkCtx.amount); }
+async function pkClaim(kind, ref) {
+  var c = _pkCtx; if (!c) return;
+  var P = c.perks, txt = '';
+  if (kind === 'birthday') txt = ((P.birthday.options || [])[ref] || {}).text || '';
+  else txt = ((P.perks || []).filter(function(p){ return p.id === ref; })[0] || {}).text || '';
+  if (!confirm((kind === 'birthday' ? '🎂 Regalo di compleanno' : '🏅 Premio livello') + ':\n' + txt + '\n\nCliente ••••' + String(c.phone || '').slice(-4) + (c.name ? ' · ' + c.name : '') + '\n\nConfermi?')) return;
+  var body = { customer_id: c.customer_id, restaurant_id: _store, kind: kind };
+  if (kind === 'birthday') body.option = ref; else body.perk_id = ref;
+  if (c.amount !== null && c.amount !== undefined) body.amount = c.amount;
+  var el = document.getElementById(c.boxId);
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/perks/claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token }, body: JSON.stringify(body), cache: 'no-store' });
+    var data = await res.json().catch(function(){ return {}; });
+    if (!res.ok) { alert('❌ ' + (data.error || ('Errore ' + res.status))); if (data.perks) { c.perks = data.perks; pkRefresh(); } return; }
+    if (data.perks) c.perks = data.perks;
+    c.lastClaim = data.claim_id;
+    if (el) el.innerHTML = '<div class="pk-done">✅ ' + (kind === 'birthday' ? 'Regalo di compleanno' : 'Premio livello') + ' registrato: <b>' + _esc(data.gift || txt) + '</b>'
+      + (kind === 'birthday' ? '<br>Fai gli auguri al cliente 🎉' : '')
+      + ' <button class="pk-undo" onclick="pkUndo(' + Number(data.claim_id) + ')">↩︎ Annulla</button></div>' + pkInnerHTML(c.perks, c.amount, kind === 'birthday');
+  } catch (e) { alert('❌ Connessione assente: riprova'); }
+}
+async function pkUndo(id) {
+  if (!confirm('Annullare questo regalo? (solo se premuto per errore)')) return;
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/perks/undo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token }, body: JSON.stringify({ claim_id: id }), cache: 'no-store' });
+    var data = await res.json().catch(function(){ return {}; });
+    if (!res.ok) { alert('❌ ' + (data.error || 'Errore')); return; }
+    await pkReload();
+  } catch (e) { alert('❌ Connessione assente'); }
+}
+async function pkReload() {
+  var c = _pkCtx; if (!c) return;
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/perks/status?customer_id=' + encodeURIComponent(c.customer_id) + '&restaurant_id=' + encodeURIComponent(_store), { headers: { 'Authorization': 'Bearer ' + _token }, cache: 'no-store' });
+    var data = await res.json().catch(function(){ return {}; });
+    if (res.ok && data.perks) { c.perks = data.perks; pkRefresh(); }
+  } catch (e) {}
+}
+// 员工登记生日（还没填过的才能填；填错了找老板在后台改）
+async function pkSetBirthday() {
+  var c = _pkCtx; if (!c) return;
+  var v = prompt('🎂 Compleanno del cliente (giorno/mese, es. 14/12):\nAttenzione: dopo non si può cambiare (solo l\'amministratore).');
+  if (v === null) return;
+  var m = String(v).trim().match(/^(\d{1,2})\s*[\/\-. ]\s*(\d{1,2})$/);
+  if (!m) { alert('Formato: giorno/mese, es. 14/12'); return; }
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/birthday/staff-set', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token }, body: JSON.stringify({ customer_id: c.customer_id, day: +m[1], month: +m[2] }), cache: 'no-store' });
+    var data = await res.json().catch(function(){ return {}; });
+    if (!res.ok) { alert('❌ ' + (data.error || 'Errore')); return; }
+    await pkReload();
+  } catch (e) { alert('❌ Connessione assente'); }
+}
+// ☰「🎂 Compleanno / Premi livello」：查号码
+async function pkLookup() {
+  var phone = (document.getElementById('pk-phone').value || '').replace(/\s+/g, '');
+  var out = document.getElementById('pk-res'); showErr('pk-err', ''); out.innerHTML = '';
+  if (!/^\+?\d{9,13}$/.test(phone)) { showErr('pk-err', 'Inserisci il numero di telefono del cliente'); return; }
+  var amtIn = document.getElementById('pk-amt'), amt = amtIn && amtIn.value.trim() ? parseFloat(amtIn.value.replace(',', '.')) : null;
+  if (amt !== null && !(amt >= 0)) { showErr('pk-err', 'Importo non valido'); return; }
+  out.innerHTML = '<div class="dp-who">…</div>';
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/perks/status?phone=' + encodeURIComponent(phone) + '&restaurant_id=' + encodeURIComponent(_store), { headers: { 'Authorization': 'Bearer ' + _token }, cache: 'no-store' });
+    var data = await res.json().catch(function(){ return {}; });
+    if (res.status === 404) { out.innerHTML = ''; showErr('pk-err', 'Cliente non trovato: prima deve registrarsi nella pagina FEDELTÀ'); return; }
+    if (!res.ok) { out.innerHTML = ''; showErr('pk-err', data.error || ('Errore ' + res.status)); return; }
+    var c = data.customer || {}, b = (data.perks && data.perks.birthday) || {};
+    var nothing = !b.claimable && !((data.perks && data.perks.perks) || []).length && b.set && !(b.active && b.enabled_here);
+    out.innerHTML = '<div class="disp"><div class="dp-who" style="font-size:14px">👤 ' + _esc(c.name || '—') + ' · •••• ' + _esc(String(c.phone || '').slice(-4)) + ' · ' + _esc(c.total_points) + ' pt</div>'
+      + tierLine(data.tier)
+      + (b.set && b.day ? '<div class="pk-line">🎂 Compleanno: ' + b.day + ' ' + PK_MESI[b.month - 1] + '</div>' : '')
+      + (b.set && b.active && !b.enabled_here ? '<div class="pk-line">Regalo di compleanno non attivo in questo locale.</div>' : '')
+      + pkBlockHTML(data.perks, { customer_id: c.id, phone: c.phone, name: c.name, amount: amt, boxId: 'pk-box2' })
+      + (nothing ? '<div class="pk-line">Nessun regalo da dare oggi.</div>' : '') + '</div>';
+  } catch (e) { out.innerHTML = ''; showErr('pk-err', 'Errore di connessione'); }
+}
+
+// ════════════════════════════════════════
 //  v5.13 · 📇 纸卡转电子卡
 // ════════════════════════════════════════
 function paperCalc() {
@@ -2907,7 +3070,8 @@ async function ckAward(id) {
     var _ckEl = document.getElementById('ck-toast');
     if (_ckEl) {
       clearTimeout(ckToast._t);
-      dispSet('<div class="dp-tag">⭐ Punti aggiunti' + (eurMode ? ' · € ' + amt.toFixed(2).replace('.', ',') : '') + '</div>' + ptsLineHTML(pts, data.total_points, 'aggiunti ora', '•••• ' + String(ph).slice(-4) + (data.name ? ' · ' + data.name : '')) + tierLine(data.tier));   // v5.7: 一行小显示；v5.13: 等级
+      dispSet('<div class="dp-tag">⭐ Punti aggiunti' + (eurMode ? ' · € ' + amt.toFixed(2).replace('.', ',') : '') + '</div>' + ptsLineHTML(pts, data.total_points, 'aggiunti ora', '•••• ' + String(ph).slice(-4) + (data.name ? ' · ' + data.name : '')) + tierLine(data.tier)
+        + pkBlockHTML(data.perks, { customer_id: data.customer_id, phone: ph, name: data.name, amount: eurMode ? amt : null }));   // v5.7: 一行小显示；v5.13: 等级；v5.14: 生日礼 / 专属奖品
     }
     if (isLocal) { _ckLocal = _ckLocal.filter(function(r){ return String(r.id) !== id; }); ckLocalSave(); }
     else _ckRows = _ckRows.filter(function(r){ return String(r.id) !== id; });
