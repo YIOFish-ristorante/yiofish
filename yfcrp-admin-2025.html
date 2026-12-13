@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.69.0</title>
+<title>Yio Fish Admin v5.70.0</title>
 <script>
-/* admin v5.69.0: 🎂 Livelli 里可以自己写生日礼公告（Annuncio），显示在客人奖品池「🎂 Compleanno」最上面（需 Worker v5.58.0）
+/* admin v5.70.0: 奖品列表最上面自动多一组「🎂 Regali di compleanno」，列出所有设了生日礼的奖品（它们同时还在自己的分类里）；奖品名字前加 🎂
+   admin v5.69.0: 🎂 Livelli 里可以自己写生日礼公告（Annuncio），显示在客人奖品池「🎂 Compleanno」最上面（需 Worker v5.58.0）
    admin v5.68.0: 🎂 奖品的生日礼多一栏「Da persone · 几人起」，和最低消费达到一个就行（需 Worker v5.57.0）
    admin v5.67.0: 🎂 生日礼改成奖品池里的奖品——编辑奖品多一块「🎂 Regalo di compleanno」（等级 / 份数 / 最低消费 / 只当生日礼）；「🏅 Livelli」里改成每个等级一共最多几份；需 Worker v5.56.0 + SQL_compleanno_premi.sql
    admin v5.66.0: 🎂 生日礼 + 🏅 等级专属奖品——「🏅 Livelli」里设置哪些店开通、前后几天、各等级礼物（按消费金额 2 档）和专属奖品（每年几次）；客人详情显示生日（超管可改 / 删）和领过的礼物；需 Worker v5.55.0 + SQL_compleanno.sql
@@ -302,7 +303,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.69.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.70.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -358,7 +359,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.69.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.70.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -782,7 +783,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.69.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.70.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1780,7 +1781,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.69.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.70.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -6283,7 +6284,7 @@ function renderRewardsAdmin() {
     return '<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);' + (r.is_active ? '' : 'opacity:.5') + '">'
       + '<div style="flex:none">' + img + '</div>'
       + '<div style="flex:1;min-width:0">'
-        + '<div style="font-size:13px;font-weight:600">' + _lyEsc(r.name) + '</div>'
+        + '<div style="font-size:13px;font-weight:600">' + (r.birthday && r.birthday.tiers ? '🎂 ' : '') + _lyEsc(r.name) + '</div>'
         + '<div style="font-size:11px;color:var(--gold);margin-top:2px">' + _lyEsc(r.points_cost) + ' pt · ' + rwCatLabel(r.category) + ' · ' + scope + dates + '</div>'
         + '<div style="font-size:11px;margin-top:3px">📦 ' + stockTxt + '</div>'
         + (r.birthday && r.birthday.tiers ? '<div style="font-size:11px;margin-top:3px;color:#c0577a">🎂 ' + (r.birthday.only ? '<b>solo compleanno</b> · ' : '') + TIER_KEYS.filter(function(k){ return r.birthday.tiers[k]; }).map(function(k){ var t = r.birthday.tiers[k]; return TIER_INFO[k][0] + ' ×' + t.qty + ((t.people || t.min) ? ' (' + [t.people ? t.people + ' pers.' : '', t.min ? '€ ' + t.min : ''].filter(Boolean).join(' o ') + ')' : ''); }).join(' · ') + '</div>' : '')
@@ -6303,14 +6304,19 @@ function renderRewardsAdmin() {
     (r.is_active ? g.on : g.off).push(rowHTML(r, i));
   });
   groups.push(none);
+  // v5.70.0: 最上面自动多一组「🎂 生日礼」：设了生日礼的奖品都在这里（同时也还在自己的分类里，和客人那边一样）
+  var bdG = { cat: { id: '_bday', name: 'Regali di compleanno · 生日礼（自动）', icon: '🎂' }, on: [], off: [], bday: true };
+  _rwAdminList.forEach(function(r, i){ if (r.birthday && r.birthday.tiers) (r.is_active ? bdG.on : bdG.off).push(rowHTML(r, i)); });
+  if (bdG.on.length || bdG.off.length) groups.unshift(bdG);
   listEl.innerHTML = warn + groups.filter(function(g){ return g.on.length || g.off.length; }).map(function(g){
     var c = g.cat;
     var icon = c.image_url ? '<img src="' + _lyEsc(c.image_url) + '" style="width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-5px">' : _lyEsc(c.icon || '📂');
     return '<div style="margin-top:14px">'
-      + '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--s2);border:1px solid var(--border2);border-radius:var(--r);font-size:13px;font-weight:600">'
+      + '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:' + (g.bday ? 'rgba(224,122,156,.12)' : 'var(--s2)') + ';border:1px solid ' + (g.bday ? 'rgba(224,122,156,.5)' : 'var(--border2)') + ';border-radius:var(--r);font-size:13px;font-weight:600">'
         + icon + ' ' + _lyEsc(c.name) + (c.is_active === false ? ' <span style="font-weight:400;color:var(--muted);font-size:11px">（分类已下架）</span>' : '')
         + '<span style="margin-left:auto;font-weight:400;font-size:11px;color:var(--muted)">' + g.on.length + ' attivi' + (g.off.length ? ' · ' + g.off.length + ' disattivati' : '') + '</span>'
       + '</div>'
+      + (g.bday ? '<div style="font-size:11px;color:var(--muted);padding:6px 4px 0">在编辑奖品里勾了「🎂 Regalo di compleanno」的都会自动出现在这里，同时也还在它自己的分类里。</div>' : '')
       + '<div style="padding:0 4px">' + g.on.join('') + '</div>'
       + (g.off.length ? '<details style="padding:0 4px"><summary style="cursor:pointer;font-size:11px;color:var(--muted);padding:8px 0">⏸ Disattivati · 已下架 ' + g.off.length + ' 个（点开查看）</summary>' + g.off.join('') + '</details>' : '')
     + '</div>';
