@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.68.0</title>
+<title>Yio Fish Admin v5.69.0</title>
 <script>
-/* admin v5.68.0: 🎂 奖品的生日礼多一栏「Da persone · 几人起」，和最低消费达到一个就行（需 Worker v5.57.0）
+/* admin v5.69.0: 🎂 Livelli 里可以自己写生日礼公告（Annuncio），显示在客人奖品池「🎂 Compleanno」最上面（需 Worker v5.58.0）
+   admin v5.68.0: 🎂 奖品的生日礼多一栏「Da persone · 几人起」，和最低消费达到一个就行（需 Worker v5.57.0）
    admin v5.67.0: 🎂 生日礼改成奖品池里的奖品——编辑奖品多一块「🎂 Regalo di compleanno」（等级 / 份数 / 最低消费 / 只当生日礼）；「🏅 Livelli」里改成每个等级一共最多几份；需 Worker v5.56.0 + SQL_compleanno_premi.sql
    admin v5.66.0: 🎂 生日礼 + 🏅 等级专属奖品——「🏅 Livelli」里设置哪些店开通、前后几天、各等级礼物（按消费金额 2 档）和专属奖品（每年几次）；客人详情显示生日（超管可改 / 删）和领过的礼物；需 Worker v5.55.0 + SQL_compleanno.sql
    admin v5.65.0: 🏅 会员等级——Fedeltà 新标签「🏅 Livelli」（超管：门槛、重新计算）；会员名单加等级列和按等级筛选；客人详情显示等级、12 个月积分/次数，超管可手动给等级（需 Worker v5.54.0 + SQL_livelli.sql）
@@ -301,7 +302,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.68.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.69.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -357,7 +358,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.68.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.69.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -781,7 +782,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.68.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.69.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1779,7 +1780,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.68.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.69.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -6873,6 +6874,9 @@ function bdCfgHTML() {
     + TIER_KEYS.map(function(k){ return '<label style="font-size:12px;display:flex;gap:6px;align-items:center">' + tierBadgeAdm(k) + ' <input type="number" min="0" max="10" id="bd-max-' + k + '" value="' + ((B.max && B.max[k] != null) ? B.max[k] : 1) + '" style="' + inp + ';width:56px;text-align:center"></label>'; }).join('')
     + '</div>'
     + '<div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">🎁 <b>I regali si scelgono nel Catalogo premi</b>: apri un premio → «🎂 Regalo di compleanno» → spunta i livelli, quantità e conto minimo.<br>送什么：到「Catalogo premi · 奖品」里编辑奖品，在「🎂 Regalo di compleanno」勾选等级、份数、最低消费。0 = 这个等级没有生日礼。</div>'
+    + '<div style="font-size:13px;font-weight:600;margin:16px 0 6px">📢 Annuncio · 公告（客人在奖品池「🎂 Compleanno」最上面看到，意大利语）</div>'
+    + '<textarea id="bd-note" maxlength="500" rows="4" placeholder="Lascia vuoto per il testo standard · 空着 = 用系统默认的说明" style="' + inp + ';width:100%;max-width:720px;font-family:inherit;resize:vertical">' + _lyEsc(B.note || '') + '</textarea>'
+    + '<div style="font-size:11px;color:var(--muted);margin-top:4px">纯文字，可以换行和用 emoji，最多 500 字。生日期间客人还会看到系统自动写的「还能选几样、到哪天」。</div>'
     + '<div style="margin-top:14px"><button class="btn btn-gold btn-sm" onclick="tierSaveExtra(\'birthday\')">💾 Salva compleanno · 保存</button></div></div>';
   return h;
 }
@@ -6917,7 +6921,7 @@ function perkEdit(k, i) {
 async function tierSaveExtra(what) {
   var cfg = { cap: _tierCfg.cap, keep_days: _tierCfg.keep_days, levels: _tierCfg.levels };
   if (what === 'birthday') {
-    var B = { enabled_stores: [], window_days: parseInt(document.getElementById('bd-win').value, 10), wait_days: parseInt(document.getElementById('bd-wait').value, 10), max: {} };
+    var B = { enabled_stores: [], window_days: parseInt(document.getElementById('bd-win').value, 10), wait_days: parseInt(document.getElementById('bd-wait').value, 10), max: {}, note: (document.getElementById('bd-note') || {}).value || '' };
     document.querySelectorAll('.bd-st').forEach(function(c){ if (c.checked) B.enabled_stores.push(c.value); });
     TIER_KEYS.forEach(function(k){ var n = parseInt(document.getElementById('bd-max-' + k).value, 10); B.max[k] = n >= 0 && n <= 10 ? n : 1; });
     cfg.birthday = B;
