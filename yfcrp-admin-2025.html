@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.70.0</title>
+<title>Yio Fish Admin v5.71.0</title>
 <script>
-/* admin v5.70.0: 奖品列表最上面自动多一组「🎂 Regali di compleanno」，列出所有设了生日礼的奖品（它们同时还在自己的分类里）；奖品名字前加 🎂
+/* admin v5.71.0: 🐞 修「分类管理」编辑分类后保存没反应——奖品分类的保存函数也叫 saveCat，把菜单分类的同名函数盖掉了；奖品分类那个改名 rwCatSave
+   admin v5.70.0: 奖品列表最上面自动多一组「🎂 Regali di compleanno」，列出所有设了生日礼的奖品（它们同时还在自己的分类里）；奖品名字前加 🎂
    admin v5.69.0: 🎂 Livelli 里可以自己写生日礼公告（Annuncio），显示在客人奖品池「🎂 Compleanno」最上面（需 Worker v5.58.0）
    admin v5.68.0: 🎂 奖品的生日礼多一栏「Da persone · 几人起」，和最低消费达到一个就行（需 Worker v5.57.0）
    admin v5.67.0: 🎂 生日礼改成奖品池里的奖品——编辑奖品多一块「🎂 Regalo di compleanno」（等级 / 份数 / 最低消费 / 只当生日礼）；「🏅 Livelli」里改成每个等级一共最多几份；需 Worker v5.56.0 + SQL_compleanno_premi.sql
@@ -303,7 +304,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.70.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.71.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -359,7 +360,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.70.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.71.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -783,7 +784,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.70.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.71.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1781,7 +1782,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.70.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.71.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -6382,7 +6383,7 @@ function openCatForm(idx) {
       + '</div>'
       + '<div style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.5">设了"到哪天"：客人端显示"还剩 N 天"，过期后这个分类和它的按钮自动隐藏（奖品本身另有自己的显示日期）。</div>'
       + '<div style="display:flex;gap:8px;margin-top:18px">'
-        + '<button class="btn btn-gold" style="flex:1;padding:10px" onclick="saveCat(\'' + _lyEsc(c.id || '') + '\')">💾 Salva</button>'
+        + '<button class="btn btn-gold" style="flex:1;padding:10px" onclick="rwCatSave(\'' + _lyEsc(c.id || '') + '\')">💾 Salva</button>'
         + '<button class="btn" style="flex:1;padding:10px;border:1px solid var(--border2)" onclick="var m=document.getElementById(\'rwcat-modal\');if(m)m.remove()">Annulla</button>'
       + '</div>'
     + '</div></div>';
@@ -6429,7 +6430,8 @@ async function _rwCatPost(body) {
   if (!res.ok) { toast('❌ ' + (d.error || ('HTTP ' + res.status)), 6000); return null; }
   return d.category;
 }
-async function saveCat(id) {
+// v5.71.0: 原来也叫 saveCat，和「分类管理」的 saveCat() 重名，后写的覆盖了前面的 → 菜单分类改名保存失败。改名为 rwCatSave
+async function rwCatSave(id) {
   var g = function(x){ var el = document.getElementById(x); return el ? String(el.value || '').trim() : ''; };
   if (!g('cf-name')) { toast('⚠️ 请填写分类名字'); return; }
   var from = g('cf-from'), to = g('cf-to');
