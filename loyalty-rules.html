@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YIO Fish · Programma Fedeltà e Privacy</title>
-<!-- loyalty-rules v2.6 · 2026-12-11: 生日礼条件显示人数（tavolo da N persone o conto da € X）
+<!-- loyalty-rules v2.7 · 2026-12-15: 生日不用 PIN 就能填 → 文字改为「alla registrazione o in qualsiasi momento dopo」
+     loyalty-rules v2.6 · 2026-12-11: 生日礼条件显示人数（tavolo da N persone o conto da € X）
      loyalty-rules v2.5 · 2026-12-11: 生日礼改成奖品池里的奖品（每个等级最多几份 + 哪些奖品），从 /public/loyalty/tiers 的 birthday.items 读
      loyalty-rules v2.4 · 2026-12-11: 🎂 Regalo di compleanno（#compleanno）+ 🏅 Premi del livello：从 /public/loyalty/tiers 读，后台开通后才显示；Privacy 加生日（日+月）
      loyalty-rules v2.3 · 2026-12-11: 🏅 Livelli（#livelli）：CLASSIC / SILVER / GOLD / DIAMOND，门槛从 Worker /public/loyalty/tiers 读
@@ -166,7 +167,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <!-- v2.4 生日礼 + 等级专属奖品（后台开通后才显示） -->
   <div class="section" id="compleanno" style="display:none">
     <div class="section-title">🎂 Regalo di compleanno</div>
-    <div class="rule-text" style="margin-bottom:10px">Inserisci giorno e mese del tuo compleanno nella pagina ⭐ FEDELTÀ (alla registrazione, oppure dopo con il tuo PIN). Nei giorni del tuo compleanno trovi i regali nel <strong>🎁 Catalogo premi</strong> con il simbolo 🎂: li ritiri <strong>gratis</strong>, senza punti (oppure chiedi in cassa). In base al tuo livello:</div>
+    <div class="rule-text" style="margin-bottom:10px">Inserisci giorno e mese del tuo compleanno nella pagina ⭐ FEDELTÀ (alla registrazione o in qualsiasi momento dopo). Nei giorni del tuo compleanno trovi i regali nel <strong>🎁 Catalogo premi</strong> con il simbolo 🎂: li ritiri <strong>gratis</strong>, senza punti (oppure chiedi in cassa). In base al tuo livello:</div>
     <div id="bd-table"></div>
     <div class="highlight-box">
       <div class="desc" style="margin-top:0">
