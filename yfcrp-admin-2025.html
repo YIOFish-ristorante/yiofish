@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.71.0</title>
+<title>Yio Fish Admin v5.72.0</title>
 <script>
-/* admin v5.71.0: 🐞 修「分类管理」编辑分类后保存没反应——奖品分类的保存函数也叫 saveCat，把菜单分类的同名函数盖掉了；奖品分类那个改名 rwCatSave
+/* admin v5.72.0: 🐞 编辑分类时 ID 带空格（如 "primi piatti"）会被改成 "primi-piatti" → 按新 ID 找不到、名字没存上、后台显示 0 piatti。编辑时一律用原 ID（ID 框只读），保存后确认真的改到了
+   admin v5.71.0: 🐞 修「分类管理」编辑分类后保存没反应——奖品分类的保存函数也叫 saveCat，把菜单分类的同名函数盖掉了；奖品分类那个改名 rwCatSave
    admin v5.70.0: 奖品列表最上面自动多一组「🎂 Regali di compleanno」，列出所有设了生日礼的奖品（它们同时还在自己的分类里）；奖品名字前加 🎂
    admin v5.69.0: 🎂 Livelli 里可以自己写生日礼公告（Annuncio），显示在客人奖品池「🎂 Compleanno」最上面（需 Worker v5.58.0）
    admin v5.68.0: 🎂 奖品的生日礼多一栏「Da persone · 几人起」，和最低消费达到一个就行（需 Worker v5.57.0）
@@ -304,7 +305,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.71.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.72.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -360,7 +361,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.71.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.72.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -784,7 +785,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.71.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.72.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1782,7 +1783,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.71.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.72.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -2022,8 +2023,9 @@ async function saveCatToDB(cat, isNew) {
     // 编辑：按 (restaurant_id, id) 复合主键定位，不传 restaurant_id 字段（防误改）
     var payload = Object.assign({}, cat);
     delete payload.restaurant_id;
-    var res = await sbFetch('categories?restaurant_id=eq.' + RESTAURANT_ID + '&id=eq.' + encodeURIComponent(cat.id), { method: 'PATCH', body: JSON.stringify(payload) });
+    var res = await sbFetch('categories?restaurant_id=eq.' + RESTAURANT_ID + '&id=eq.' + encodeURIComponent(cat.id), { method: 'PATCH', prefer: 'return=representation', body: JSON.stringify(payload) });
     if (!res.ok) throw new Error('更新分类失败');
+    try { var _rows = await res.clone().json(); if (Array.isArray(_rows) && !_rows.length) throw new Error('没找到这个分类（ID: ' + cat.id + '），请刷新页面再试'); } catch (e) { if (/没找到/.test(e.message)) throw e; }   // v5.72.0
   }
 }
 
@@ -3015,11 +3017,13 @@ function initCatDrag(){
 function openAddCat(){
   _editCatIdx=null; $('cm-title').textContent='添加分类';
   $('fc-name').value=''; $('fc-icon').value=''; $('fc-id').value='';
+  $('fc-id').readOnly = false; $('fc-id').style.opacity = '';   // v5.72.0
   openModal('cat-modal');
 }
 function openEditCat(idx){
   _editCatIdx=idx; $('cm-title').textContent='编辑分类';
   $('fc-name').value=C[idx].name; $('fc-icon').value=C[idx].icon; $('fc-id').value=C[idx].id;
+  $('fc-id').readOnly = true; $('fc-id').style.opacity = '.6';   // v5.72.0: 已有分类的 ID 不能改（菜品靠它归类）
   openModal('cat-modal');
 }
 async function saveCatLimit(catId, val) {
@@ -3046,8 +3050,11 @@ async function saveCat(){
   try {
     markDirty();
     if(_editCatIdx!==null){
-      await saveCatToDB({id:id,name:name,icon:icon}, false);
-      C[_editCatIdx]={id:id,name:name,icon:icon}; toast('✅ 已更新');
+      // v5.72.0: 编辑时一律用原来的 ID。以前会把 ID 里的空格改成"-"（如 "primi piatti" → "primi-piatti"），
+      //          结果按新 ID 找不到这条分类，名字没存上，后台还显示 0 piatti
+      var oldId = C[_editCatIdx].id;
+      await saveCatToDB({id:oldId,name:name,icon:icon}, false);
+      C[_editCatIdx] = Object.assign({}, C[_editCatIdx], {name:name,icon:icon}); toast('✅ 已更新');
     } else {
       for(var i=0;i<C.length;i++) if(C[i].id===id){ toast('⚠️ ID已存在'); return; }
       await saveCatToDB({id:id,name:name,icon:icon,sort_order:C.length+1}, true);
