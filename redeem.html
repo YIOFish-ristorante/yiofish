@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.18: 📣 Promemoria WhatsApp 里多了活动（后台建的 Eventi），同样点「📲 Invia」发、记下已发（需 Worker v5.61.0） */
+/* redeem v5.17: 📲 ☰「Promemoria WhatsApp」——生日前 7 天、积分 7 天内过期的客人（已同意），点「📲 Invia」打开 WhatsApp、消息写好，记下已发；角标显示还剩几条（需 Worker v5.60.0） */
 /* redeem v5.16: 🎂 生日礼条件可以是「tavolo da N persone」或「conto da € X」，达到一个就行（需 Worker v5.57.0） */
 /* redeem v5.15: 🎂 生日礼改成奖品池里的奖品：加分后列出这个客人能领的生日奖品（已给 / 份数 / 金额不够会灰掉）；扫到生日兑换码显示「GRATIS · conto da € …」，确认后不扣积分（需 Worker v5.56.0） */
 /* redeem v5.14: 🎂 生日礼 + 🏅 等级专属奖品——加分后显示屏出现「🎁」按钮（按等级 / 消费金额分档），点了记一笔、可撤回；☰「🎂 Compleanno / Premi livello」查号码、登记生日（需 Worker v5.55.0） */
@@ -287,6 +289,7 @@ body[data-step="login"] .more-btn{display:none}
 <div class="more-menu" id="more-menu" style="display:none">
   <div class="mm-who" id="mm-who"></div>
   <button onclick="moreGo('pending')">🧾 <span>Ordini asporto</span><span id="mm-pend-n" style="display:none;margin-left:auto;background:var(--gold);color:#fff;border-radius:9px;font-size:11px;padding:0 7px;line-height:18px"></span></button>
+  <button onclick="moreGo('remind')">📲 <span>Promemoria WhatsApp</span><span id="mm-rem-n" style="display:none;margin-left:auto;background:#25d366;color:#fff;border-radius:9px;font-size:11px;padding:0 7px;line-height:18px"></span></button>
   <button onclick="moreGo('perks')">🎂 <span>Compleanno / Premi livello</span></button>
   <button onclick="moreGo('paper')">📇 <span>Carta di carta → digitale</span></button>
   <button onclick="moreGo('resetpin')">🔑 <span>Reset PIN cliente</span></button>
@@ -588,6 +591,19 @@ body[data-step="login"] .more-btn{display:none}
     </div>
   </div>
 
+  <!-- STEP: remind（v5.17 WhatsApp 提醒） -->
+  <div id="step-remind" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">📲 Promemoria WhatsApp</h2>
+        <div style="display:flex;gap:6px"><button class="btn btn-ghost back-btn" onclick="remLoad()">🔄</button><button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button></div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.55">Clienti che hanno accettato i messaggi (compleanni, punti, eventi). Premi <b>📲 Invia</b>: si apre WhatsApp con il messaggio già scritto, poi premi invio. Usa il telefono / PC con il WhatsApp del ristorante.</div>
+      <div id="rem-err"></div>
+      <div id="rem-list">Caricamento...</div>
+    </div>
+  </div>
+
   <!-- STEP: perks（v5.14 生日礼 / 等级专属奖品） -->
   <div id="step-perks" style="display:none">
     <div class="card">
@@ -778,10 +794,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.16</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.18</div>
 
 <script>
-var APP_VERSION = 'v5.16';
+var APP_VERSION = 'v5.18';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -861,7 +877,7 @@ async function undoLastOp() {
   } catch (e) { alert('❌ Errore: ' + e.message); }
 }
 
-var ALL_STEPS = ['login','home','perks','paper','pending','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
+var ALL_STEPS = ['login','home','remind','perks','paper','pending','lotwins','oggi','ordine','code','confirm','success','addpts','addpts-success','changepwd','changepwd-success','scan','redeem-scan','lottery','riscatta-choose','addpunti-choose','reservations','resetpin','resetpin-success'];
 
 // 页面加载时自动填入已保存的用户名
 // v3.9: 刷新页面不退出登录——登录凭证（7 天有效）存在本机，打开页面直接回到菜单
@@ -935,7 +951,7 @@ var TAB_OF = {
   code:'cassa', confirm:'cassa', success:'cassa', scan:'cassa', 'redeem-scan':'cassa',
   lottery:'lotteria',
   reservations:'prenotazioni', oggi:'oggi',
-  lotwins:'lotteria', pending:'altro', paper:'altro', resetpin:'altro', 'resetpin-success':'altro', changepwd:'altro', 'changepwd-success':'altro', ordine:'altro'
+  lotwins:'lotteria', pending:'altro', paper:'altro', remind:'altro', perks:'altro', resetpin:'altro', 'resetpin-success':'altro', changepwd:'altro', 'changepwd-success':'altro', ordine:'altro'
 };
 var _curStep = 'login', _rightStep = 'reservations', _shownSet = {};
 function isWide() { try { return window.matchMedia('(min-width: 980px)').matches; } catch (e) { return false; } }
@@ -977,6 +993,7 @@ function showStep(step) {
   if (vis.reservations && !was.reservations) { try { loadStaffReservations(); } catch (e) {} }
   if (vis.oggi && !was.oggi) { try { ogLoad(); } catch (e) {} }
   if (vis.pending && !was.pending) { try { loadPending(); } catch (e) {} }   // v5.8
+  if (vis.remind && !was.remind) { try { remLoad(); } catch (e) {} }   // v5.17
   if (vis.lotwins && !was.lotwins) { try { lotSetSearchMode('table', true); loadLotteryActiveWins(); } catch (e) {} }
   if (vis.ordine && !was.ordine) { try { ordRender(); } catch (e) {} }
   // 自动刷新
@@ -1020,6 +1037,7 @@ function moreToggle(open) {
           if (el) { el.style.display = n ? '' : 'none'; el.textContent = n; }
         }).catch(function(){});
     } catch (e) {}
+    try { if (!_rem || Date.now() - (_rem._at || 0) > 300000) fetch(WORKER_URL + '/loyalty/reminders?restaurant_id=' + encodeURIComponent(_store), { headers: {'Authorization':'Bearer '+_token}, cache: 'no-store' }).then(function(x){ return x.ok ? x.json() : null; }).then(function(d){ if (d && d.ok) { _rem = d; _rem._at = Date.now(); remBadge(); } }).catch(function(){}); else remBadge(); } catch (e) {}   // v5.17
     var sc = document.getElementById('mm-scanner');
     if (sc) { sc.style.display = scSupported() ? '' : 'none'; sc.querySelector('span').textContent = _scPort ? 'Scanner collegato · scollega' : 'Collega scanner USB'; }
   }
@@ -2938,6 +2956,87 @@ async function pkLookup() {
       + pkBlockHTML(data.perks, { customer_id: c.id, phone: c.phone, name: c.name, amount: amt, boxId: 'pk-box2' })
       + (nothing ? '<div class="pk-line">Nessun regalo da dare oggi.</div>' : '') + '</div>';
   } catch (e) { out.innerHTML = ''; showErr('pk-err', 'Errore di connessione'); }
+}
+
+// ════════════════════════════════════════
+//  v5.17 · 📲 WhatsApp 提醒（半自动）：生日前 7 天、积分 7 天内过期 → 点「📲 Invia」用这台设备的 WhatsApp 发
+// ════════════════════════════════════════
+var _rem = null;
+var REM_TIER = { classic: 'CLASSIC', silver: 'SILVER', gold: 'GOLD', diamond: 'DIAMOND' };
+async function remLoad(silent) {
+  var box = document.getElementById('rem-list');
+  if (box && !silent) box.innerHTML = 'Caricamento...';
+  showErr('rem-err', '');
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/reminders?restaurant_id=' + encodeURIComponent(_store), { headers: { 'Authorization': 'Bearer ' + _token }, cache: 'no-store' });
+    var d = await res.json().catch(function(){ return {}; });
+    if (!res.ok) { if (box) box.innerHTML = ''; showErr('rem-err', d.error || ('Errore ' + res.status)); return; }
+    _rem = d; remRender(); remBadge();
+  } catch (e) { if (box) box.innerHTML = ''; showErr('rem-err', 'Errore di connessione'); }
+}
+function remBadge() {
+  var n = _rem ? (_rem.todo || 0) : 0, el = document.getElementById('mm-rem-n');
+  if (el) { el.style.display = n ? '' : 'none'; el.textContent = n; }
+}
+// v5.18: 📣 活动（_rem.events[n].list）用 key 'ev<n>'；生日 / 积分用 'birthday' / 'expiry'
+function remGet(key, i) {
+  if (!_rem) return null;
+  if (String(key).indexOf('ev') === 0 && key !== 'expiry') { var ev = (_rem.events || [])[parseInt(String(key).slice(2), 10)]; return ev ? { x: ev.list[i], kind: 'event' } : null; }
+  return { x: (_rem[key] || [])[i], kind: key };
+}
+function remTodo() {
+  var all = (_rem.birthday || []).concat(_rem.expiry || []);
+  (_rem.events || []).forEach(function(ev){ all = all.concat(ev.list || []); });
+  return all.filter(function(y){ return !y.sent; }).length;
+}
+function remRow(x, key, i) {
+  var sent = !!x.sent;
+  var info = key === 'birthday'
+    ? '🎂 ' + (x.days === 0 ? '<b>oggi</b>' : 'tra ' + x.days + ' giorn' + (x.days === 1 ? 'o' : 'i')) + ' · ' + String(x.date || '').split('-').reverse().slice(0, 2).join('/') + ' · ' + (REM_TIER[x.tier] || '')
+    : key === 'expiry' ? '⏳ <b>' + x.points + ' punti</b> scadono il ' + String(x.date || '').split('-').reverse().slice(0, 2).join('/')
+    : '';
+  return '<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;' + (sent ? 'opacity:.55;' : '') + '">'
+    + '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">'
+    + '<div style="min-width:0"><div style="font-weight:600;font-size:14px">' + _esc(x.name || '—') + ' <span style="font-weight:400;color:var(--muted);font-size:12px">•••• ' + _esc(String(x.phone || '').slice(-4)) + '</span></div>'
+    + (info ? '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + info + '</div>' : '') + '</div>'
+    + (sent
+        ? '<div style="display:flex;gap:6px;align-items:center"><span style="color:#27ae60;font-size:13px;font-weight:600">✓ Inviato</span><button class="pk-undo" onclick="remMark(\'' + key + '\',' + i + ',true)">↩︎</button></div>'
+        : '<button class="ck-ok" style="height:42px;background:#25d366" onclick="remSend(\'' + key + '\',' + i + ')">📲 Invia</button>')
+    + '</div>'
+    + '<div style="font-size:12px;color:#5a5040;background:#f6f3ee;border-radius:8px;padding:7px 9px;margin-top:8px;line-height:1.45;white-space:pre-line">' + _esc(x.text || '') + '</div></div>';
+}
+function remRender() {
+  var box = document.getElementById('rem-list'); if (!box || !_rem) return;
+  var b = _rem.birthday || [], e = _rem.expiry || [];
+  var evs = (_rem.events || []).filter(function(ev){ return (ev.list || []).length; });
+  var left = function(a){ return a.filter(function(x){ return !x.sent; }).length; };
+  if (!b.length && !e.length && !evs.length) { box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px 0">Nessun promemoria oggi ✓</div>'; return; }
+  var h = (b.length ? '<div class="sec-title">🎂 Compleanni (' + left(b) + ' da inviare)</div>' + b.map(function(x, i){ return remRow(x, 'birthday', i); }).join('') : '')
+    + (e.length ? '<div class="sec-title" style="margin-top:14px">⏳ Punti in scadenza (' + left(e) + ' da inviare)</div>' + e.map(function(x, i){ return remRow(x, 'expiry', i); }).join('') : '');
+  (_rem.events || []).forEach(function(ev, n){
+    if (!(ev.list || []).length) return;
+    h += '<div class="sec-title" style="margin-top:14px">📣 ' + _esc(ev.title) + ' (' + left(ev.list) + ' da inviare)</div>'
+      + (ev.until ? '<div style="font-size:11.5px;color:var(--muted);margin:-4px 0 8px">Fino al ' + String(ev.until).split('-').reverse().join('/') + ' · non serve mandarli tutti oggi</div>' : '<div style="font-size:11.5px;color:var(--muted);margin:-4px 0 8px">Non serve mandarli tutti oggi: meglio pochi alla volta</div>')
+      + ev.list.map(function(x, i){ return remRow(x, 'ev' + n, i); }).join('');
+  });
+  box.innerHTML = h;
+}
+function remSend(key, i) {
+  var g = remGet(key, i); if (!g || !g.x) return;
+  window.open('https://wa.me/' + g.x.wa + '?text=' + encodeURIComponent(g.x.text || ''), '_blank');
+  remMark(key, i, false);
+}
+async function remMark(key, i, undo) {
+  var g = remGet(key, i); if (!g || !g.x) return; var x = g.x;
+  if (undo && !confirm('Segnare come NON inviato?')) return;
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/reminders/mark', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token }, body: JSON.stringify({ customer_id: x.customer_id, kind: g.kind, ref: x.ref, restaurant_id: _store, undo: !!undo }), cache: 'no-store' });
+    var d = await res.json().catch(function(){ return {}; });
+    if (!res.ok) { alert('❌ ' + (d.error || 'Errore')); return; }
+    x.sent = undo ? null : { sent_at: new Date().toISOString() };
+    _rem.todo = remTodo();
+    remRender(); remBadge();
+  } catch (e) { alert('❌ Connessione assente'); }
 }
 
 // ════════════════════════════════════════

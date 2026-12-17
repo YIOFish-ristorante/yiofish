@@ -1,9 +1,12 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.72.0</title>
+<title>Yio Fish Admin v5.75.0</title>
 <script>
-/* admin v5.72.0: 🐞 编辑分类时 ID 带空格（如 "primi piatti"）会被改成 "primi-piatti" → 按新 ID 找不到、名字没存上、后台显示 0 piatti。编辑时一律用原 ID（ID 框只读），保存后确认真的改到了
+/* admin v5.75.0: 📣 活动加总开关「🔒 Lo staff può inviare gli eventi」，按店开，默认全关（只有超管能发）（需 Worker v5.62.0）
+   admin v5.74.0: 📣 Promemoria 标签里加「Eventi · 活动通知」——建 / 改 / 结束活动，名单一样点「📲 Invia」；客人详情显示是否同意活动（需 Worker v5.61.0 + SQL_eventi.sql）
+   admin v5.73.0: 📲 Fedeltà 里新标签「Promemoria · 提醒」——今天要发的生日 / 积分过期 WhatsApp 提醒，点「📲 Invia」打开 WhatsApp；超管可改消息模板和提前天数；客人详情显示是否同意（需 Worker v5.60.0 + SQL_promemoria.sql）
+   admin v5.72.0: 🐞 编辑分类时 ID 带空格（如 "primi piatti"）会被改成 "primi-piatti" → 按新 ID 找不到、名字没存上、后台显示 0 piatti。编辑时一律用原 ID（ID 框只读），保存后确认真的改到了
    admin v5.71.0: 🐞 修「分类管理」编辑分类后保存没反应——奖品分类的保存函数也叫 saveCat，把菜单分类的同名函数盖掉了；奖品分类那个改名 rwCatSave
    admin v5.70.0: 奖品列表最上面自动多一组「🎂 Regali di compleanno」，列出所有设了生日礼的奖品（它们同时还在自己的分类里）；奖品名字前加 🎂
    admin v5.69.0: 🎂 Livelli 里可以自己写生日礼公告（Annuncio），显示在客人奖品池「🎂 Compleanno」最上面（需 Worker v5.58.0）
@@ -305,7 +308,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.72.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.75.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -361,7 +364,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.72.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.75.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -785,7 +788,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.72.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.75.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1783,7 +1786,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.72.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.75.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -5433,6 +5436,7 @@ async function renderLoyaltyPage() {
     + '<div id="ly-tabs" class="ly-tabs"></div>'   // v5.59.0: 分标签
 
     + '<div class="ly-pane" data-lytab="livelli"><div id="tier-box"></div></div>'   // v5.65.0
+    + '<div class="ly-pane" data-lytab="promemoria"><div id="rem-box"></div></div>'   // v5.73.0
     + '<div class="ly-pane" data-lytab="regole">'
     // ── 积分设置区块（仅 super_admin）──
     + (CURRENT_ROLE === 'super' ? '<div class="card" style="padding:18px 22px;margin-bottom:20px;border-left:3px solid #d4af37">'
@@ -5529,6 +5533,7 @@ async function renderLoyaltyPage() {
   + '</div>';
   lyRenderTabs();   // v5.59.0
   if (_lyTab === 'livelli') tierLoadConfig();   // v5.65.0
+  if (_lyTab === 'promemoria') remAdmLoad();   // v5.73.0
 
   // 加载积分设置
   if (CURRENT_ROLE === 'super') loadLoyaltySettings();
@@ -5545,7 +5550,7 @@ var _lyTab = 'clienti';
 try { _lyTab = sessionStorage.getItem('yf_ly_tab') || 'clienti'; } catch (e) {}
 function lyRenderTabs() {
   var bar = document.getElementById('ly-tabs'); if (!bar) return;
-  var tabs = [['clienti', '👥 Clienti · 客人'], ['pending', '🧾 Ordini asporto · 外卖订单']];   // v5.63.0: 原「外卖待确认积分」换成订单记录
+  var tabs = [['clienti', '👥 Clienti · 客人'], ['pending', '🧾 Ordini asporto · 外卖订单'], ['promemoria', '📲 Promemoria · 提醒']];   // v5.63.0: 原「外卖待确认积分」换成订单记录
   if (CURRENT_ROLE === 'super') tabs.push(['livelli', '🏅 Livelli · 会员等级'], ['premi', '🎁 Premi · 奖品目录'], ['regole', '⚙️ Regole · 积分规则']);
   if (!tabs.some(function(t){ return t[0] === _lyTab; })) _lyTab = 'clienti';
   bar.innerHTML = tabs.map(function(t){
@@ -5560,7 +5565,223 @@ function lySwitchTab(t) {
   try { sessionStorage.setItem('yf_ly_tab', t); } catch (e) {}
   lyRenderTabs();
   if (t === 'livelli') tierLoadConfig();   // v5.65.0
+  if (t === 'promemoria') remAdmLoad();   // v5.73.0
 }
+// ════════════════════════════════════════════════════════════
+// v5.73.0 · 📲 Promemoria WhatsApp（半自动，Worker v5.60.0）
+// ════════════════════════════════════════════════════════════
+var _remA = { store: '', data: null };
+var REM_TIER_A = { classic: 'CLASSIC', silver: 'SILVER', gold: 'GOLD', diamond: 'DIAMOND' };
+async function remAdmLoad() {
+  var box = document.getElementById('rem-box'); if (!box) return;
+  var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+  var st = CURRENT_ROLE === 'super' ? (_remA.store || 'all') : RESTAURANT_ID;
+  box.innerHTML = '<div style="padding:20px;color:var(--muted)">Caricamento...</div>';
+  try {
+    var res = await fetch(WORKER_URL + '/loyalty/reminders?restaurant_id=' + encodeURIComponent(st), { headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' });
+    var d = await res.json().catch(function(){ return {}; });
+    if (!res.ok) { box.innerHTML = '<div style="padding:16px;color:#c0392b">' + _lyEsc(d.error || ('HTTP ' + res.status)) + (d.need_sql ? '<br>请先在 Supabase 跑 SQL_promemoria.sql' : '') + '</div>'; return; }
+    _remA.data = d;
+    if (CURRENT_ROLE === 'super') {   // v5.75.0: 活动总开关（哪几家店员工可以发）
+      try { var gc = await fetch(WORKER_URL + '/loyalty/tiers/config', { headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' }); var gj = await gc.json(); _remA.evStores = ((gj.config || {}).events || {}).staff_stores || []; } catch (e) { _remA.evStores = _remA.evStores || []; }
+    }
+    remAdmRender();
+  } catch (e) { box.innerHTML = '<div style="padding:16px;color:#c0392b">' + _lyEsc(e.message) + '</div>'; }
+}
+function remAdmGet(key, i) {   // v5.74.0: 'ev<n>' = 活动
+  var d = _remA.data || {};
+  if (String(key).indexOf('ev') === 0 && key !== 'expiry') { var ev = (d.events || [])[parseInt(String(key).slice(2), 10)]; return ev ? { x: ev.list[i], kind: 'event' } : null; }
+  return { x: (d[key] || [])[i], kind: key };
+}
+function remAdmRow(x, kind, i) {
+  var stores = {}; rwStores().forEach(function(s){ stores[s.id] = s.name; });
+  var dm = String(x.date || '').split('-').reverse().slice(0, 2).join('/');
+  var info = kind === 'birthday' ? '🎂 ' + dm + ' (' + (x.days === 0 ? 'oggi' : 'tra ' + x.days + ' gg') + ') · ' + (REM_TIER_A[x.tier] || '') : kind === 'expiry' ? '⏳ ' + x.points + ' punti scadono il ' + dm : '';
+  return '<div style="border:1px solid var(--border2);border-radius:var(--r);padding:10px 12px;margin-bottom:8px;' + (x.sent ? 'opacity:.55' : '') + '">'
+    + '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div>'
+    + '<b>' + _lyEsc(x.name || '—') + '</b> <span style="color:var(--muted);font-size:12px">' + _lyEsc(x.phone || '') + ' · ' + _lyEsc(stores[x.restaurant_id] || x.restaurant_id || '') + '</span>'
+    + '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + info + '</div></div>'
+    + (x.sent ? '<span style="font-size:12px;color:#27ae60">✓ Inviato <a href="#" onclick="remAdmMark(\'' + kind + '\',' + i + ',true);return false" style="color:var(--muted)">↩︎</a></span>'
+              : '<button class="btn btn-sm" style="background:#25d366;color:#fff" onclick="remAdmSend(\'' + kind + '\',' + i + ')">📲 Invia</button>')
+    + '</div><div style="font-size:12px;background:var(--s2);border-radius:6px;padding:6px 8px;margin-top:6px;white-space:pre-line">' + _lyEsc(x.text || '') + '</div></div>';
+}
+function remAdmRender() {
+  var box = document.getElementById('rem-box'); if (!box) return;
+  var d = _remA.data || {}, b = d.birthday || [], e = d.expiry || [], T = d.templates || {};
+  var evs = (d.events || []).filter(function(ev){ return (ev.list || []).length; });
+  var h = '<div class="card" style="padding:16px 20px;margin-bottom:16px">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div style="font-size:15px;font-weight:600">📲 Promemoria di oggi · 今天要发的提醒</div><div style="display:flex;gap:6px;align-items:center">';
+  if (CURRENT_ROLE === 'super') h += '<select onchange="_remA.store=this.value;remAdmLoad()" style="padding:5px 8px;border:1px solid var(--border2);border-radius:var(--r);background:var(--surface)"><option value="all">Tutti i locali</option>' + rwStores().map(function(s){ return '<option value="' + _lyEsc(s.id) + '"' + (_remA.store === s.id ? ' selected' : '') + '>' + _lyEsc(s.name) + '</option>'; }).join('') + '</select>';
+  h += '<button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="remAdmLoad()">🔄</button></div></div>'
+    + '<div style="font-size:12px;color:var(--muted);margin:6px 0 12px;line-height:1.6">只列出同意接收的客人；每个客人由他去得最多的店负责发。点「📲 Invia」会打开 WhatsApp、消息已写好——要在登录了店里 WhatsApp 的电脑 / 手机上点。员工端 ☰「📲 Promemoria WhatsApp」也能发。</div>';
+  if (!b.length && !e.length && !evs.length) h += '<div style="color:var(--muted);padding:10px 0">Nessun promemoria oggi ✓ · 今天没有要发的</div>';
+  if (b.length) h += '<div style="font-weight:600;margin:6px 0">🎂 Compleanni · 生日（' + b.length + '）</div>' + b.map(function(x, i){ return remAdmRow(x, 'birthday', i); }).join('');
+  if (e.length) h += '<div style="font-weight:600;margin:12px 0 6px">⏳ Punti in scadenza · 积分快过期（' + e.length + '）</div>' + e.map(function(x, i){ return remAdmRow(x, 'expiry', i); }).join('');
+  (d.events || []).forEach(function(ev, n){
+    if (!(ev.list || []).length) return;
+    var left = ev.list.filter(function(x){ return !x.sent; }).length;
+    h += '<div style="font-weight:600;margin:12px 0 6px">📣 ' + _lyEsc(ev.title) + ' · 活动（还没发 ' + left + ' / ' + ev.list.length + '）</div>'
+      + ev.list.map(function(x, i){ return remAdmRow(x, 'ev' + n, i); }).join('');
+  });
+  h += '</div>';
+  h += evAdmCardHTML();   // v5.74.0 活动管理
+  if (CURRENT_ROLE === 'super') {
+    var inp = 'padding:6px 8px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px;background:var(--surface)';
+    h += '<div class="card" style="padding:16px 20px">'
+      + '<div style="font-size:15px;font-weight:600;margin-bottom:6px">✏️ Messaggi · 消息模板（意大利语）</div>'
+      + '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6">可以用：<code>{nome}</code> 名字 · <code>{livello}</code> 等级 · <code>{punti}</code> 快过期的积分 · <code>{data}</code> 日期 · <code>{ristorante}</code> 店名（如 Carpi）</div>'
+      + '<label style="font-size:12px;color:var(--muted)">🎂 Compleanno · 提前 <input id="rem-bd-days" type="number" min="0" max="30" value="' + (T.birthday_days != null ? T.birthday_days : 7) + '" style="' + inp + ';width:56px;text-align:center"> 天</label>'
+      + '<textarea id="rem-bd-text" rows="3" maxlength="700" style="' + inp + ';width:100%;margin:6px 0 12px;font-family:inherit">' + _lyEsc(T.birthday_text || '') + '</textarea>'
+      + '<label style="font-size:12px;color:var(--muted)">⏳ Punti in scadenza · 过期前 <input id="rem-ex-days" type="number" min="1" max="60" value="' + (T.expiry_days != null ? T.expiry_days : 7) + '" style="' + inp + ';width:56px;text-align:center"> 天</label>'
+      + '<textarea id="rem-ex-text" rows="3" maxlength="700" style="' + inp + ';width:100%;margin:6px 0 12px;font-family:inherit">' + _lyEsc(T.expiry_text || '') + '</textarea>'
+      + '<button class="btn btn-gold btn-sm" onclick="remAdmSaveTpl()">💾 Salva · 保存</button></div>';
+  }
+  box.innerHTML = h;
+}
+function remAdmSend(kind, i) {
+  var g = remAdmGet(kind, i); var x = g && g.x; if (!x) return;
+  window.open('https://wa.me/' + x.wa + '?text=' + encodeURIComponent(x.text || ''), '_blank');
+  remAdmMark(kind, i, false);
+}
+async function remAdmMark(kind, i, undo) {
+  var g = remAdmGet(kind, i); var x = g && g.x; if (!x) return;
+  if (undo && !confirm('Segnare come NON inviato? · 改回「未发」？')) return;
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var res = await fetch(WORKER_URL + '/loyalty/reminders/mark', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ customer_id: x.customer_id, kind: g.kind, ref: x.ref, restaurant_id: x.restaurant_id, undo: !!undo }), cache: 'no-store' });
+    var d = await res.json().catch(function(){ return {}; });
+    if (!res.ok) { toast('❌ ' + (d.error || 'Errore')); return; }
+    x.sent = undo ? null : { sent_at: new Date().toISOString() };
+    remAdmRender();
+  } catch (e) { toast('❌ ' + e.message); }
+}
+async function remAdmSaveTpl() {
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var g = await fetch(WORKER_URL + '/loyalty/tiers/config', { headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' });
+    var cur = (await g.json()).config || {};
+    var cfg = { cap: cur.cap, keep_days: cur.keep_days, levels: cur.levels, reminders: {
+      birthday_days: parseInt(document.getElementById('rem-bd-days').value, 10), expiry_days: parseInt(document.getElementById('rem-ex-days').value, 10),
+      birthday_text: document.getElementById('rem-bd-text').value, expiry_text: document.getElementById('rem-ex-text').value } };
+    var r = await fetch(WORKER_URL + '/loyalty/tiers/config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ config: cfg }), cache: 'no-store' });
+    var j = await r.json().catch(function(){ return {}; });
+    if (!r.ok) { toast('❌ ' + (j.error || 'Errore')); return; }
+    toast('✅ Salvato · 已保存'); remAdmLoad();
+  } catch (e) { toast('❌ ' + e.message); }
+}
+// v5.74.0: 客人说「别再发了」→ 后台帮他关掉两种 WhatsApp 消息（只能关，不能替客人打开）
+async function waAdmOff(phone) {
+  if (!confirm('Disattivare tutti i messaggi WhatsApp per questo cliente?\n客人要求不再收 WhatsApp 消息？两种都会关掉。')) return;
+  try {
+    for (var k of ['rem', 'event']) {
+      var r = await fetch(WORKER_URL + '/loyalty/wa-optin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(k === 'event' ? { phone: phone, on: false, kind: 'event' } : { phone: phone, on: false }), cache: 'no-store' });
+      if (!r.ok) { var j = await r.json().catch(function(){ return {}; }); toast('❌ ' + (j.error || 'Errore')); return; }
+    }
+    toast('✅ Disattivato · 已关掉，以后不会出现在名单里');
+  } catch (e) { toast('❌ ' + e.message); }
+}
+// ── v5.74.0 · 📣 活动通知（Eventi）──
+var _evA = { edit: null };
+var EV_TPL = 'Ciao {nome}! 🎉 ...\nTi aspettiamo da YIO Fish {ristorante}!';
+function evAdmCardHTML() {
+  var d = _remA.data || {}, evs = d.events || [];
+  var inp = 'padding:6px 8px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px;background:var(--surface)';
+  var stores = rwStores();
+  var nm = {}; stores.forEach(function(s){ nm[s.id] = s.name; });
+  var h = '<div class="card" style="padding:16px 20px;margin-bottom:16px">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:15px;font-weight:600">📣 Eventi · 活动通知</div>'
+    + (CURRENT_ROLE === 'super' || !d.events_off ? '<button class="btn btn-gold btn-sm" onclick="evAdmEdit(0)">＋ Nuovo evento · 新活动</button>' : '') + '</div>'
+    + '<div style="font-size:12px;color:var(--muted);margin:6px 0 12px;line-height:1.6">只发给勾了「📣 Eventi e novità」的客人，每人由他去得最多的店发。建好后名单出现在上面和员工端 ☰「📲 Promemoria WhatsApp」。到了「Fino al」那天之后自动不再显示。</div>';
+  if (d.events_need_sql) h += '<div style="color:#c0392b;font-size:13px;margin-bottom:10px">⚠️ 还没跑 SQL_eventi.sql，活动功能暂时不能用</div>';
+  // v5.75.0 总开关：默认关，只有超管能发；开了的店，员工端也能看到、能发
+  if (CURRENT_ROLE === 'super') {
+    var on = _remA.evStores || [];
+    h += '<div style="border:1px dashed var(--border2);border-radius:var(--r);padding:10px 12px;margin-bottom:12px">'
+      + '<div style="font-size:13px;font-weight:600;margin-bottom:4px">🔒 Lo staff può inviare gli eventi · 员工可以发活动</div>'
+      + '<div style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.55">默认全关：只有你在后台能发。打开某家店后，那家店的员工端 ☰「📲 Promemoria WhatsApp」才会出现活动名单，分店账号也能建活动。生日 / 积分提醒不受影响。</div>'
+      + '<div style="display:flex;gap:16px;flex-wrap:wrap">' + stores.map(function(st){
+          var ck = on.indexOf(st.id) >= 0;
+          return '<label style="font-size:13px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox"' + (ck ? ' checked' : '') + ' onchange="evAdmStaff(\'' + _lyEsc(st.id) + '\',this.checked,this)">' + _lyEsc(st.name) + ' <span style="font-size:11px;color:' + (ck ? '#27ae60' : 'var(--muted)') + '">' + (ck ? 'ON' : 'OFF') + '</span></label>';
+        }).join('') + '</div></div>';
+  } else if (d.events_off) {
+    return h + '<div style="color:var(--muted);font-size:13px">🔒 Eventi non attivi per questo locale · 活动通知现在由老板发（这家店没开通）</div></div>';
+  }
+  if (_evA.edit) {
+    var e = _evA.edit, sel = e.restaurant_ids || [];
+    h += '<div style="border:1px solid var(--gold);border-radius:var(--r);padding:12px;margin-bottom:12px;background:var(--s2)">'
+      + '<div style="font-weight:600;margin-bottom:8px">' + (e.id ? '✏️ Modifica evento · 改活动' : '＋ Nuovo evento · 新活动') + '</div>'
+      + '<label style="font-size:12px;color:var(--muted)">Titolo · 标题（只给员工看，比如「Capodanno 2027」）</label>'
+      + '<input id="ev-title" maxlength="80" value="' + _lyEsc(e.title || '') + '" style="' + inp + ';width:100%;margin:4px 0 10px">'
+      + '<label style="font-size:12px;color:var(--muted)">Messaggio · 发给客人的消息（意大利语）。可以用 <code>{nome}</code> <code>{ristorante}</code> <code>{livello}</code> <code>{punti}</code> <code>{scadenza}</code>（=截止日），也可以贴链接</label>'
+      + '<textarea id="ev-text" rows="5" maxlength="900" style="' + inp + ';width:100%;margin:4px 0 10px;font-family:inherit">' + _lyEsc(e.text || EV_TPL) + '</textarea>';
+    if (CURRENT_ROLE === 'super') {
+      h += '<div style="font-size:12px;color:var(--muted);margin-bottom:4px">Per i clienti di · 发给哪家店的客人（都不勾 = 三家都发）</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px">'
+        + stores.map(function(s){ return '<label style="font-size:13px;display:flex;gap:5px;align-items:center"><input type="checkbox" class="ev-st" value="' + _lyEsc(s.id) + '"' + (sel.indexOf(s.id) >= 0 ? ' checked' : '') + '>' + _lyEsc(s.name) + '</label>'; }).join('') + '</div>';
+    }
+    h += '<label style="font-size:12px;color:var(--muted)">Fino al · 截止日（这天之后名单不再显示；可不填）</label><br>'
+      + '<input id="ev-until" type="date" value="' + _lyEsc(e.until || '') + '" style="' + inp + ';margin:4px 0 12px">'
+      + '<div style="display:flex;gap:8px"><button class="btn btn-gold btn-sm" onclick="evAdmSave()">💾 Salva · 保存</button><button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="_evA.edit=null;remAdmRender()">Annulla · 取消</button></div></div>';
+  }
+  if (!evs.length) h += '<div style="color:var(--muted);font-size:13px">Nessun evento attivo · 现在没有活动</div>';
+  evs.forEach(function(ev, n){
+    var mine = CURRENT_ROLE === 'super' || ((ev.restaurant_ids || []).length === 1 && ev.restaurant_ids[0] === RESTAURANT_ID);
+    var who = (ev.restaurant_ids || []).length ? ev.restaurant_ids.map(function(id){ return nm[id] || id; }).join(', ') : 'Tutti i locali · 三家';
+    var sent = (ev.list || []).filter(function(x){ return x.sent; }).length;
+    h += '<div style="border:1px solid var(--border2);border-radius:var(--r);padding:10px 12px;margin-bottom:8px">'
+      + '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>📣 ' + _lyEsc(ev.title) + '</b>'
+      + '<div style="font-size:12px;color:var(--muted)">' + _lyEsc(who) + (ev.until ? ' · fino al ' + ev.until.split('-').reverse().join('/') : '') + ' · inviati ' + sent + ' / ' + (ev.list || []).length + '</div></div>'
+      + (mine ? '<div style="display:flex;gap:6px"><button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="evAdmEdit(' + ev.id + ')">✏️</button><button class="btn btn-sm" style="border:1px solid var(--border2);color:#c0392b" onclick="evAdmClose(' + ev.id + ')">Chiudi · 结束</button></div>' : '')
+      + '</div><div style="font-size:12px;background:var(--s2);border-radius:6px;padding:6px 8px;margin-top:6px;white-space:pre-line">' + _lyEsc(ev.text) + '</div></div>';
+  });
+  return h + '</div>';
+}
+function evAdmEdit(id) {
+  var ev = id ? ((_remA.data || {}).events || []).find(function(e){ return e.id === id; }) : null;
+  _evA.edit = ev ? { id: ev.id, title: ev.title, text: ev.text, restaurant_ids: ev.restaurant_ids || [], until: ev.until || '' } : { id: 0, title: '', text: '', restaurant_ids: [], until: '' };
+  remAdmRender();
+  var t = document.getElementById('ev-title'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); }
+}
+async function evAdmSave() {
+  var body = { id: (_evA.edit && _evA.edit.id) || 0, title: document.getElementById('ev-title').value, text: document.getElementById('ev-text').value, until: document.getElementById('ev-until').value };
+  if (CURRENT_ROLE === 'super') body.restaurant_ids = Array.prototype.map.call(document.querySelectorAll('.ev-st:checked'), function(c){ return c.value; });
+  if (!body.title.trim() || !body.text.trim()) { toast('⚠️ Titolo e messaggio obbligatori · 标题和消息都要填'); return; }
+  if (body.text.indexOf('...') >= 0 && !confirm('Il messaggio contiene ancora "..." — salvare lo stesso?\n消息里还有「...」，确定保存？')) return;
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var r = await fetch(WORKER_URL + '/loyalty/events/save', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify(body), cache: 'no-store' });
+    var j = await r.json().catch(function(){ return {}; });
+    if (!r.ok) { toast('❌ ' + (j.error || 'Errore')); return; }
+    _evA.edit = null; toast('✅ Evento salvato · 活动已保存'); remAdmLoad();
+  } catch (e) { toast('❌ ' + e.message); }
+}
+async function evAdmStaff(store, on, el) {   // v5.75.0 总开关
+  var msg = on ? 'Permettere allo staff di questo locale di inviare gli eventi?\n打开后这家店的员工也能看到、发活动通知。' : 'Togliere allo staff la possibilità di inviare gli eventi?\n关掉后只有你能发。';
+  if (!confirm(msg)) { if (el) el.checked = !on; return; }
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var g = await fetch(WORKER_URL + '/loyalty/tiers/config', { headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' });
+    var cur = (await g.json()).config || {};
+    var list = ((cur.events || {}).staff_stores || []).filter(function(x){ return x !== store; });
+    if (on) list.push(store);
+    var r = await fetch(WORKER_URL + '/loyalty/tiers/config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ config: { cap: cur.cap, keep_days: cur.keep_days, levels: cur.levels, events: { staff_stores: list } } }), cache: 'no-store' });
+    var j = await r.json().catch(function(){ return {}; });
+    if (!r.ok) { toast('❌ ' + (j.error || 'Errore')); if (el) el.checked = !on; return; }
+    _remA.evStores = ((j.config || {}).events || {}).staff_stores || list;
+    toast(on ? '✅ Staff abilitato · 员工可以发了' : '🔒 Solo amministratore · 只有你能发');
+    remAdmRender();
+  } catch (e) { toast('❌ ' + e.message); if (el) el.checked = !on; }
+}
+async function evAdmClose(id) {
+  if (!confirm('Chiudere questo evento? Non comparirà più nella lista.\n结束这个活动？名单里不再显示（发送记录保留）。')) return;
+  try {
+    var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+    var r = await fetch(WORKER_URL + '/loyalty/events/delete', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ id: id }), cache: 'no-store' });
+    var j = await r.json().catch(function(){ return {}; });
+    if (!r.ok) { toast('❌ ' + (j.error || 'Errore')); return; }
+    toast('✅ Evento chiuso · 活动已结束'); remAdmLoad();
+  } catch (e) { toast('❌ ' + e.message); }
+}
+
 
 async function runExpirePoints() {
   if (!confirm('Eseguire la scadenza dei punti ora? Questa operazione è irreversibile.')) return;
@@ -6073,6 +6294,9 @@ function renderCustomerDetail(customer, transactions) {
 
     + tierDetailHTML(customer)   // v5.65.0 等级
     + bdDetailHTML(customer)     // v5.66.0 生日
+    + (customer.wa_optin !== undefined ? '<div style="font-size:12px;color:var(--muted);margin:-6px 0 14px">📲 Promemoria WhatsApp: ' + (customer.wa_optin ? '<b style="color:#27ae60">sì · 同意</b>' : 'no · 没同意') + (customer.wa_optin_at ? ' (' + new Date(customer.wa_optin_at).toLocaleDateString('it-IT') + ')' : '')
+        + (customer.ev_optin !== undefined ? ' &nbsp;·&nbsp; 📣 Eventi: ' + (customer.ev_optin ? '<b style="color:#27ae60">sì · 同意</b>' : 'no · 没同意') + (customer.ev_optin_at ? ' (' + new Date(customer.ev_optin_at).toLocaleDateString('it-IT') + ')' : '') : '')
+        + (customer.wa_optin || customer.ev_optin ? ' &nbsp;<a href="#" onclick="waAdmOff(\'' + _lyEsc(customer.phone) + '\');return false" style="color:#c0392b">Disattiva tutto · 客人要求不发</a>' : '') + '</div>' : '')   // v5.73.0 / v5.74.0
     // PIN 安全状态 + 重置
     + '<div style="background:var(--bg);border-radius:var(--r);padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'
       + '<div>'
