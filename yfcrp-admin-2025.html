@@ -1,9 +1,11 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.75.0</title>
+<title>Yio Fish Admin v5.77.0</title>
 <script>
-/* admin v5.75.0: 📣 活动加总开关「🔒 Lo staff può inviare gli eventi」，按店开，默认全关（只有超管能发）（需 Worker v5.62.0）
+/* admin v5.77.0: 📸 奖品最多 3 张照片（宣传图 / 外包装 / 实物），列表显示 📸×2 / 📸×3（需 Worker v5.64.0 + 新版 SQL_premi_livello.sql）
+   admin v5.76.0: 🔒 奖品加「Riservato a」最低等级（列表显示 🔒GOLD+）；📸 奖品可传第 2 张照片（需 Worker v5.63.0 + SQL_premi_livello.sql）
+   admin v5.75.0: 📣 活动加总开关「🔒 Lo staff può inviare gli eventi」，按店开，默认全关（只有超管能发）（需 Worker v5.62.0）
    admin v5.74.0: 📣 Promemoria 标签里加「Eventi · 活动通知」——建 / 改 / 结束活动，名单一样点「📲 Invia」；客人详情显示是否同意活动（需 Worker v5.61.0 + SQL_eventi.sql）
    admin v5.73.0: 📲 Fedeltà 里新标签「Promemoria · 提醒」——今天要发的生日 / 积分过期 WhatsApp 提醒，点「📲 Invia」打开 WhatsApp；超管可改消息模板和提前天数；客人详情显示是否同意（需 Worker v5.60.0 + SQL_promemoria.sql）
    admin v5.72.0: 🐞 编辑分类时 ID 带空格（如 "primi piatti"）会被改成 "primi-piatti" → 按新 ID 找不到、名字没存上、后台显示 0 piatti。编辑时一律用原 ID（ID 框只读），保存后确认真的改到了
@@ -308,7 +310,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.75.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.77.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -364,7 +366,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.75.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.77.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -788,7 +790,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.75.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.77.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1786,7 +1788,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.75.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.77.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -6516,7 +6518,7 @@ function renderRewardsAdmin() {
     return '<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);' + (r.is_active ? '' : 'opacity:.5') + '">'
       + '<div style="flex:none">' + img + '</div>'
       + '<div style="flex:1;min-width:0">'
-        + '<div style="font-size:13px;font-weight:600">' + (r.birthday && r.birthday.tiers ? '🎂 ' : '') + _lyEsc(r.name) + '</div>'
+        + '<div style="font-size:13px;font-weight:600">' + (r.birthday && r.birthday.tiers ? '🎂 ' : '') + rwTierBadge(r.min_tier) + _lyEsc(r.name) + ((r.image2_url || r.image3_url) ? ' <span style="font-size:10px;color:var(--muted);font-weight:400">📸×' + (1 + (r.image2_url ? 1 : 0) + (r.image3_url ? 1 : 0)) + '</span>' : '') + '</div>'
         + '<div style="font-size:11px;color:var(--gold);margin-top:2px">' + _lyEsc(r.points_cost) + ' pt · ' + rwCatLabel(r.category) + ' · ' + scope + dates + '</div>'
         + '<div style="font-size:11px;margin-top:3px">📦 ' + stockTxt + '</div>'
         + (r.birthday && r.birthday.tiers ? '<div style="font-size:11px;margin-top:3px;color:#c0577a">🎂 ' + (r.birthday.only ? '<b>solo compleanno</b> · ' : '') + TIER_KEYS.filter(function(k){ return r.birthday.tiers[k]; }).map(function(k){ var t = r.birthday.tiers[k]; return TIER_INFO[k][0] + ' ×' + t.qty + ((t.people || t.min) ? ' (' + [t.people ? t.people + ' pers.' : '', t.min ? '€ ' + t.min : ''].filter(Boolean).join(' o ') + ')' : ''); }).join(' · ') + '</div>' : '')
@@ -6712,11 +6714,29 @@ function openRewardForm(idx) {
           + '<input type="hidden" id="rf-img" value="' + _lyEsc(r.image_url || '') + '">'
         + '</div>'
       + '</div>'
+      // v5.76.0 / v5.77.0 📸 第 2、第 3 张（可选）
+      + [2, 3].map(function(n){
+          return '<div style="display:flex;gap:14px;align-items:center;margin:8px 0 4px">'
+            + '<div id="rf-img' + n + '-prev" style="width:110px;height:110px;flex:none;border-radius:8px;border:1px dashed var(--border2);background:#100f09;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:13px;color:var(--muted)">Foto ' + n + '</div>'
+            + '<div style="display:flex;flex-direction:column;gap:6px">'
+              + '<button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="document.getElementById(\'rf-img' + n + '-file\').click()">📸 Foto ' + n + ' · 第 ' + n + ' 张（可选）</button>'
+              + '<button class="btn btn-sm" id="rf-img' + n + '-del" style="border:1px solid var(--border2);color:var(--muted)" onclick="rwImgNSet(' + n + ',\'\')">✕ Rimuovi 去掉第 ' + n + ' 张</button>'
+              + (n === 3 ? '<div style="font-size:10px;color:var(--muted);line-height:1.5">客人点开奖品可以左右滑看所有照片（比如宣传图、外包装、实物）。<br>🔒 等级奖品：有第 2 / 3 张 → 第 1 张当你做的宣传图，<br>不再自动贴「🔒 GOLD+」标签；只有 1 张 → 自动贴。</div>' : '')
+              + '<input type="file" id="rf-img' + n + '-file" accept="image/*" style="display:none" onchange="rwImgChosen(this,' + n + ')">'
+              + '<input type="hidden" id="rf-img' + n + '" value="' + _lyEsc(r['image' + n + '_url'] || '') + '">'
+            + '</div>'
+          + '</div>';
+        }).join('')
       + lab('Nome 名字 *') + '<input id="rf-name" type="text" maxlength="100" value="' + _lyEsc(r.name || '') + '" placeholder="Es. Cover per smartphone" style="' + inp + '">'
       + '<div style="display:flex;gap:10px">'
         + '<div style="flex:1">' + lab('Punti 积分 *') + '<input id="rf-pts" type="number" min="1" value="' + _lyEsc(r.points_cost || '') + '" placeholder="Es. 120" style="' + inp + '"></div>'
         + '<div style="flex:1.4">' + lab('Categoria 分类') + '<select id="rf-cat" style="' + inp + '">' + catOpts + '</select></div>'
       + '</div>'
+      // v5.76.0 🔒 最低等级
+      + lab('🔒 Riservato a · 谁能用积分兑换') + '<select id="rf-tier" style="' + inp + '">'
+        + [['', 'Tutti i clienti · 所有人'], ['silver', '🥈 SILVER e superiori · 银卡以上'], ['gold', '🥇 GOLD e superiori · 金卡以上'], ['diamond', '💎 Solo DIAMOND · 只有钻石卡']].map(function(o){ return '<option value="' + o[0] + '"' + ((r.min_tier || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('')
+      + '</select>'
+      + '<div style="font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5">等级不够的客人也看得到（锁着、按钮灰色），还会提示差多少升级。积分照样要扣。生日礼设置不受影响。</div>'
       + '<div style="display:flex;gap:10px">'
         + '<div style="flex:1.4">' + lab('Valido per 哪些店') + '<select id="rf-scope" style="' + inp + '">' + scopeOpts + '</select></div>'
         + '<div style="flex:1">' + lab('Tipo 类型') + '<select id="rf-type" style="' + inp + '">'
@@ -6743,15 +6763,27 @@ function openRewardForm(idx) {
   modal.innerHTML = html;
   document.body.appendChild(modal);
   rwImgSet(r.image_url || '');
+  rwImgNSet(2, r.image2_url || ''); rwImgNSet(3, r.image3_url || '');   // v5.76.0 / v5.77.0
 }
 
+// v5.76.0 🔒 等级标签 / 📸 第 2 张
+function rwTierBadge(t) {
+  var m = { silver: '🔒SILVER+', gold: '🔒GOLD+', diamond: '🔒DIAMOND' }[t];
+  return m ? '<span style="font-size:10px;font-weight:700;color:#1a1408;background:#d6b878;border-radius:4px;padding:1px 5px;margin-right:5px">' + m + '</span>' : '';
+}
+function rwImgNSet(n, url) {   // v5.77.0: 第 2 / 第 3 张
+  var h = document.getElementById('rf-img' + n); if (h) h.value = url || '';
+  var p = document.getElementById('rf-img' + n + '-prev');
+  if (p) p.innerHTML = url ? '<img src="' + _lyEsc(url) + '" style="width:100%;height:100%;object-fit:cover">' : 'Foto ' + n;
+  var d = document.getElementById('rf-img' + n + '-del'); if (d) d.style.display = url ? '' : 'none';
+}
 function rwImgSet(url) {
   var h = document.getElementById('rf-img'); if (h) h.value = url || '';
   var p = document.getElementById('rf-img-prev');
   if (p) p.innerHTML = url ? '<img src="' + _lyEsc(url) + '" style="width:100%;height:100%;object-fit:cover">' : '🎁';
   var d = document.getElementById('rf-img-del'); if (d) d.style.display = url ? '' : 'none';
 }
-function rwImgChosen(input) {
+function rwImgChosen(input, which) {   // v5.76.0: which=2 → 第 2 张
   var file = input.files && input.files[0];
   if (!file) return;
   var reader = new FileReader();
@@ -6764,7 +6796,7 @@ function rwImgChosen(input) {
       var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);   // 透明底 → 白底（PNG 抠图）
       cv.toBlob(function(blob){
         var r2 = new FileReader();
-        r2.onload = function(){ rwImgUpload(String(r2.result)); };
+        r2.onload = function(){ rwImgUpload(String(r2.result), which); };
         r2.readAsDataURL(blob);
       }, 'image/webp', 0.82);
     };
@@ -6774,13 +6806,13 @@ function rwImgChosen(input) {
   reader.readAsDataURL(file);
   input.value = '';
 }
-async function rwImgUpload(dataUrl) {
+async function rwImgUpload(dataUrl, which) {
   try {
     toast('⏳ 上传中…');
     var r = await apiFetch('/loyalty/rewards/image', { method: 'POST', body: JSON.stringify({ data_base64: dataUrl }) });
     var d = await r.json().catch(function(){ return {}; });
     if (!r.ok || !d.ok) { toast('❌ ' + (d.error || ('HTTP ' + r.status))); return; }
-    rwImgSet(d.url);
+    if (which === 2 || which === 3) rwImgNSet(which, d.url); else rwImgSet(d.url);
     toast('✅ 图片已上传（记得点保存）');
   } catch(e) { toast('❌ 上传失败: ' + e.message); }
 }
@@ -6835,7 +6867,8 @@ async function saveReward(id) {
     id: id || undefined, restaurant_id: g('rf-scope') || 'all', name: name, description: g('rf-desc') || null,
     points_cost: pts, type: g('rf-type') || 'gift', sort_order: parseInt(g('rf-sort'), 10) || 0,
     image_url: g('rf-img'), category: g('rf-cat'), stock: stock, valid_from: from || null, valid_to: to || null,
-    birthday: rwBdRead()   // v5.67.0 🎂
+    birthday: rwBdRead(),   // v5.67.0 🎂
+    min_tier: g('rf-tier') || null, image2_url: g('rf-img2'), image3_url: g('rf-img3')   // v5.76.0 / v5.77.0
   };
   if (body.birthday === false) return;
   try {
@@ -6843,7 +6876,8 @@ async function saveReward(id) {
     var data = await res.json().catch(function(){ return {}; });
     if (!res.ok) { toast('❌ ' + (data.error || 'Errore')); return; }
     closeRewardModal();
-    toast(data.need_sql ? '⚠️ 已保存名字和积分；图片/分类/库存/生日礼没存上：请先跑 SQL_catalogo_premi.sql 和 SQL_compleanno_premi.sql' : '✅ Premio salvato', data.need_sql ? 8000 : undefined);
+    toast(data.need_sql ? '⚠️ 已保存名字和积分；图片/分类/库存/生日礼没存上：请先跑 SQL_catalogo_premi.sql 和 SQL_compleanno_premi.sql'
+        : data.need_sql_tier ? '⚠️ 已保存；但「🔒 等级」和「第 2、3 张照片」没存上：请先跑 SQL_premi_livello.sql（新版）' : '✅ Premio salvato', (data.need_sql || data.need_sql_tier) ? 8000 : undefined);
     loadLoyaltyRewards();
   } catch(e) { toast('❌ ' + e.message); }
 }

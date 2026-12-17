@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.19: 🔒 验兑换码时显示等级奖品要求和客人等级（需 Worker v5.63.0） */
 /* redeem v5.18: 📣 Promemoria WhatsApp 里多了活动（后台建的 Eventi），同样点「📲 Invia」发、记下已发（需 Worker v5.61.0） */
 /* redeem v5.17: 📲 ☰「Promemoria WhatsApp」——生日前 7 天、积分 7 天内过期的客人（已同意），点「📲 Invia」打开 WhatsApp、消息写好，记下已发；角标显示还剩几条（需 Worker v5.60.0） */
 /* redeem v5.16: 🎂 生日礼条件可以是「tavolo da N persone」或「conto da € X」，达到一个就行（需 Worker v5.57.0） */
@@ -794,10 +795,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.18</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.19</div>
 
 <script>
-var APP_VERSION = 'v5.18';
+var APP_VERSION = 'v5.19';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -1378,6 +1379,7 @@ async function doVerify() {
         + (data.reward_description ? '<div class="reward-desc">' + _esc(data.reward_description) + '</div>' : '')
         + (data.birthday ? '<div class="reward-pts">🎂 Regalo di compleanno · GRATIS' + (pkCond(data.birthday.min, data.birthday.people) ? ' · ' + pkCond(data.birthday.min, data.birthday.people) : '') + '</div>' : '<div class="reward-pts">− ' + _esc(data.points_cost) + ' punti</div>')
         + '<div class="customer-info">👤 ' + _esc(data.customer_name || '—') + ' · 📱 ' + _esc(data.customer_phone) + '</div>'
+        + rdTierLine(data)   // v5.19
       + '</div>'
       + '<div class="msg msg-info">⏱ Codice valido fino alle ' + expStr + '</div>';
     showStep('confirm');
@@ -2796,7 +2798,7 @@ async function rdVerify(code) {
     _rdPending = { id: data.redemption_id, code: code, name: data.reward_name, phone: data.customer_phone, cust: data.customer_name };
     var _bd = data.birthday;   // v5.15: 🎂 生日礼兑换码
     dispSet('<div class="dp-tag">' + (_bd ? '🎂 Regalo di compleanno' : '🎁 Riscatto premio') + ' · codice ' + _esc(code) + '</div>'
-      + '<div class="dp-rw">' + _esc(data.reward_name || '') + '</div>'
+      + '<div class="dp-rw">' + _esc(data.reward_name || '') + '</div>' + rdTierLine(data)   // v5.19
       + (_bd ? '<div class="pk-bd" style="margin:6px 0"><b>GRATIS · livello ' + _esc(String(_bd.tier || '').toUpperCase()) + '</b>' + (pkCond(_bd.min, _bd.people) ? ' · <b style="color:var(--red)">solo con ' + pkCond(_bd.min, _bd.people) + '</b> — controlla prima di confermare' : '') + '</div>' : '')
       + '<div class="dp-who">' + (_bd ? '' : '<b style="color:var(--red)">−' + _esc(data.points_cost) + ' punti</b> · ') + '👤 ' + _esc(data.customer_name || '—') + ' · 📱 ' + _esc(data.customer_phone || '') + (exp ? ' · valido fino alle ' + exp : '') + '</div>'
       + '<div class="dp-btns"><button class="ck-ok" id="rd-ok" onclick="rdConfirm()">✅ Conferma riscatto</button><button class="ck-x" onclick="dispClear()">Annulla</button></div>', 'rw');
@@ -2979,6 +2981,13 @@ function remBadge() {
   if (el) { el.style.display = n ? '' : 'none'; el.textContent = n; }
 }
 // v5.18: 📣 活动（_rem.events[n].list）用 key 'ev<n>'；生日 / 积分用 'birthday' / 'expiry'
+// v5.19 🔒 等级奖品：验码时显示「🔒 GOLD+ · cliente GOLD ✓」
+function rdTierLine(d) {
+  if (!d || !d.min_tier) return '';
+  var lab = d.min_tier === 'diamond' ? 'DIAMOND' : String(d.min_tier).toUpperCase() + '+';
+  var ok = d.tier_ok !== false;
+  return '<div style="margin:6px 0;font-size:13px;font-weight:600;color:' + (ok ? '#27ae60' : 'var(--red)') + '">🔒 ' + _esc(lab) + ' · cliente ' + _esc(String(d.customer_tier || '').toUpperCase()) + (ok ? ' ✓' : ' ✗ livello non sufficiente') + '</div>';
+}
 function remGet(key, i) {
   if (!_rem) return null;
   if (String(key).indexOf('ev') === 0 && key !== 'expiry') { var ev = (_rem.events || [])[parseInt(String(key).slice(2), 10)]; return ev ? { x: ev.list[i], kind: 'event' } : null; }
