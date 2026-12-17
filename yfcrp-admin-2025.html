@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.77.0</title>
+<title>Yio Fish Admin v5.78.0</title>
 <script>
-/* admin v5.77.0: 📸 奖品最多 3 张照片（宣传图 / 外包装 / 实物），列表显示 📸×2 / 📸×3（需 Worker v5.64.0 + 新版 SQL_premi_livello.sql）
+/* admin v5.78.0: 🎁 奖品加「Premio segreto」：等级不够的客人看不到照片和名字（需 Worker v5.65.0 + 新版 SQL_premi_livello.sql）
+   admin v5.77.0: 📸 奖品最多 3 张照片（宣传图 / 外包装 / 实物），列表显示 📸×2 / 📸×3（需 Worker v5.64.0 + 新版 SQL_premi_livello.sql）
    admin v5.76.0: 🔒 奖品加「Riservato a」最低等级（列表显示 🔒GOLD+）；📸 奖品可传第 2 张照片（需 Worker v5.63.0 + SQL_premi_livello.sql）
    admin v5.75.0: 📣 活动加总开关「🔒 Lo staff può inviare gli eventi」，按店开，默认全关（只有超管能发）（需 Worker v5.62.0）
    admin v5.74.0: 📣 Promemoria 标签里加「Eventi · 活动通知」——建 / 改 / 结束活动，名单一样点「📲 Invia」；客人详情显示是否同意活动（需 Worker v5.61.0 + SQL_eventi.sql）
@@ -310,7 +311,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.77.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.78.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -366,7 +367,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.77.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.78.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -790,7 +791,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.77.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.78.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1788,7 +1789,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.77.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.78.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -6518,7 +6519,7 @@ function renderRewardsAdmin() {
     return '<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);' + (r.is_active ? '' : 'opacity:.5') + '">'
       + '<div style="flex:none">' + img + '</div>'
       + '<div style="flex:1;min-width:0">'
-        + '<div style="font-size:13px;font-weight:600">' + (r.birthday && r.birthday.tiers ? '🎂 ' : '') + rwTierBadge(r.min_tier) + _lyEsc(r.name) + ((r.image2_url || r.image3_url) ? ' <span style="font-size:10px;color:var(--muted);font-weight:400">📸×' + (1 + (r.image2_url ? 1 : 0) + (r.image3_url ? 1 : 0)) + '</span>' : '') + '</div>'
+        + '<div style="font-size:13px;font-weight:600">' + (r.birthday && r.birthday.tiers ? '🎂 ' : '') + rwTierBadge(r.min_tier) + (r.tier_secret && r.min_tier ? '<span style="font-size:10px;font-weight:700;color:#fff;background:#6b4fa0;border-radius:4px;padding:1px 5px;margin-right:5px">🎁 segreto</span>' : '') + _lyEsc(r.name) + ((r.image2_url || r.image3_url) ? ' <span style="font-size:10px;color:var(--muted);font-weight:400">📸×' + (1 + (r.image2_url ? 1 : 0) + (r.image3_url ? 1 : 0)) + '</span>' : '') + '</div>'
         + '<div style="font-size:11px;color:var(--gold);margin-top:2px">' + _lyEsc(r.points_cost) + ' pt · ' + rwCatLabel(r.category) + ' · ' + scope + dates + '</div>'
         + '<div style="font-size:11px;margin-top:3px">📦 ' + stockTxt + '</div>'
         + (r.birthday && r.birthday.tiers ? '<div style="font-size:11px;margin-top:3px;color:#c0577a">🎂 ' + (r.birthday.only ? '<b>solo compleanno</b> · ' : '') + TIER_KEYS.filter(function(k){ return r.birthday.tiers[k]; }).map(function(k){ var t = r.birthday.tiers[k]; return TIER_INFO[k][0] + ' ×' + t.qty + ((t.people || t.min) ? ' (' + [t.people ? t.people + ' pers.' : '', t.min ? '€ ' + t.min : ''].filter(Boolean).join(' o ') + ')' : ''); }).join(' · ') + '</div>' : '')
@@ -6737,6 +6738,9 @@ function openRewardForm(idx) {
         + [['', 'Tutti i clienti · 所有人'], ['silver', '🥈 SILVER e superiori · 银卡以上'], ['gold', '🥇 GOLD e superiori · 金卡以上'], ['diamond', '💎 Solo DIAMOND · 只有钻石卡']].map(function(o){ return '<option value="' + o[0] + '"' + ((r.min_tier || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('')
       + '</select>'
       + '<div style="font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5">等级不够的客人也看得到（锁着、按钮灰色），还会提示差多少升级。积分照样要扣。生日礼设置不受影响。</div>'
+      // v5.78.0 🎁 神秘奖品
+      + '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="rf-secret"' + (r.tier_secret ? ' checked' : '') + ' style="margin-top:2px">'
+      + '<span>🎁 <b>Premio segreto · 神秘奖品</b><br><span style="color:var(--muted);font-size:11px">等级不够的客人看不到照片和名字，只看到「🔒 GOLD+ · Premio segreto」和积分；升到那个等级才看得到是什么。上面没选等级时不起作用。</span></span></label>'
       + '<div style="display:flex;gap:10px">'
         + '<div style="flex:1.4">' + lab('Valido per 哪些店') + '<select id="rf-scope" style="' + inp + '">' + scopeOpts + '</select></div>'
         + '<div style="flex:1">' + lab('Tipo 类型') + '<select id="rf-type" style="' + inp + '">'
@@ -6868,7 +6872,8 @@ async function saveReward(id) {
     points_cost: pts, type: g('rf-type') || 'gift', sort_order: parseInt(g('rf-sort'), 10) || 0,
     image_url: g('rf-img'), category: g('rf-cat'), stock: stock, valid_from: from || null, valid_to: to || null,
     birthday: rwBdRead(),   // v5.67.0 🎂
-    min_tier: g('rf-tier') || null, image2_url: g('rf-img2'), image3_url: g('rf-img3')   // v5.76.0 / v5.77.0
+    min_tier: g('rf-tier') || null, image2_url: g('rf-img2'), image3_url: g('rf-img3'),   // v5.76.0 / v5.77.0
+    tier_secret: !!(document.getElementById('rf-secret') || {}).checked   // v5.78.0
   };
   if (body.birthday === false) return;
   try {
