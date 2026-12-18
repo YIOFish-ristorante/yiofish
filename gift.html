@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1013">
+<title>YIO FISH · Gift Card</title>
+<!--
+  gift.html v1.0 (2026-12-18) — 🎁 礼品卡页面（配 Worker v5.75.0 + SQL_gift_card.sql）
+  · 链接 https://yio.it/gift.html?c=卡号（员工在 redeem「🎁 Gift card → Emetti」生成，WhatsApp 发给买家）
+  · 实体卡样式：点一下翻面看二维码（给收银台扫）；余额、有效期、祝福语、能用的店、使用记录
+  · 底纹：gift-25.webp / gift-50.webp（老板另做，1080×681，不带文字）；没上传时自动用会员卡的 card-silver / card-gold
+  · ?print=1 打印版（A6 卡片：正面 + 大二维码）
+  · 不显示买家号码和售价；页面不缓存接口（cache:no-store）
+-->
+<link rel="icon" href="/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/yio-error-log.js?app=gift"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0f1013;color:#efe6d2;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 16px 40px;display:flex;flex-direction:column;align-items:center}
+.wrap{width:100%;max-width:460px}
+.top{display:flex;justify-content:center;margin:4px 0 18px}
+.top img{height:34px;opacity:.9}
+/* ── 卡片（实体卡比例 85.6×54 ≈ 1.586）── */
+.scene{perspective:1400px;width:100%;margin-bottom:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gcard{position:relative;width:100%;aspect-ratio:1.586;transition:transform .7s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d;container-type:inline-size}
+.gcard.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:4.2cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background-size:cover;background-position:center;box-shadow:0 18px 40px rgba(0,0,0,.6),inset 0 0 0 1px rgba(232,200,130,.22)}
+.face::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.22) 50%,transparent 58%);
+  transform:translateX(-60%);animation:shine 6s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,62%{transform:translateX(-60%)}82%,100%{transform:translateX(60%)}}
+.v25 .front{background-image:url(gift-25.webp),url(card-silver.webp)}
+.v50 .front,.vx .front{background-image:url(gift-50.webp),url(card-gold.webp)}
+.front::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.5),transparent 40%),linear-gradient(90deg,rgba(0,0,0,.28),transparent 55%)}
+.front>*{position:absolute;z-index:1}
+.f-logo{left:6.5cqw;top:6cqw;width:21cqw;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.f-tag{left:7cqw;top:27.5cqw;font-size:2.5cqw;letter-spacing:1cqw;color:#ecd59b;font-weight:500}
+.f-val{left:6cqw;top:30.5cqw;font-family:'Cormorant Garamond',serif;font-size:15cqw;line-height:1;color:#f6e2a6;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+.v25 .f-val,.v25 .f-tag{color:#fff}
+.f-who{left:7cqw;bottom:6.5cqw;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:4.1cqw;color:#f7eedb;text-shadow:0 1px 4px rgba(0,0,0,.7);max-width:58cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-no{right:6cqw;bottom:6.8cqw;font-size:3cqw;letter-spacing:.5cqw;color:#ecd59b;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.f-stores{right:6cqw;top:6.5cqw;font-size:2.2cqw;letter-spacing:.6cqw;color:#f7eedb;opacity:.9;text-transform:uppercase;text-align:right;max-width:50cqw}
+.f-tap,.b-tap{left:0;right:0;bottom:1.8cqw;text-align:center;font-size:1.9cqw;letter-spacing:.6cqw;color:rgba(236,213,155,.8)}
+.back{transform:rotateY(180deg);background:#0f1115 url(card-diamond.webp) center/cover}
+.back::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,12,16,.6),rgba(10,12,16,.9) 45%,rgba(10,12,16,.94))}
+.back>*{position:absolute;z-index:1}
+.b-qr{left:6cqw;top:50%;transform:translateY(-50%);width:37cqw;height:37cqw;background:#fff;border-radius:2.6cqw;padding:2.2cqw}
+.b-qr canvas,.b-qr img{width:100%!important;height:100%!important;display:block}
+.b-info{left:48cqw;right:5cqw;top:9cqw;font-size:2.7cqw;color:#ddd;line-height:1.55}
+.b-info b{display:block;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:6cqw;color:#f6e2a6;margin-bottom:1cqw}
+.b-bar{height:1.6cqw;border-radius:1cqw;background:rgba(255,255,255,.16);margin:1.2cqw 0 2cqw}
+.b-bar i{display:block;height:100%;border-radius:1cqw;background:linear-gradient(90deg,#c9a24e,#f3dd9e)}
+.b-code{font-family:ui-monospace,Menlo,monospace;font-size:3.1cqw;letter-spacing:.4cqw;color:#fff;margin:1.6cqw 0}
+.off .face{filter:grayscale(1) brightness(.62)}
+.off .b-qr{opacity:.35}
+.hint{text-align:center;font-size:12px;color:#9c9384;margin:2px 0 18px}
+/* ── 下面的信息 ── */
+.panel{background:#17181c;border:1px solid #26272c;border-radius:16px;padding:16px 18px;margin-bottom:12px}
+.p-lbl{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#a89c82;margin-bottom:6px}
+.bal{font-family:'Cormorant Garamond',serif;font-size:44px;line-height:1;color:#f6e2a6}
+.bal small{font-family:Inter,sans-serif;font-size:14px;color:#a89c82;margin-left:6px}
+.bar{height:8px;border-radius:4px;background:#2a2b31;margin:12px 0 10px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a24e,#f3dd9e);border-radius:4px}
+.exp{font-size:13px;color:#cfc6b4}
+.exp.soon{color:#f0a24a;font-weight:600}
+.state{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:10px;background:#3a1f1f;color:#f3a0a0;margin-top:10px}
+.msg{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:21px;line-height:1.35;color:#f3ead6;white-space:pre-line}
+.msg-from{font-size:13px;color:#a89c82;margin-top:8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:12px;border:none;font:600 15px Inter,sans-serif;cursor:pointer;text-decoration:none;margin-bottom:10px}
+.btn-gold{background:linear-gradient(135deg,#d9b25e,#b98d35);color:#1a1408}
+.btn-dark{background:#202127;color:#efe6d2;border:1px solid #2f3037}
+.store{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #26272c;font-size:15px}
+.store:last-child{border-bottom:none}
+.store a{font-size:12px;color:#e6c77f;text-decoration:none;border:1px solid #3a3426;border-radius:9px;padding:6px 10px;white-space:nowrap}
+.use{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid #222328;color:#cfc6b4}
+.use:last-child{border-bottom:none}
+.terms{font-size:11.5px;line-height:1.6;color:#8d8576;margin-top:4px}
+.foot{text-align:center;font-size:10px;color:#5d584f;letter-spacing:1px;margin-top:18px}
+.err{text-align:center;padding:60px 10px;color:#cfc6b4;font-size:15px;line-height:1.6}
+.err b{display:block;font-family:'Cormorant Garamond',serif;font-size:28px;color:#f6e2a6;margin-bottom:8px}
+.loading{text-align:center;color:#9c9384;padding:80px 0;font-size:14px}
+/* ── 打印版 ── */
+.print-only{display:none}
+@media print{
+  @page{size:A6 landscape;margin:0}
+  html,body{background:#fff!important;color:#111}
+  body{padding:0}
+  .screen-only{display:none!important}
+  .print-only{display:block}
+}
+.pr{width:148mm;height:105mm;display:flex;gap:6mm;align-items:center;padding:7mm;color:#111;background:#fff}
+.pr .pr-card{width:86mm;flex-shrink:0}
+.pr .pr-card .gcard{transform:none}
+.pr .pr-card .face::after{display:none}
+.pr .pr-card .back{display:none}
+.pr .pr-card .gcard{transform-style:flat}
+.pr .pr-side{flex:1;text-align:center;font:10px Inter,sans-serif;line-height:1.5}
+.pr .pr-qr{width:38mm;height:38mm;margin:0 auto 3mm}
+.pr .pr-qr canvas,.pr .pr-qr img{width:100%!important;height:100%!important}
+.pr .pr-code{font:600 11px ui-monospace,monospace;letter-spacing:1px;margin-bottom:2mm}
+body.printing{background:#fff}
+body.printing .screen-only{display:none}
+body.printing .print-only{display:block}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="loading">Caricamento della tua gift card…</div></div>
+
+<script>
+var GIFT_VERSION = 'v1.0';
+var WORKER_URL = 'https://yio.it/api';
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function eur(c) { c = parseInt(c, 10) || 0; var s = (c / 100).toFixed(2).replace('.', ','); return '€' + (s.slice(-3) === ',00' ? s.slice(0, -3) : s); }
+function eur2(c) { c = parseInt(c, 10) || 0; return '€' + (c / 100).toFixed(2).replace('.', ','); }
+function dmy(iso) { try { var d = new Date(iso); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); } catch (e) { return ''; } }
+function codeFromUrl() {
+  var q = new URLSearchParams(location.search);
+  var c = String(q.get('c') || '').toUpperCase().replace(/[\s\-]/g, '');
+  return /^[A-Z0-9]{16}$/.test(c) ? c : '';
+}
+var CODE = codeFromUrl();
+var PRINT = new URLSearchParams(location.search).get('print') === '1';
+var DATA = null;
+
+function showError(title, text) {
+  document.getElementById('app').innerHTML = '<div class="top"><img src="loyalty-card-logo.webp" alt="YIO FISH"></div><div class="err"><b>' + esc(title) + '</b>' + esc(text) + '</div>'
+    + '<a class="btn btn-dark" href="/">YIO FISH · yio.it</a>';
+}
+function cardHTML(d, idSuffix) {
+  var c = d.card, v = c.value_cents === 2500 ? 'v25' : (c.value_cents === 5000 ? 'v50' : 'vx');
+  var off = c.status !== 'active';
+  var who = c.recipient_name ? 'Per ' + c.recipient_name + (c.from_name ? ' · da ' + c.from_name : '') : (c.from_name ? 'Un regalo di ' + c.from_name : 'Un\u2019esperienza da condividere.');
+  var stores = (d.valid_stores || []).map(function(s){ return s.name; }).join(' · ');
+  var pct = c.value_cents ? Math.max(0, Math.min(100, Math.round(c.balance_cents * 100 / c.value_cents))) : 0;
+  return '<div class="gcard ' + v + (off ? ' off' : '') + '" id="gcard' + idSuffix + '">'
+    + '<div class="face front">'
+    + '<img class="f-logo" src="loyalty-card-logo.webp" alt="YIO FISH">'
+    + (stores ? '<div class="f-stores">' + esc(stores) + '</div>' : '')
+    + '<div class="f-tag">GIFT CARD</div>'
+    + '<div class="f-val">' + esc(eur(c.value_cents)) + '</div>'
+    + '<div class="f-who">' + esc(who) + '</div>'
+    + '<div class="f-no">•••• ' + esc(c.last4) + '</div>'
+    + (idSuffix ? '' : '<div class="f-tap">TOCCA PER IL QR ↻</div>')
+    + '</div>'
+    + '<div class="face back">'
+    + '<div class="b-qr" id="qr' + idSuffix + '"></div>'
+    + '<div class="b-info"><b>Saldo ' + esc(eur2(c.balance_cents)) + '</b>'
+    + '<div class="b-bar"><i style="width:' + pct + '%"></i></div>'
+    + 'di ' + esc(eur2(c.value_cents)) + ' · valida fino al ' + esc(dmy(c.expires_at))
+    + '<div class="b-code">' + esc(c.gift_code_fmt) + '</div>'
+    + 'Mostra questo QR alla cassa.</div>'
+    + '<div class="b-tap">TOCCA PER GIRARE ↻</div>'
+    + '</div></div>';
+}
+function makeQR(el, size) {
+  if (!el) return;
+  el.innerHTML = '';
+  var url = 'https://yio.it/gift.html?c=' + CODE;
+  if (typeof QRCode === 'undefined') { el.innerHTML = '<div style="color:#333;font:600 11px monospace;padding-top:35%;text-align:center;word-break:break-all">' + esc(DATA.card.gift_code_fmt) + '</div>'; return; }
+  new QRCode(el, { text: url, width: size, height: size, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+}
+function render(d) {
+  DATA = d;
+  var c = d.card;
+  var st = c.status;
+  var days = Math.floor((new Date(c.expires_at) - Date.now()) / 86400000);
+  var pct = c.value_cents ? Math.max(0, Math.min(100, Math.round(c.balance_cents * 100 / c.value_cents))) : 0;
+  var stTxt = { used: 'Gift card utilizzata · saldo esaurito', expired: 'Gift card scaduta', void: 'Gift card non valida' }[st] || '';
+  var h = '<div class="screen-only">'
+    + '<div class="top"><img src="loyalty-card-logo.webp" alt="YIO FISH"></div>'
+    + '<div class="scene" onclick="flip()">' + cardHTML(d, '') + '</div>'
+    + '<div class="hint">' + (st === 'active' ? 'Tocca la carta per vedere il QR da mostrare alla cassa' : '') + '</div>';
+  h += '<div class="panel"><div class="p-lbl">Saldo disponibile</div>'
+    + '<div class="bal">' + esc(eur2(c.balance_cents)) + '<small>di ' + esc(eur2(c.value_cents)) + '</small></div>'
+    + '<div class="bar"><i style="width:' + pct + '%"></i></div>'
+    + '<div class="exp' + (st === 'active' && days <= 30 ? ' soon' : '') + '">' + (st === 'active' && days <= 30 ? '⏳ Scade tra ' + Math.max(0, days) + ' giorni · ' : '') + 'Valida fino al ' + esc(dmy(c.expires_at)) + '</div>'
+    + (stTxt ? '<div class="state">' + esc(stTxt) + '</div>' : '')
+    + '</div>';
+  if (st === 'active') h += '<button class="btn btn-gold" onclick="flip(true)">Mostra il QR alla cassa</button>';
+  if (c.message) {
+    h += '<div class="panel"><div class="p-lbl">Dedica</div><div class="msg">“' + esc(c.message) + '”</div>'
+      + (c.from_name ? '<div class="msg-from">— ' + esc(c.from_name) + '</div>' : '') + '</div>';
+  }
+  if ((d.valid_stores || []).length) {
+    h += '<div class="panel"><div class="p-lbl">Dove usarla</div>';
+    d.valid_stores.forEach(function(s){
+      var id = String(s.id || '').replace(/[^a-z0-9_-]/gi, '');
+      h += '<div class="store"><span>YIO FISH ' + esc(s.name) + '</span><span style="display:flex;gap:6px">'
+        + '<a href="/' + id + '.html?prenota=1">📅 Prenota</a><a href="/' + id + '.html">Menù</a></span></div>';
+    });
+    h += '</div>';
+  }
+  if ((d.uses || []).length) {
+    h += '<div class="panel"><div class="p-lbl">Utilizzi</div>';
+    d.uses.forEach(function(u){
+      h += '<div class="use"><span>' + esc(dmy(u.at)) + ' · ' + esc(u.store) + (u.type === 'storno' ? ' · annullato' : '') + '</span><span>' + (u.amount_cents > 0 ? '+' : '−') + esc(eur2(Math.abs(u.amount_cents))) + '</span></div>';
+    });
+    h += '</div>';
+  }
+  h += '<button class="btn btn-dark" onclick="share()">📲 Condividi la gift card</button>'
+    + '<button class="btn btn-dark" onclick="printCard()">🖨️ Stampa</button>'
+    + '<div class="panel"><div class="p-lbl">Condizioni</div><div class="terms">'
+    + 'Valida 12 mesi dalla data di acquisto, nei locali indicati sopra. Si può usare in più volte fino a esaurimento del saldo. '
+    + 'Non è convertibile in denaro e non dà resto. Il saldo e i punti fedeltà sono separati. '
+    + 'Custodiscila come contanti: chi mostra il QR può usarla.</div></div>'
+    + '<div class="foot">YIO FISH · GIFT CARD · ' + GIFT_VERSION + ' · 2026-12-18</div>'
+    + '</div>';
+  // 打印版
+  h += '<div class="print-only"><div class="pr"><div class="pr-card">' + cardHTML(d, 'p') + '</div>'
+    + '<div class="pr-side"><div class="pr-qr" id="qrbig"></div><div class="pr-code">' + esc(c.gift_code_fmt) + '</div>'
+    + '<div>Valida fino al ' + esc(dmy(c.expires_at)) + '</div>'
+    + '<div>' + esc((d.valid_stores || []).map(function(s){ return 'YIO FISH ' + s.name; }).join(' · ')) + '</div>'
+    + '<div style="margin-top:2mm">Mostra il QR alla cassa · yio.it</div></div></div></div>';
+  document.getElementById('app').innerHTML = h;
+  makeQR(document.getElementById('qr'), 300);
+  makeQR(document.getElementById('qrbig'), 300);
+  if (PRINT) setTimeout(printCard, 600);
+}
+function flip(toBack) {
+  var g = document.getElementById('gcard'); if (!g) return;
+  if (toBack === true) { g.classList.add('flip'); try { g.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+  else g.classList.toggle('flip');
+}
+function printCard() {
+  document.body.classList.add('printing');
+  setTimeout(function(){ try { window.print(); } catch (e) {} document.body.classList.remove('printing'); }, 200);
+}
+function share() {
+  var url = 'https://yio.it/gift.html?c=' + CODE;
+  var c = DATA && DATA.card;
+  var text = '🎁 Gift Card YIO FISH ' + (c ? eur(c.value_cents) : '') + (c && c.recipient_name ? ' per ' + c.recipient_name : '') + '\n' + url;
+  if (navigator.share) { navigator.share({ title: 'Gift Card YIO FISH', text: text }).catch(function(){}); return; }
+  location.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+}
+async function load() {
+  if (!CODE) { showError('Link non valido', 'Il link della gift card è incompleto. Controlla il messaggio che hai ricevuto.'); return; }
+  try {
+    var res = await fetch(WORKER_URL + '/public/gift/view', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+      body: JSON.stringify({ gift_code: CODE })
+    });
+    var d = await res.json().catch(function(){ return {}; });
+    if (res.status === 404) { showError('Gift card non trovata', 'Controlla il link oppure chiedi al ristorante.'); return; }
+    if (!res.ok || !d.ok) { showError('Riprova tra poco', d.error || 'Connessione non disponibile.'); return; }
+    render(d);
+  } catch (e) {
+    showError('Connessione assente', 'Controlla la connessione e ricarica la pagina.');
+  }
+}
+load();
+</script>
+</body>
+</html>
