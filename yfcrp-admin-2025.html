@@ -1,8 +1,11 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.82.0</title>
+<title>Yio Fish Admin v5.83.0</title>
 <script>
+/* admin v5.83.0: 🎁 新页面「Gift card · 礼品卡」（顾客 → 侧栏）：卡列表（按店 / 状态 / 后 4 位 / 名字 / 电话找，点开看全部使用记录，超管可延期、作废）、
+   月报（每家卖了多少、各店用掉多少、跨店用卡和互相抵消后谁该给谁、目前未用余额，可导出 CSV）、三家开关（可以用 / 可以卖，超管）。
+   分店只看本店卖出的卡（权限管理里可关）。配 Worker v5.76.0；延期要先跑 SQL_gift_extend.sql */
 /* admin v5.82.0: 🔒 Excel 导入的新分类 / 提示 / 失败列表和菜品图片预览都转义（防插代码）；导出会员 CSV 防 Excel 公式；旧手机兼容（NodeList.forEach）（配 Worker v5.73.0） */
 if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = Array.prototype.forEach;
 /* admin v5.81.0: 🧹 流水认得「📦 Saldo riportato」（两年前的流水压缩后那一行，不能 Storno）（配 Worker v5.67.0）
@@ -316,7 +319,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.82.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.83.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -372,7 +375,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.82.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.83.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -440,6 +443,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
     </button>
     <button class="s-btn" id="nav-lottery" onclick="showPage('lottery')" style="display:none;">
       <span class="s-ico">🎡</span>Lotteria · 抽奖<span class="s-scope">本店</span>
+    </button>
+    <button class="s-btn" id="nav-gift" onclick="showPage('gift')" style="display:none;">
+      <span class="s-ico">🎁</span>Gift card · 礼品卡
     </button>
     <div class="s-div" data-grp="sistema"></div>
     <div class="s-label" data-grp="sistema">Sistema · 系统</div>
@@ -796,7 +802,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.82.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.83.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1180,6 +1186,8 @@ async function loadAll() {
       if (resBtn) resBtn.style.display = '';
       var evBtn = document.getElementById('nav-eventi');   // v5.59.0
       if (evBtn) evBtn.style.display = '';
+      var gfBtn = document.getElementById('nav-gift');   // v5.83.0
+      if (gfBtn) gfBtn.style.display = '';
       // 显示店铺切换器
       var switcher = document.getElementById('store-switcher');
       if (switcher) {
@@ -1221,7 +1229,8 @@ var PERM_DEFS = [
   ['nav_ordini','🧾 Ordini asporto · 外卖订单记录（只看本店）'],
   ['nav_reservations','📅 PRENOTAZIONI'],
   ['nav_lottery','🎡 Lotteria (solo il proprio ristorante)'],
-  ['nav_auditlog','📝 Registro operazioni · 操作记录（只看本店）']
+  ['nav_auditlog','📝 Registro operazioni · 操作记录（只看本店）'],
+  ['nav_gift','🎁 Gift card · 礼品卡（只看本店卖出的卡和本店月报）']
 ];
 // v5.58.4: 默认关闭的权限（没记录 = 不给）；其余没记录 = 给
 var PERM_DEFAULT_OFF = ['loyalty_correction', 'nav_lottery'];
@@ -1376,6 +1385,9 @@ function applyPermissions(myPerms) {
   // v5.56.0: 预订清单——super 始终可见，store_admin 默认可见（缺失=允许）
   var _resBtn = document.getElementById('nav-reservations');
   if (_resBtn) _resBtn.style.display = (CURRENT_ROLE === 'super' || myPerms['nav_reservations'] !== false) ? '' : 'none';
+  // v5.83.0: 🎁 礼品卡——super 始终可见，分店默认可见（只看本店卖出的卡）
+  var _gfBtn = document.getElementById('nav-gift');
+  if (_gfBtn) _gfBtn.style.display = (CURRENT_ROLE === 'super' || myPerms['nav_gift'] !== false) ? '' : 'none';
   // 保存权限供settings渲染后使用
   window._myPerms = myPerms;
 
@@ -1794,7 +1806,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.82.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.83.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -2135,7 +2147,8 @@ function showPage(p){
       || (p === 'reservations' && _mp['nav_reservations'] === false)
       || (p === 'loyalty' && _mp['loyalty_correction'] !== true)
       || (p === 'auditlog' && _mp['nav_auditlog'] === false)
-      || (p === 'ordini' && _mp['nav_ordini'] === false);
+      || (p === 'ordini' && _mp['nav_ordini'] === false)
+      || (p === 'gift' && _mp['nav_gift'] === false);   // v5.83.0
     if (_off) { toast('⛔ Funzione non abilitata per questo ristorante · 本店未开通'); return; }
   }
   if (p==='permissions') {
@@ -2184,6 +2197,13 @@ function showPage(p){
       + '• 建议<b>每周</b>下载一次。</div>'
       + '<button class="btn btn-gold" onclick="downloadBackup()">📥 Scarica backup · 下载备份</button>'
       + '</div>';
+    return;
+  }
+  if (p === 'gift') {   // v5.83.0 🎁 礼品卡
+    _page = 'gift';
+    document.querySelectorAll('.s-btn').forEach(function(b){ b.classList.remove('active'); });
+    var nbgf = document.getElementById('nav-gift'); if (nbgf) nbgf.classList.add('active');
+    renderGiftPage();
     return;
   }
   if (p === 'ordini') {   // v5.63.0
@@ -5840,6 +5860,266 @@ function _aoRange() {
 function _aoEur(n) { return '€ ' + (Number(n) || 0).toFixed(2).replace('.', ','); }
 function _aoDay(ds) {
   try { var d = new Date(ds + 'T12:00:00Z'); return d.toLocaleDateString('it-IT', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit' }); } catch (e) { return ds; }
+}
+// ═══ v5.83.0 · 🎁 Gift card（礼品卡后台：卡列表 / 月报 / 三家开关）· 配 Worker v5.76.0 ═══
+var _gfa = { tab: 'carte', store: '', status: '', q: '', test: false, month: '', rows: [], open: '', rep: null };
+function _gfaEur(c) { return '€ ' + ((Number(c) || 0) / 100).toFixed(2).replace('.', ','); }
+function _gfaDate(iso) { try { return new Date(iso).toLocaleDateString('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return String(iso || '').slice(0, 10); } }
+function _gfaDT(iso) { try { return new Date(iso).toLocaleString('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(iso || ''); } }
+function _gfaStoreName(id) { var s = (typeof STORES !== 'undefined') && STORES.find(function(x){ return x.id === id; }); return (s && s.name) || id || ''; }
+async function _gfaApi(method, path, body) {
+  var token = sessionStorage.getItem('yf_admin_token') || ADMIN_TOKEN;
+  var r = await fetch(WORKER_URL + path, { method: method, cache: 'no-store',
+    headers: Object.assign({ 'Authorization': 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}),
+    body: body ? JSON.stringify(body) : undefined });
+  var j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 404 && !j.error) j.error = 'Worker 还是旧版本：请先部署 Worker v5.76.0';
+  if (!r.ok || j.ok === false) { var er = new Error(j.error || ('HTTP ' + r.status)); er.data = j; throw er; }
+  return j;
+}
+function _gfaErrBox(e) {
+  var d = e && e.data || {};
+  if (d.need_sql && /extend/i.test(d.error || '')) return '⚠️ 延期功能要先在 Supabase → SQL Editor 跑 <b>SQL_gift_extend.sql</b>';
+  if (d.need_sql) return '⚠️ 数据库里还没有礼品卡表：请在 Supabase → SQL Editor 跑 <b>SQL_gift_card.sql</b>';
+  return '❌ ' + _lyEsc(e && e.message || e);
+}
+function renderGiftPage() {
+  var isSuper = CURRENT_ROLE === 'super';
+  if (!_gfa.month) _gfa.month = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' }).slice(0, 7);
+  if (!isSuper && _gfa.tab === 'locali') _gfa.tab = 'carte';
+  var tb = function(v, l){ return '<button type="button" class="ly-tab' + (_gfa.tab === v ? ' on' : '') + '" onclick="_gfa.tab=\'' + v + '\';renderGiftPage()">' + l + '</button>'; };
+  $('content').innerHTML = '<div class="page-head"><div><h1>🎁 Gift card · 礼品卡</h1><p>'
+    + (isSuper ? '三家店的礼品卡：卡列表、每月对账、哪家店能用 / 能卖' : _lyEsc(_curStoreName()) + ' · 本店卖出的礼品卡和本月对账')
+    + ' · 卖卡、用卡在员工端 redeem「🎁 Gift card」</p></div></div>'
+    + '<div class="ly-tabs">' + tb('carte', '📋 Carte · 卡列表') + tb('report', '📊 Report mensile · 月报') + (isSuper ? tb('locali', '⚙️ Locali · 三家开关') : '') + '</div>'
+    + '<div id="gfa-box">Caricamento… · 加载中…</div>';
+  if (_gfa.tab === 'carte') gfaCarte(); else if (_gfa.tab === 'report') gfaReport(); else gfaLocali();
+}
+// ── 📋 卡列表 ──
+function gfaCarte() {
+  var box = $('gfa-box'); if (!box) return;
+  var isSuper = CURRENT_ROLE === 'super';
+  var stOpt = function(v, l){ return '<option value="' + v + '"' + (_gfa.status === v ? ' selected' : '') + '>' + l + '</option>'; };
+  var storeSel = isSuper ? '<select id="gfa-store" class="form-control" style="width:auto;padding:6px 10px" onchange="_gfa.store=this.value;gfaLoad()"><option value="">Tutti i ristoranti · 三家店</option>'
+    + STORES.map(function(s){ return '<option value="' + _lyEsc(s.id) + '"' + (_gfa.store === s.id ? ' selected' : '') + '>Venduta a · 在 ' + _lyEsc(s.name) + ' 卖的</option>'; }).join('') + '</select>' : '';
+  box.innerHTML = '<div class="card" style="padding:14px 18px;margin-bottom:14px">'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + storeSel
+    + '<select class="form-control" style="width:auto;padding:6px 10px" onchange="_gfa.status=this.value;gfaLoad()">'
+    + stOpt('', 'Tutte · 全部') + stOpt('active', 'Attive · 可用') + stOpt('used', 'Esaurite · 用完') + stOpt('expired', 'Scadute · 过期') + stOpt('void', 'Annullate · 作废') + '</select>'
+    + '<input id="gfa-q" class="form-control" style="flex:1;min-width:180px;padding:6px 10px" placeholder="Ultime 4 cifre / nome / telefono · 卡号后 4 位 / 名字 / 电话" value="' + _lyEsc(_gfa.q) + '" onkeydown="if(event.key===\'Enter\'){_gfa.q=this.value;gfaLoad()}">'
+    + '<button class="btn btn-sm btn-gold" onclick="_gfa.q=$(\'gfa-q\').value;gfaLoad()">🔍 Cerca · 搜</button>'
+    + '<label style="font-size:12px;color:var(--muted);display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox"' + (_gfa.test ? ' checked' : '') + ' onchange="_gfa.test=this.checked;gfaLoad()"> Prova · 含测试卡</label>'
+    + '</div><div id="gfa-sum" style="margin-top:12px"></div></div><div id="gfa-list">Caricamento… · 加载中…</div>';
+  gfaLoad();
+}
+async function gfaLoad() {
+  var list = $('gfa-list'); if (!list) return;
+  list.innerHTML = 'Caricamento… · 加载中…';
+  var q = new URLSearchParams();
+  if (CURRENT_ROLE === 'super' && _gfa.store) q.set('restaurant_id', _gfa.store);
+  if (_gfa.status) q.set('status', _gfa.status);
+  if (_gfa.q) q.set('q', _gfa.q);
+  if (_gfa.test) q.set('test', '1');
+  try {
+    var d = await _gfaApi('GET', '/gift/admin/list?' + q.toString());
+    _gfa.rows = d.cards || [];
+    var stat = function(n, l, c){ return '<div style="flex:1;min-width:120px;background:var(--s2);border-radius:8px;padding:8px 10px"><div style="font-size:18px;font-weight:700;color:' + (c || 'var(--text)') + '">' + n + '</div><div style="font-size:11px;color:var(--muted)">' + l + '</div></div>'; };
+    var sum = $('gfa-sum');
+    if (sum) sum.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap">' + stat(d.total, 'Carte trovate · 找到的卡') + stat(d.open_count, 'Ancora attive · 还能用的') + stat(_gfaEur(d.open_cents), 'Saldo da usare · 还没用掉的余额', 'var(--gold)') + '</div>'
+      + (d.total > d.shown ? '<div style="font-size:11px;color:var(--muted);margin-top:6px">Mostrate le ultime ' + d.shown + ' · 只显示最近 ' + d.shown + ' 张，用搜索找更早的</div>' : '');
+    gfaRenderList();
+  } catch (e) { list.innerHTML = '<div class="card" style="padding:14px 18px;color:#c0392b">' + _gfaErrBox(e) + '</div>'; }
+}
+var GFA_ST = { active: ['Attiva · 可用', '#27ae60'], used: ['Esaurita · 用完', 'var(--muted)'], expired: ['Scaduta · 过期', '#e67e22'], void: ['Annullata · 作废', '#c0392b'] };
+var GFA_PAY = { contanti: '💶 Contanti', pos: '💳 POS', bonifico: '🏦 Bonifico', altro: 'Altro' };
+function gfaRenderList() {
+  var list = $('gfa-list'); if (!list) return;
+  if (!_gfa.rows.length) { list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:10px 0">Nessuna gift card · 没有找到礼品卡</div>'; return; }
+  var th = function(t){ return '<th style="padding:9px 10px;text-align:left;font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap">' + t + '</th>'; };
+  var td = 'padding:9px 10px;font-size:13px;border-top:1px solid var(--border);vertical-align:top';
+  var h = '<div class="card" style="padding:0;overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr style="background:var(--s2)">'
+    + th('Venduta · 卖出') + th('Carta · 卡') + th('Valore · 面值') + th('Saldo · 余额') + th('Stato · 状态') + th('Per / Da · 收卡人 / 送卡人') + th('Scade · 到期') + th('') + '</tr></thead><tbody>';
+  _gfa.rows.forEach(function(c, i){
+    var st = GFA_ST[c.status] || [c.status, 'var(--muted)'];
+    var who = (c.recipient_name ? _lyEsc(c.recipient_name) : '—') + (c.from_name ? ' <span style="color:var(--muted)">· da ' + _lyEsc(c.from_name) + '</span>' : '');
+    h += '<tr style="cursor:pointer" onclick="gfaToggle(' + i + ')">'
+      + '<td style="' + td + '">' + _lyEsc(_gfaDate(c.created_at)) + '<div style="font-size:11px;color:var(--muted)">' + _lyEsc(c.issued_store_name || _gfaStoreName(c.issued_store)) + ' · ' + _lyEsc(GFA_PAY[c.payment_method] || c.payment_method || '') + '</div></td>'
+      + '<td style="' + td + ';font-family:ui-monospace,monospace">•••• ' + _lyEsc(c.last4) + (c.is_test ? ' <span style="font-size:10px;color:#e67e22">TEST</span>' : '') + '</td>'
+      + '<td style="' + td + '">' + _gfaEur(c.value_cents) + '</td>'
+      + '<td style="' + td + ';font-weight:700;color:var(--gold)">' + _gfaEur(c.balance_cents) + '</td>'
+      + '<td style="' + td + ';color:' + st[1] + ';white-space:nowrap">' + st[0] + '</td>'
+      + '<td style="' + td + '">' + who + '</td>'
+      + '<td style="' + td + ';white-space:nowrap">' + _lyEsc(_gfaDate(c.expires_at)) + '</td>'
+      + '<td style="' + td + ';color:var(--muted)">' + (_gfa.open === c.id ? '▲' : '▼') + '</td></tr>';
+    if (_gfa.open === c.id) h += '<tr><td colspan="8" style="padding:0 10px 14px;background:var(--s2)"><div id="gfa-det">Caricamento… · 加载中…</div></td></tr>';
+  });
+  list.innerHTML = h + '</tbody></table></div>'
+    + '<div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6">点一行看这张卡的全部使用记录' + (CURRENT_ROLE === 'super' ? '，也可以延期或作废' : '') + '。卡号只显示后 4 位；要重发给客人，在员工端 redeem「🎁 Gift card → Cerca」按买家电话找。</div>';
+  if (_gfa.open) gfaDetail(_gfa.open);
+}
+function gfaToggle(i) { var c = _gfa.rows[i]; if (!c) return; _gfa.open = _gfa.open === c.id ? '' : c.id; gfaRenderList(); }
+var GFA_TX = { issue: '🎁 Emessa · 发卡', redeem: '🍣 Utilizzo · 使用', storno: '↩️ Annullato utilizzo · 撤回', void: '⛔ Annullata · 作废', expire: '⌛ Scaduta · 过期', extend: '⏳ Proroga · 延期' };
+async function gfaDetail(id) {
+  var box = $('gfa-det'); if (!box) return;
+  try {
+    var d = await _gfaApi('GET', '/gift/admin/card?id=' + encodeURIComponent(id));
+    if (_gfa.open !== id || !$('gfa-det')) return;
+    var c = d.card, isSuper = CURRENT_ROLE === 'super';
+    var h = '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--text2);padding:12px 0 8px">'
+      + '<span>Venduta da · 经手：<b>' + _lyEsc(c.issued_by || '') + '</b></span>'
+      + '<span>Pagato · 收款：<b>' + _gfaEur(c.price_cents) + '</b> ' + _lyEsc(GFA_PAY[c.payment_method] || '') + '</span>'
+      + (c.buyer_phone ? '<span>Tel. acquirente · 买家电话：<b>' + _lyEsc(c.buyer_phone) + '</b></span>' : '')
+      + (c.void_reason ? '<span style="color:#c0392b">Motivo · 作废原因：' + _lyEsc(c.void_reason) + '</span>' : '')
+      + '</div>'
+      + (c.message ? '<div style="font-size:12px;font-style:italic;color:var(--muted);margin-bottom:8px">“' + _lyEsc(c.message) + '”</div>' : '');
+    h += '<table style="width:100%;border-collapse:collapse;font-size:12px">';
+    (d.tx || []).forEach(function(t){
+      h += '<tr><td style="padding:5px 6px;white-space:nowrap;color:var(--muted)">' + _lyEsc(_gfaDT(t.created_at)) + '</td>'
+        + '<td style="padding:5px 6px">' + _lyEsc(GFA_TX[t.type] || t.type) + (t.store_name ? ' · ' + _lyEsc(t.store_name) : '') + '</td>'
+        + '<td style="padding:5px 6px;text-align:right;white-space:nowrap;color:' + (t.amount_cents < 0 ? '#c0392b' : '#27ae60') + '">' + (t.amount_cents > 0 ? '+' : '') + _gfaEur(t.amount_cents) + '</td>'
+        + '<td style="padding:5px 6px;text-align:right;white-space:nowrap">saldo ' + _gfaEur(t.balance_after) + '</td>'
+        + '<td style="padding:5px 6px;color:var(--muted)">' + _lyEsc(t.operator || '') + (t.note && t.type !== 'issue' ? ' · ' + _lyEsc(t.note) : '') + '</td></tr>';
+    });
+    h += '</table>';
+    if (isSuper && c.status !== 'void') {
+      h += '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">';
+      if (c.status !== 'used' || c.balance_cents > 0) {
+        h += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:12px">⏳ Proroga · 延期</span>'
+          + '<select id="gfa-mo" class="form-control" style="width:auto;padding:5px 8px"><option value="3">+3 mesi · 3 个月</option><option value="6" selected>+6 mesi · 6 个月</option><option value="12">+12 mesi · 12 个月</option></select>'
+          + '<button class="btn btn-sm btn-gold" onclick="gfaExtend(\'' + c.id + '\', this)">OK</button></div>';
+      }
+      h += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:12px;color:#c0392b">⛔ Annulla carta · 作废</span>'
+        + '<input id="gfa-why" class="form-control" style="width:220px;padding:5px 8px" maxlength="200" placeholder="Motivo · 原因（必填）">'
+        + '<button class="btn btn-sm" style="border:1px solid #c0392b;color:#c0392b" onclick="gfaVoid(\'' + c.id + '\', this)">Annulla · 作废</button></div>';
+      h += '</div><div style="font-size:11px;color:var(--muted);margin-top:6px">延期：已过期的卡会把过期时的余额还回去，卡重新能用。作废：余额清零，不能恢复（比如客人退款、卡号泄露）。</div>';
+    }
+    box.innerHTML = h;
+  } catch (e) { if ($('gfa-det')) $('gfa-det').innerHTML = _gfaErrBox(e); }
+}
+async function gfaExtend(id, btn) {
+  var m = parseInt(($('gfa-mo') || {}).value, 10) || 6;
+  btn.disabled = true;
+  try {
+    var r = await _gfaApi('POST', '/gift/extend', { id: id, months: m, note: 'Proroga' });
+    toast('✅ Prorogata fino al ' + _gfaDate(r.expires_at) + ' · 已延期' + (r.restored_cents ? '，余额恢复 ' + _gfaEur(r.restored_cents) : ''));
+    gfaLoad();
+  } catch (e) { btn.disabled = false; toast((e.data && e.data.need_sql) ? '⚠️ 先在 Supabase 跑 SQL_gift_extend.sql' : '❌ ' + e.message); }
+}
+async function gfaVoid(id, btn) {
+  var why = (($('gfa-why') || {}).value || '').trim();
+  if (!why) { toast('⚠️ Scrivi il motivo · 请写作废原因'); if ($('gfa-why')) $('gfa-why').focus(); return; }
+  if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = '⚠️ Conferma · 再点一次确认'; return; }
+  btn.disabled = true;
+  try {
+    var r = await _gfaApi('POST', '/gift/void', { id: id, reason: why });
+    toast('⛔ Carta ••••' + r.last4 + ' annullata · 已作废（清掉 ' + _gfaEur(r.voided_cents) + '）');
+    gfaLoad();
+  } catch (e) { btn.disabled = false; toast('❌ ' + e.message); }
+}
+// ── 📊 月报 ──
+function gfaReport() {
+  var box = $('gfa-box'); if (!box) return;
+  var isSuper = CURRENT_ROLE === 'super';
+  box.innerHTML = '<div class="card" style="padding:14px 18px;margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+    + 'Mese · 月份 <input type="month" id="gfa-month" class="form-control" style="width:auto;padding:6px 10px" value="' + _lyEsc(_gfa.month) + '" onchange="_gfa.month=this.value;gfaRepLoad()">'
+    + '<button class="btn btn-sm" style="border:1px solid var(--border2)" onclick="gfaRepLoad()">🔄</button>'
+    + '<button class="btn btn-sm" style="margin-left:auto;border:1px solid var(--border2)" onclick="gfaRepCsv()">📥 Scarica Excel (CSV) · 导出</button>'
+    + '</div><div id="gfa-rep">Caricamento… · 加载中…</div>';
+  gfaRepLoad();
+}
+async function gfaRepLoad() {
+  var box = $('gfa-rep'); if (!box) return;
+  box.innerHTML = 'Caricamento… · 加载中…';
+  try {
+    var q = 'month=' + encodeURIComponent(_gfa.month || '');
+    var d = await _gfaApi('GET', '/gift/admin/report?' + q);
+    _gfa.rep = d;
+    gfaRepRender();
+  } catch (e) { box.innerHTML = '<div class="card" style="padding:14px 18px;color:#c0392b">' + _gfaErrBox(e) + '</div>'; }
+}
+function _gfaRepName(d, id) { var s = (d.stores || []).find(function(x){ return x.id === id; }); return (s && s.name) || _gfaStoreName(id) || id; }
+function gfaRepRender() {
+  var box = $('gfa-rep'), d = _gfa.rep; if (!box || !d) return;
+  var ids = (d.stores || []).map(function(s){ return s.id; });
+  if (d.only) ids = [d.only];
+  var th = function(t, r){ return '<th style="padding:8px 10px;font-size:11px;color:var(--muted);font-weight:600;text-align:' + (r ? 'right' : 'left') + ';white-space:nowrap">' + t + '</th>'; };
+  var tdl = 'padding:8px 10px;font-size:13px;border-top:1px solid var(--border)', tdr = tdl + ';text-align:right;white-space:nowrap';
+  var tot = { n: 0, p: 0, u: 0, e: 0, v: 0, o: 0 };
+  var rows = ids.map(function(id){
+    var s = d.sold[id] || { count: 0, price_cents: 0, by_payment: {} };
+    var pays = Object.keys(s.by_payment || {}).map(function(k){ return (GFA_PAY[k] || k) + ' ' + _gfaEur(s.by_payment[k]); }).join(' · ');
+    tot.n += s.count; tot.p += s.price_cents; tot.u += d.used[id] || 0; tot.e += d.expired[id] || 0; tot.v += d.voided[id] || 0; tot.o += d.outstanding[id] || 0;
+    return '<tr><td style="' + tdl + ';font-weight:600">' + _lyEsc(_gfaRepName(d, id)) + '</td>'
+      + '<td style="' + tdr + '">' + s.count + '</td><td style="' + tdr + '">' + _gfaEur(s.price_cents) + (pays ? '<div style="font-size:10px;color:var(--muted)">' + _lyEsc(pays) + '</div>' : '') + '</td>'
+      + '<td style="' + tdr + '">' + _gfaEur(d.used[id]) + '</td>'
+      + '<td style="' + tdr + '">' + _gfaEur(d.expired[id]) + '</td><td style="' + tdr + '">' + _gfaEur(d.voided[id]) + '</td>'
+      + '<td style="' + tdr + ';color:var(--gold);font-weight:700">' + _gfaEur(d.outstanding[id]) + '</td></tr>';
+  }).join('');
+  if (ids.length > 1) rows += '<tr style="background:var(--s2);font-weight:700"><td style="' + tdl + '">Totale · 合计</td><td style="' + tdr + '">' + tot.n + '</td><td style="' + tdr + '">' + _gfaEur(tot.p) + '</td><td style="' + tdr + '">' + _gfaEur(tot.u) + '</td><td style="' + tdr + '">' + _gfaEur(tot.e) + '</td><td style="' + tdr + '">' + _gfaEur(tot.v) + '</td><td style="' + tdr + ';color:var(--gold)">' + _gfaEur(tot.o) + '</td></tr>';
+  var h = '<div class="card" style="padding:0;overflow-x:auto;margin-bottom:14px"><div style="padding:12px 14px 4px;font-weight:700">Riepilogo ' + _lyEsc(d.month) + ' · 本月汇总</div>'
+    + '<table style="width:100%;border-collapse:collapse"><thead><tr>' + th('Locale · 店') + th('Vendute · 卖出张数', 1) + th('Incassato · 卖卡收款', 1) + th('Usato qui · 在本店用掉', 1) + th('Scaduto · 过期没用', 1) + th('Annullato · 作废', 1) + th('Saldo aperto oggi · 目前未用余额', 1) + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  // 交叉：哪家卖的卡在哪家用
+  var cross = (d.matrix || []).filter(function(m){ return m.sold_by !== m.used_at; });
+  h += '<div class="card" style="padding:14px 18px;margin-bottom:14px"><div style="font-weight:700;margin-bottom:8px">🔁 Carte usate in un altro locale · 跨店用卡</div>';
+  if (!cross.length) h += '<div style="font-size:13px;color:var(--muted)">Nessuna questo mese · 本月没有跨店用卡</div>';
+  else {
+    h += '<table style="border-collapse:collapse;width:100%">';
+    cross.forEach(function(m){ h += '<tr><td style="' + tdl + '">Venduta a · 卖卡店 <b>' + _lyEsc(_gfaRepName(d, m.sold_by)) + '</b> → usata a · 用卡店 <b>' + _lyEsc(_gfaRepName(d, m.used_at)) + '</b></td><td style="' + tdr + '">' + _gfaEur(m.cents) + '</td></tr>'; });
+    h += '</table>';
+    if ((d.net || []).length) {
+      h += '<div style="margin-top:12px;padding:10px 12px;background:var(--s2);border-radius:8px;font-size:13px;line-height:1.8"><b>Saldo tra locali · 互相抵消后</b><br>';
+      d.net.forEach(function(n){ h += '💶 <b>' + _lyEsc(_gfaRepName(d, n.from)) + '</b> deve a · 应付给 <b>' + _lyEsc(_gfaRepName(d, n.to)) + '</b>：<b style="color:var(--gold)">' + _gfaEur(n.cents) + '</b><br>'; });
+      h += '</div>';
+    }
+  }
+  h += '<div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6">卖卡的店收了钱，客人去另一家店吃饭用卡，那家店就是替卖卡店出了菜。「互相抵消后」= 两家之间对冲后谁该给谁多少（月底在收银 / 会计系统里结算）。测试卡不算。</div></div>';
+  if (Object.keys(d.extended || {}).some(function(k){ return d.extended[k]; })) {
+    h += '<div style="font-size:12px;color:var(--muted)">⏳ 本月延期后还回去的余额（已从「过期没用」里扣掉）：' + Object.keys(d.extended).filter(function(k){ return d.extended[k]; }).map(function(k){ return _lyEsc(_gfaRepName(d, k)) + ' ' + _gfaEur(d.extended[k]); }).join(' · ') + '</div>';
+  }
+  box.innerHTML = h;
+}
+function gfaRepCsv() {
+  var d = _gfa.rep; if (!d) { toast('⚠️ 先等月报加载完'); return; }
+  var q = function(v){ v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  var e = function(c){ return ((Number(c) || 0) / 100).toFixed(2).replace('.', ','); };
+  var L = [['Mese', 'Locale', 'Vendute', 'Incassato €', 'Usato qui €', 'Scaduto €', 'Annullato €', 'Saldo aperto oggi €']];
+  var ids = d.only ? [d.only] : (d.stores || []).map(function(s){ return s.id; });
+  ids.forEach(function(id){ var s = d.sold[id] || {}; L.push([d.month, _gfaRepName(d, id), s.count || 0, e(s.price_cents), e(d.used[id]), e(d.expired[id]), e(d.voided[id]), e(d.outstanding[id])]); });
+  L.push([]); L.push(['Venduta a', 'Usata a', '€']);
+  (d.matrix || []).forEach(function(m){ L.push([_gfaRepName(d, m.sold_by), _gfaRepName(d, m.used_at), e(m.cents)]); });
+  L.push([]); L.push(['Deve', 'A', '€']);
+  (d.net || []).forEach(function(n){ L.push([_gfaRepName(d, n.from), _gfaRepName(d, n.to), e(n.cents)]); });
+  var csv = '\ufeff' + L.map(function(r){ return r.map(q).join(';'); }).join('\r\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'GiftCard_report_' + d.month + '.csv'; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+}
+// ── ⚙️ 三家开关（超管）──
+async function gfaLocali() {
+  var box = $('gfa-box'); if (!box) return;
+  try {
+    var d = await _gfaApi('GET', '/gift/config?restaurant_id=' + encodeURIComponent(RESTAURANT_ID || ''));
+    var h = '<div class="card" style="padding:16px 20px;max-width:720px"><table style="width:100%;border-collapse:collapse">'
+      + '<thead><tr><th style="text-align:left;font-size:11px;color:var(--muted);padding:6px 8px">Locale · 店</th><th style="font-size:11px;color:var(--muted);padding:6px 8px">✅ Si può usare la gift card<br>可以用礼品卡</th><th style="font-size:11px;color:var(--muted);padding:6px 8px">💶 Vende gift card<br>可以卖礼品卡</th></tr></thead><tbody>';
+    (d.stores || []).forEach(function(s){
+      var cb = function(k, on){ return '<input type="checkbox" style="width:20px;height:20px;cursor:pointer"' + (on ? ' checked' : '') + ' onchange="gfaStoreSave(\'' + _lyEsc(s.id) + '\', \'' + k + '\', this)">'; };
+      h += '<tr><td style="padding:10px 8px;border-top:1px solid var(--border);font-weight:600">' + _lyEsc(s.name) + '</td>'
+        + '<td style="padding:10px 8px;border-top:1px solid var(--border);text-align:center">' + cb('accepts', s.accepts) + '</td>'
+        + '<td style="padding:10px 8px;border-top:1px solid var(--border);text-align:center">' + cb('sells', s.sells) + '</td></tr>';
+    });
+    h += '</tbody></table><div style="font-size:12px;color:var(--text2);margin-top:14px;line-height:1.8">'
+      + '• <b>可以用礼品卡</b>：勾上的店互相通用——任何一家卖的卡，在勾上的店都能用；不勾 = 这家店不收礼品卡（员工扫卡会提示「non accettata」）。<br>'
+      + '• <b>可以卖礼品卡</b>：不勾 = 这家店员工端不能发卡。<br>'
+      + '• 改完马上生效，不用发布。客人的礼品卡页面「Dove usarla」只显示勾了「可以用」的店。</div></div>';
+    box.innerHTML = h;
+  } catch (e) { box.innerHTML = '<div class="card" style="padding:14px 18px;color:#c0392b">' + _gfaErrBox(e) + '</div>'; }
+}
+async function gfaStoreSave(id, key, el) {
+  var body = { restaurant_id: id }; body[key] = !!el.checked;
+  el.disabled = true;
+  try { await _gfaApi('POST', '/gift/stores/save', body); toast('✅ Salvato · 已保存'); }
+  catch (e) { el.checked = !el.checked; toast('❌ ' + e.message); }
+  el.disabled = false;
 }
 function aoRender(boxId) {
   _ao.box = boxId;

@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YIO Fish · Programma Fedeltà e Privacy</title>
-<!-- loyalty-rules v2.13 · 2026-12-18: WhatsApp：打开要 PIN、可回复 STOP 退订
+<!-- loyalty-rules v2.14 · 2026-12-18: 🎁 Gift card（#giftcard）条款 + Privacy 加礼品卡的数据和保存时间
+     loyalty-rules v2.13 · 2026-12-18: WhatsApp：打开要 PIN、可回复 STOP 退订
      loyalty-rules v2.12 · 2026-12-18: Privacy「Per quanto tempo」写明流水 24 个月、24 个月没来且 0 分的档案自动删除
      loyalty-rules v2.11 · 2026-12-18: 例子改成「🔒 Dal livello GOLD」
      loyalty-rules v2.10 · 2026-12-17: Livelli 加「🔒 Premi riservati」说明
@@ -246,6 +247,54 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
     </div>
   </div>
 
+  <!-- v2.14 礼品卡 -->
+  <div class="section" id="giftcard">
+    <div class="section-title">🎁 Gift card</div>
+
+    <div class="rule-row">
+      <div class="rule-icon">💳</div>
+      <div class="rule-text">
+        <strong>Tagli da € 25 e € 50</strong><br>
+        Si acquista alla cassa dei nostri ristoranti. Ricevi la carta come immagine (via WhatsApp) oppure stampata: contiene un codice QR personale.
+      </div>
+    </div>
+    <div class="rule-row">
+      <div class="rule-icon">📍</div>
+      <div class="rule-text">
+        <strong>Dove si usa</strong><br>
+        Nei ristoranti YIO Fish indicati nella pagina della carta (scansiona il QR → «Dove usarla»).
+      </div>
+    </div>
+    <div class="rule-row">
+      <div class="rule-icon">🍣</div>
+      <div class="rule-text">
+        <strong>Si usa anche in più volte</strong><br>
+        Mostra il QR alla cassa: l'importo viene scalato dal saldo. Se il conto è più alto del saldo, paghi la differenza. Il saldo e lo storico si vedono scansionando il QR.
+      </div>
+    </div>
+    <div class="rule-row">
+      <div class="rule-icon">📅</div>
+      <div class="rule-text">
+        <strong>Valida 12 mesi</strong><br>
+        Dalla data di acquisto; la data di scadenza è scritta sulla carta e nella pagina del saldo. Dopo la scadenza il saldo rimasto non si può più usare.
+      </div>
+    </div>
+    <div class="rule-row">
+      <div class="rule-icon">⚠️</div>
+      <div class="rule-text">
+        <span class="tag tag-red">Attenzione</span>
+        La gift card è al portatore: chi mostra il QR o il codice può usarla. Custodiscila come denaro contante e non pubblicarla sui social. Se pensi che qualcuno l'abbia vista o l'hai persa, contattaci subito: se il saldo non è ancora stato usato possiamo bloccarla e sostituirla.
+      </div>
+    </div>
+    <div class="rule-row">
+      <div class="rule-icon">ℹ️</div>
+      <div class="rule-text">
+        <span class="tag tag-gold">Nota</span>
+        Non è convertibile in denaro e non dà resto. La gift card è separata dal programma fedeltà: il saldo della gift card e i punti sono due cose diverse.
+      </div>
+    </div>
+  </div>
+
   <!-- 联系 -->
   <div class="section">
     <div class="section-title">❓ Hai domande?</div>
@@ -272,10 +321,11 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       <li><b>Programma fedeltà:</b> nome, numero di telefono, punti accumulati e premi riscattati; se lo inserisci, il giorno e il mese del tuo compleanno (senza l'anno) per il regalo di compleanno.</li>
       <li><b>Messaggi WhatsApp (solo se li attivi):</b> i tuoi due consensi (promemoria; eventi e novità), la data in cui li hai dati o tolti, e quando ti abbiamo scritto.</li>
       <li><b>Ordini da asporto e consegna:</b> nome, piatti ordinati, data e orario; per la consegna anche telefono e indirizzo.</li>
+      <li><b>Gift card:</b> importo, saldo e utilizzi della carta; se li scrivi, il nome di chi la regala e di chi la riceve e la dedica; se lo lasci, il numero di telefono di chi la compra (solo per ritrovare la carta se viene persa).</li>
     </ul>
 
     <h4>Perché li usiamo</h4>
-    <p>Per gestire il programma fedeltà (punti e premi) e per preparare e consegnare i tuoi ordini. La base giuridica è il servizio che ci chiedi (art. 6.1.b GDPR).</p>
+    <p>Per gestire il programma fedeltà (punti e premi), le gift card e per preparare e consegnare i tuoi ordini. La base giuridica è il servizio che ci chiedi (art. 6.1.b GDPR).</p>
     <p><b>Messaggi WhatsApp:</b> ti scriviamo dal numero WhatsApp del ristorante solo per quello che scegli tu, alla registrazione o con il pulsante 📲 WhatsApp nella pagina FEDELTÀ. Sono due scelte separate:</p>
     <ul>
       <li><b>🎂 Promemoria:</b> auguri di compleanno e avviso quando i tuoi punti stanno per scadere.</li>
@@ -290,6 +340,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       <li><b>Storico dei movimenti</b> (punti, premi riscattati, regali di compleanno, promemoria): <b>24 mesi</b>, poi viene cancellato automaticamente; resta solo il saldo.</li>
       <li><b>Punti:</b> scadono dopo 12 mesi.</li>
       <li><b>Ordini:</b> il riepilogo dell'ordine resta nel nostro sistema per 14 giorni, poi viene cancellato automaticamente.</li>
+      <li><b>Gift card:</b> importi e utilizzi restano registrati per gli obblighi contabili; il numero di telefono di chi l'ha comprata viene cancellato automaticamente 24 mesi dopo la scadenza della carta.</li>
     </ul>
 
     <h4>Chi può vederli</h4>
@@ -304,7 +355,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
 </div>
 
 <div class="footer">
-  YIO Fish · Programma Fedeltà · <a href="#privacy">Privacy</a><br>
+  YIO Fish · Programma Fedeltà · <a href="#giftcard">Gift card</a> · <a href="#privacy">Privacy</a><br>
   <span style="font-size:10px;letter-spacing:1px">YIOFISH S.R.L. · P.IVA 03991800362 · SUSHI999 IMOLA S.R.L. · C.F. 04329441200 · yio.it</span>
 </div>
 

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0f1013">
 <title>YIO FISH · Gift Card</title>
 <!--
-  gift.html v1.1 (2026-12-18) — v1.1 正面居中排版、背面同底图同大小；v1.0 🎁 礼品卡页面（配 Worker v5.75.0 + SQL_gift_card.sql）
+  gift.html v1.1 (2026-12-18) — v1.1 正面居中排版、背面同底图同大小、条件下加「Condizioni complete」链接（loyalty-rules#giftcard）；v1.0 🎁 礼品卡页面（配 Worker v5.75.0 + SQL_gift_card.sql）
   · 链接 https://yio.it/gift.html?c=卡号（员工在 redeem「🎁 Gift card → Emetti」生成，WhatsApp 发给买家）
   · 实体卡样式：点一下翻面看二维码（给收银台扫）；余额、有效期、祝福语、能用的店、使用记录
   · 底纹：gift-25.webp / gift-50.webp（老板另做，1080×681，不带文字）；没上传时自动用会员卡的 card-silver / card-gold
@@ -230,7 +230,7 @@ function render(d) {
     + '<div class="panel"><div class="p-lbl">Condizioni</div><div class="terms">'
     + 'Valida 12 mesi dalla data di acquisto, nei locali indicati sopra. Si può usare in più volte fino a esaurimento del saldo. '
     + 'Non è convertibile in denaro e non dà resto. Il saldo e i punti fedeltà sono separati. '
-    + 'Custodiscila come contanti: chi mostra il QR può usarla.</div></div>'
+    + 'Custodiscila come contanti: chi mostra il QR può usarla. <a href="/loyalty-rules.html#giftcard" style="color:#c9a24e">Condizioni complete</a></div></div>'
     + '<div class="foot">YIO FISH · GIFT CARD · ' + GIFT_VERSION + ' · 2026-12-18</div>'
     + '</div>';
   // 打印版
