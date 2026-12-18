@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.22: 📱 旧手机兼容（老 Android / iOS 浏览器不支持 NodeList.forEach，页面会卡住）（配 Worker v5.73.0） */
+if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = Array.prototype.forEach;
+/* redeem v5.21: 🔒 预订「📱 Avvisa il cliente」按钮不再把客人姓名拼进按钮代码（姓名带 ' 时按钮失灵、特制姓名能执行脚本）；抽奖核销 / 作废按钮的奖品名同样加了转义 */
 /* redeem v5.20: 🔒 重置客人 PIN 不再要服务员密码（服务器只认员工登录；配 Worker v5.68.0） */
 /* redeem v5.19: 🔒 验兑换码时显示等级奖品要求和客人等级（需 Worker v5.63.0） */
 /* redeem v5.18: 📣 Promemoria WhatsApp 里多了活动（后台建的 Eventi），同样点「📲 Invia」发、记下已发（需 Worker v5.61.0） */
@@ -795,10 +798,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.20</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.22</div>
 
 <script>
-var APP_VERSION = 'v5.20';
+var APP_VERSION = 'v5.22';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -1882,6 +1885,13 @@ async function updateStaffResStatus(id, status){
   }
 }
 // v3.4: 通过 WhatsApp 通知客人预订已确认
+// v5.21: 按预订编号从已读到的名单里取客人资料（以前把姓名拼进按钮的 onclick，姓名带 ' 会让按钮失灵，特制的姓名还能执行脚本）
+function notifyGuestById(rid){
+  var r = null;
+  for (var i = 0; i < _resData.length; i++) { if (String(_resData[i].id) === String(rid)) { r = _resData[i]; break; } }
+  if (!r || !r.phone) return;
+  notifyGuestByWhatsApp(String(r.phone), String(r.name || ''), String(r.time || ''), r.people, String(r.date || ''));
+}
 function notifyGuestByWhatsApp(phone, name, time, people, date){
   var d = date.split('-');
   var dateIta = d[2] + '/' + d[1] + '/' + d[0];
@@ -1910,7 +1920,7 @@ function renderStaffResList(){
         +'</div>';
     } else if (r.status === 'confirmed' && r.phone) {
       btns = '<div style="margin-top:8px;">'
-        +'<button onclick="notifyGuestByWhatsApp(\'' + _esc(r.phone).replace(/'/g, "\'") + '\',\'' + _esc(r.name).replace(/'/g, "\'") + '\',\'' + _esc(r.time) + '\',' + r.people + ',\'' + _esc(r.date) + '\')" style="background:#25d366;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">📱 Avvisa il cliente</button>'
+        +'<button data-rid="' + _esc(r.id) + '" onclick="notifyGuestById(this.getAttribute(\'data-rid\'))" style="background:#25d366;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:12px;cursor:pointer">📱 Avvisa il cliente</button>'
         +'</div>';
     }
     return '<div style="border-bottom:1px solid rgba(0,0,0,.06);padding:12px 0">'
@@ -1937,9 +1947,9 @@ function lotteryWinRow(w, showVoid) {
   const badge = w.status !== 'active' && stMap[w.status]
     ? ' <span style="font-size:10px;color:' + stMap[w.status][1] + ';border-radius:8px;padding:1px 7px;vertical-align:2px;border:1px solid currentColor">' + stMap[w.status][0] + '</span>' : '';
   const btns = [];
-  if (w.status === 'active' && !notYet) btns.push('<button class="btn btn-green" style="width:auto;padding:8px 14px;font-size:12px" onclick="lotteryRedeemWin(\'' + escJs(w.code) + '\',\'' + escJs(w.prize_name) + '\',this)">✓ Riscatta</button>');
+  if (w.status === 'active' && !notYet) btns.push('<button class="btn btn-green" style="width:auto;padding:8px 14px;font-size:12px" onclick="lotteryRedeemWin(\'' + _esc(escJs(w.code)) + '\',\'' + _esc(escJs(w.prize_name)) + '\',this)">✓ Riscatta</button>');
   if (notYet) btns.push('<button class="btn btn-ghost" style="width:auto;padding:8px 14px;font-size:12px;opacity:.55" disabled>⏳ Da domani</button>');
-  if (w.status === 'active' && showVoid !== false && w.id) btns.push('<button class="btn btn-ghost" style="width:auto;padding:8px 10px;font-size:12px;color:#c0392b" title="Annulla" onclick="lotteryVoidWin(\'' + escJs(w.id) + '\',\'' + escJs(w.prize_name) + '\',this)">✕</button>');
+  if (w.status === 'active' && showVoid !== false && w.id) btns.push('<button class="btn btn-ghost" style="width:auto;padding:8px 10px;font-size:12px;color:#c0392b" title="Annulla" onclick="lotteryVoidWin(\'' + _esc(escJs(w.id)) + '\',\'' + _esc(escJs(w.prize_name)) + '\',this)">✕</button>');
   return '<div style="border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px">'
     + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
     + '<div>'
@@ -2120,8 +2130,8 @@ async function lotteryLookupWin() {
       + '</div>'
       + (w.status === 'active'
         ? '<div style="display:flex;gap:8px;margin-top:12px">'
-          + (!notYet ? '<button class="btn btn-green" style="margin-top:0" onclick="lotteryRedeemWin(\'' + escJs(w.code) + '\',\'' + escJs(w.prize_name) + '\',this)">✓ Conferma riscatto</button>' : '')
-          + '<button class="btn btn-ghost" style="margin-top:0;width:auto;color:#c0392b" onclick="lotteryVoidWin(\'' + escJs(w.id) + '\',\'' + escJs(w.prize_name) + '\',this)">✕ Annulla</button>'
+          + (!notYet ? '<button class="btn btn-green" style="margin-top:0" onclick="lotteryRedeemWin(\'' + _esc(escJs(w.code)) + '\',\'' + _esc(escJs(w.prize_name)) + '\',this)">✓ Conferma riscatto</button>' : '')
+          + '<button class="btn btn-ghost" style="margin-top:0;width:auto;color:#c0392b" onclick="lotteryVoidWin(\'' + _esc(escJs(w.id)) + '\',\'' + _esc(escJs(w.prize_name)) + '\',this)">✕ Annulla</button>'
           + '</div>'
         : '')
     + '</div>';

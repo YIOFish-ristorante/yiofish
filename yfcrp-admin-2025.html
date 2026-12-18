@@ -1,8 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.81.0</title>
+<title>Yio Fish Admin v5.82.0</title>
 <script>
+/* admin v5.82.0: 🔒 Excel 导入的新分类 / 提示 / 失败列表和菜品图片预览都转义（防插代码）；导出会员 CSV 防 Excel 公式；旧手机兼容（NodeList.forEach）（配 Worker v5.73.0） */
+if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = Array.prototype.forEach;
 /* admin v5.81.0: 🧹 流水认得「📦 Saldo riportato」（两年前的流水压缩后那一行，不能 Storno）（配 Worker v5.67.0）
    admin v5.80.0: 🎁 客人流水的兑换显示奖品名字（「🎁 Riscatto · Dolce omaggio」，需 Worker v5.66.0）
    admin v5.79.0: 📋 客人流水每笔显示「Saldo」（这笔之后剩多少分）
@@ -314,7 +316,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.81.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.82.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -370,7 +372,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.81.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.82.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -794,7 +796,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.81.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.82.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1792,7 +1794,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.81.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.82.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -2876,7 +2878,18 @@ function apiFetch(path, opts){
 function curDishNo(){ return ($('f-id') ? String($('f-id').value).trim() : ''); }
 function dishImgPreview(url){
   var p = $('f-img-preview');
-  if (p) p.innerHTML = url ? '<img src="'+url+'" style="max-width:120px;max-height:120px;border-radius:6px;border:1px solid var(--border2)" onerror="this.remove()">' : '';
+  // v5.82.0: 用 createElement 放图片（以前把地址直接拼进 HTML，地址里带引号能插代码）；只认 https / 本站相对路径 / data:image（不认 javascript: 等）
+  if (p) {
+    p.innerHTML = '';
+    var _u = String(url || '').trim();
+    if (_u && (/^https:\/\//i.test(_u) || /^data:image\//i.test(_u) || !/^[a-z][a-z0-9+.\-]*:/i.test(_u))) {
+      var _im = document.createElement('img');
+      _im.style.cssText = 'max-width:120px;max-height:120px;border-radius:6px;border:1px solid var(--border2)';
+      _im.onerror = function(){ this.remove(); };
+      _im.src = _u;
+      p.appendChild(_im);
+    }
+  }
   var b = $('btnDishImgDel');
   if (b) b.style.display = (url && String(url).indexOf('dish-images') >= 0) ? '' : 'none';
 }
@@ -3415,7 +3428,7 @@ function importProcessRows(rows) {
     $('im-newcats').innerHTML = '<div style="font-size:13px;color:#b8860b;padding:8px;background:rgba(241,196,15,.1);border-radius:4px">⚠️ 将自动创建 ' + _importNewCats.length + ' 个新分类：' +
       _importNewCats.map(function(c){
         var meta = IM_NEWCAT_META[c] || {name:c,icon:'🍽️'};
-        return meta.icon + ' ' + c + '(' + meta.name + ')';
+        return _lyEsc(meta.icon) + ' ' + _lyEsc(c) + '(' + _lyEsc(meta.name) + ')';   // v5.82.0: 转义
       }).join('、') + '</div>';
   } else {
     $('im-newcats').style.display = 'none';
@@ -3423,7 +3436,7 @@ function importProcessRows(rows) {
 
   if (warnings.length) {
     $('im-warnings').style.display = '';
-    var wshow = warnings.slice(0, 5).join('、') + (warnings.length>5?(' 等 '+warnings.length+' 项'):'');
+    var wshow = warnings.slice(0, 5).map(_lyEsc).join('、') + (warnings.length>5?(' 等 '+warnings.length+' 项'):'');
     $('im-warnings').innerHTML = '<div style="font-size:12px;color:#c0392b">⚠️ ' + warnings.length + ' 项提示：' + wshow + '</div>';
   } else {
     $('im-warnings').style.display = 'none';
@@ -3548,7 +3561,7 @@ async function importExecute() {
     bar(100);
     progress(failed ? ('⚠️ 完成：成功 '+done+'，失败 '+failed) : ('✅ 全部完成！共 '+done+' 项'));
     if (failed) {
-      $('im-progress-detail').innerHTML = '失败项：<br>' + failList.slice(0, 10).join('<br>') + (failList.length>10?('<br>...共 '+failList.length+' 项失败'):'');
+      $('im-progress-detail').innerHTML = '失败项：<br>' + failList.slice(0, 10).map(_lyEsc).join('<br>') + (failList.length>10?('<br>...共 '+failList.length+' 项失败'):'');
     } else {
       detail('新增 ' + stats.toAdd.length + ' 道，更新 ' + stats.toUpdate.length + ' 道，下架 ' + stats.toDeactivate.length + ' 道');
     }
@@ -7448,7 +7461,8 @@ function exportLoyaltyList() {
     else { return dir*((a.name||'').toLowerCase()).localeCompare((b.name||'').toLowerCase()); }
     return dir*(va-vb);
   });
-  function esc(v) { v = (v==null?'':String(v)); return '"' + v.replace(/"/g,'""') + '"'; }
+  // v5.82.0: 防 Excel 公式注入——以 = @ 或「+ / - 后面不是数字」开头的内容前面加 '，Excel 当文字显示（+39 号码不受影响）
+  function esc(v) { v = (v==null?'':String(v)); if (/^[\s]*[=@\t\r]/.test(v) || /^[\s]*[+\-](?![\d\s(])/.test(v)) v = "'" + v; return '"' + v.replace(/"/g,'""') + '"'; }
   var rows = [['Nome','Telefono','Negozio principale','Punti','Data registrazione','Punti accumulati Carpi','Punti accumulati Legnago','Punti accumulati Imola']];
   arr.forEach(function(c) {
     var sp = c.store_points || {};   // v5.56.6: 各店累计加分

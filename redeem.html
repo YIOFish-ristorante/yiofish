@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.22: 📱 旧手机兼容（老 Android / iOS 浏览器不支持 NodeList.forEach，页面会卡住）（配 Worker v5.73.0） */
+if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = Array.prototype.forEach;
 /* redeem v5.21: 🔒 预订「📱 Avvisa il cliente」按钮不再把客人姓名拼进按钮代码（姓名带 ' 时按钮失灵、特制姓名能执行脚本）；抽奖核销 / 作废按钮的奖品名同样加了转义 */
 /* redeem v5.20: 🔒 重置客人 PIN 不再要服务员密码（服务器只认员工登录；配 Worker v5.68.0） */
 /* redeem v5.19: 🔒 验兑换码时显示等级奖品要求和客人等级（需 Worker v5.63.0） */
@@ -796,10 +798,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.21</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.22</div>
 
 <script>
-var APP_VERSION = 'v5.21';
+var APP_VERSION = 'v5.22';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
