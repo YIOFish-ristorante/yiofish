@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.20: 🔒 重置客人 PIN 不再要服务员密码（服务器只认员工登录；配 Worker v5.68.0） */
 /* redeem v5.19: 🔒 验兑换码时显示等级奖品要求和客人等级（需 Worker v5.63.0） */
 /* redeem v5.18: 📣 Promemoria WhatsApp 里多了活动（后台建的 Eventi），同样点「📲 Invia」发、记下已发（需 Worker v5.61.0） */
 /* redeem v5.17: 📲 ☰「Promemoria WhatsApp」——生日前 7 天、积分 7 天内过期的客人（已同意），点「📲 Invia」打开 WhatsApp、消息写好，记下已发；角标显示还剩几条（需 Worker v5.60.0） */
@@ -726,21 +727,20 @@ body[data-step="login"] .more-btn{display:none}
     </div>
   </div>
 
-  <!-- STEP: resetpin（重置顾客 PIN，需服务员密码） -->
+  <!-- STEP: resetpin（重置顾客 PIN；v5.20 起只认员工登录） -->
   <div id="step-resetpin" style="display:none">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <h2 style="margin:0">🔑 Reset PIN cliente</h2>
         <button class="btn btn-ghost back-btn" onclick="showStep('home')">← Cassa</button>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Azzera il PIN del cliente: lo reimposterà lui al prossimo riscatto. Richiede il codice cameriere.</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Azzera il PIN del cliente: lo reimposterà lui al prossimo riscatto (con la tua conferma dal tablet). Fallo solo con il cliente presente.</div>
       <div id="resetpin-err"></div>
       <div class="field-label">Numero di telefono cliente</div>
       <input type="tel" id="resetpin-phone" placeholder="Es. 3771234567"
-        onkeydown="if(event.keyCode===13)document.getElementById('resetpin-pwd').focus()">
-      <div class="field-label">Codice cameriere</div>
-      <input type="password" id="resetpin-pwd" placeholder="••••••"
         onkeydown="if(event.keyCode===13)doResetPin()">
+      <!-- v5.20: 不用服务员密码了（服务器认员工登录） -->
+      <input type="hidden" id="resetpin-pwd" value="">
       <button class="btn btn-gold" onclick="doResetPin()">Reset PIN</button>
     </div>
   </div>
@@ -795,10 +795,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.19</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.20</div>
 
 <script>
-var APP_VERSION = 'v5.19';
+var APP_VERSION = 'v5.20';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -1476,13 +1476,12 @@ async function doResetPin() {
   var phone = (document.getElementById('resetpin-phone').value || '').trim().replace(/\s+/g,'');
   var pwd = document.getElementById('resetpin-pwd').value;
   if (!phone) { showErr('resetpin-err', 'Inserisci il numero di telefono'); return; }
-  if (!pwd) { showErr('resetpin-err', 'Inserisci il codice cameriere'); return; }
   if (!confirm('Azzerare il PIN di ' + phone + '?\nIl cliente dovrà impostarne uno nuovo al prossimo riscatto.')) return;
   showErr('resetpin-err', '');
   try {
     var res = await fetch(WORKER_URL + '/loyalty/pin/reset-staff', {
       method: 'POST', headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + _token},   // v4.6: 带上登录凭证，操作记录里能看到是哪个账号重置的
-      body: JSON.stringify({ phone: phone, restaurant_id: _store, waiter_password: pwd }),
+      body: JSON.stringify({ phone: phone, restaurant_id: _store }),   // v5.20: 服务器认员工登录，不要服务员密码
       cache: 'no-store'
     });
     var data = await res.json();
@@ -2444,7 +2443,7 @@ function onScannerCode(raw) {
   // 在重置 PIN 页：只填号码
   if (_scVisible('resetpin') && isPhone) {
     document.getElementById('resetpin-phone').value = compact;
-    document.getElementById('resetpin-pwd').focus();
+    document.getElementById('resetpin-phone').focus();
     scToTop('resetpin');
     return;
   }
