@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0f1013">
 <title>YIO FISH · Gift Card</title>
 <!--
-  gift.html v1.0 (2026-12-18) — 🎁 礼品卡页面（配 Worker v5.75.0 + SQL_gift_card.sql）
+  gift.html v1.1 (2026-12-18) — v1.1 正面居中排版、背面同底图同大小；v1.0 🎁 礼品卡页面（配 Worker v5.75.0 + SQL_gift_card.sql）
   · 链接 https://yio.it/gift.html?c=卡号（员工在 redeem「🎁 Gift card → Emetti」生成，WhatsApp 发给买家）
   · 实体卡样式：点一下翻面看二维码（给收银台扫）；余额、有效期、祝福语、能用的店、使用记录
   · 底纹：gift-25.webp / gift-50.webp（老板另做，1080×681，不带文字）；没上传时自动用会员卡的 card-silver / card-gold
@@ -36,28 +36,51 @@ body{min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 16px 40px;displ
 .face::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.22) 50%,transparent 58%);
   transform:translateX(-60%);animation:shine 6s ease-in-out infinite;pointer-events:none}
 @keyframes shine{0%,62%{transform:translateX(-60%)}82%,100%{transform:translateX(60%)}}
-.v25 .front{background-image:url(gift-25.webp),url(card-silver.webp)}
-.v50 .front,.vx .front{background-image:url(gift-50.webp),url(card-gold.webp)}
-.front::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.5),transparent 40%),linear-gradient(90deg,rgba(0,0,0,.28),transparent 55%)}
-.front>*{position:absolute;z-index:1}
-.f-logo{left:6.5cqw;top:6cqw;width:21cqw;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
-.f-tag{left:7cqw;top:27.5cqw;font-size:2.5cqw;letter-spacing:1cqw;color:#ecd59b;font-weight:500}
-.f-val{left:6cqw;top:30.5cqw;font-family:'Cormorant Garamond',serif;font-size:15cqw;line-height:1;color:#f6e2a6;text-shadow:0 2px 6px rgba(0,0,0,.55)}
-.v25 .f-val,.v25 .f-tag{color:#fff}
-.f-who{left:7cqw;bottom:6.5cqw;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:4.1cqw;color:#f7eedb;text-shadow:0 1px 4px rgba(0,0,0,.7);max-width:58cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.f-no{right:6cqw;bottom:6.8cqw;font-size:3cqw;letter-spacing:.5cqw;color:#ecd59b;text-shadow:0 1px 4px rgba(0,0,0,.7)}
-.f-stores{right:6cqw;top:6.5cqw;font-size:2.2cqw;letter-spacing:.6cqw;color:#f7eedb;opacity:.9;text-transform:uppercase;text-align:right;max-width:50cqw}
-.f-tap,.b-tap{left:0;right:0;bottom:1.8cqw;text-align:center;font-size:1.9cqw;letter-spacing:.6cqw;color:rgba(236,213,155,.8)}
-.back{transform:rotateY(180deg);background:#0f1115 url(card-diamond.webp) center/cover}
-.back::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,12,16,.6),rgba(10,12,16,.9) 45%,rgba(10,12,16,.94))}
-.back>*{position:absolute;z-index:1}
-.b-qr{left:6cqw;top:50%;transform:translateY(-50%);width:37cqw;height:37cqw;background:#fff;border-radius:2.6cqw;padding:2.2cqw}
+/* v1.1：正反两面同一张底图、同样大小；正面居中排版 */
+.v25 .face{background-image:url(gift-25.webp),url(card-silver.webp)}
+.v50 .face,.vx .face{background-image:url(gift-50.webp),url(card-gold.webp)}
+.face::before{content:"";position:absolute;inset:0;pointer-events:none}
+.v50 .face::before,.vx .face::before{background:radial-gradient(ellipse 62% 58% at 50% 54%,rgba(0,0,0,.34),rgba(0,0,0,.06) 80%)}
+.v25 .face::before{background:radial-gradient(ellipse 62% 58% at 50% 54%,rgba(255,255,255,.30),rgba(255,255,255,0) 80%)}
+.front>*,.back>*{position:absolute;z-index:1}
+.f-logo{left:50%;top:6.2cqw;width:16cqw;transform:translateX(-50%);filter:drop-shadow(0 .4cqw .6cqw rgba(0,0,0,.45))}
+.f-tag{left:0;right:0;top:20.6cqw;display:flex;align-items:center;justify-content:center;gap:2.2cqw;font-size:2.2cqw;letter-spacing:1.1cqw;font-weight:500;padding-left:1.1cqw}
+.f-tag::before,.f-tag::after{content:"";width:9cqw;height:1px;background:currentColor;opacity:.7}
+.f-val{left:0;right:0;top:24cqw;text-align:center;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:17cqw;line-height:1}
+.f-who{left:8cqw;right:8cqw;bottom:9.6cqw;text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:4cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-no{left:0;right:0;bottom:5.2cqw;text-align:center;font-size:2.1cqw;letter-spacing:.7cqw}
+.f-tap{right:5cqw;bottom:4.8cqw;font-size:1.8cqw;letter-spacing:.4cqw;opacity:.85}
+.b-tap{left:0;right:0;bottom:2.4cqw;text-align:center;font-size:1.8cqw;letter-spacing:.5cqw;opacity:.85}
+/* 金卡：金色字 */
+.v50 .f-tag,.vx .f-tag,.v50 .f-no,.vx .f-no,.v50 .f-tap,.vx .f-tap,.v50 .b-tap,.vx .b-tap{color:#ecd59b;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.v50 .f-val,.vx .f-val{color:#f6e2a6;text-shadow:0 .4cqw 1cqw rgba(0,0,0,.6)}
+.v50 .f-who,.vx .f-who{color:#f7eedb;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+/* 银卡：深灰字 + 金色点缀 */
+.v25 .f-tag,.v25 .f-tap,.v25 .b-tap{color:#8a6420}
+.v25 .f-val{color:#24282f;text-shadow:0 1px 0 rgba(255,255,255,.7),0 .3cqw 1.2cqw rgba(0,0,0,.18)}
+.v25 .f-who{color:#2c3038;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.v25 .f-no{color:#4d525b}
+/* 背面：同底图，左二维码 右信息 */
+.back{transform:rotateY(180deg)}
+.v50 .back::before,.vx .back::before{background:linear-gradient(90deg,rgba(0,0,0,.08),rgba(0,0,0,.5) 50%,rgba(0,0,0,.58))}
+.v25 .back::before{background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.32) 50%,rgba(255,255,255,.4))}
+.b-qr{left:7cqw;top:50%;transform:translateY(-50%);width:38cqw;height:38cqw;background:#fff;border-radius:2.6cqw;padding:2.2cqw;box-shadow:0 .6cqw 2cqw rgba(0,0,0,.35)}
 .b-qr canvas,.b-qr img{width:100%!important;height:100%!important;display:block}
-.b-info{left:48cqw;right:5cqw;top:9cqw;font-size:2.7cqw;color:#ddd;line-height:1.55}
-.b-info b{display:block;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:6cqw;color:#f6e2a6;margin-bottom:1cqw}
-.b-bar{height:1.6cqw;border-radius:1cqw;background:rgba(255,255,255,.16);margin:1.2cqw 0 2cqw}
+.b-info{left:50cqw;right:6cqw;top:50%;transform:translateY(-50%);font-size:2.6cqw;line-height:1.55}
+.b-info .b-lbl{font-size:2cqw;letter-spacing:.8cqw;font-weight:500}
+.b-info b{display:block;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:7cqw;line-height:1.05;margin:.4cqw 0 .6cqw}
+.b-bar{height:1.4cqw;border-radius:1cqw;margin:1cqw 0 1.6cqw;overflow:hidden}
 .b-bar i{display:block;height:100%;border-radius:1cqw;background:linear-gradient(90deg,#c9a24e,#f3dd9e)}
-.b-code{font-family:ui-monospace,Menlo,monospace;font-size:3.1cqw;letter-spacing:.4cqw;color:#fff;margin:1.6cqw 0}
+.b-code{font-family:ui-monospace,Menlo,monospace;font-size:2.8cqw;letter-spacing:.3cqw;margin:1.4cqw 0 .8cqw;white-space:nowrap}
+.v50 .b-info,.vx .b-info{color:#efe6d2;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.v50 .b-info b,.vx .b-info b,.v50 .b-lbl,.vx .b-lbl{color:#f6e2a6}
+.v50 .b-bar,.vx .b-bar{background:rgba(255,255,255,.18)}
+.v50 .b-code,.vx .b-code{color:#fff}
+.v25 .b-info{color:#2c3038;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.v25 .b-info b{color:#24282f}
+.v25 .b-lbl{color:#8a6420}
+.v25 .b-bar{background:rgba(0,0,0,.12)}
+.v25 .b-code{color:#1d2026}
 .off .face{filter:grayscale(1) brightness(.62)}
 .off .b-qr{opacity:.35}
 .hint{text-align:center;font-size:12px;color:#9c9384;margin:2px 0 18px}
@@ -114,7 +137,7 @@ body.printing .print-only{display:block}
 <div class="wrap" id="app"><div class="loading">Caricamento della tua gift card…</div></div>
 
 <script>
-var GIFT_VERSION = 'v1.0';
+var GIFT_VERSION = 'v1.1';
 var WORKER_URL = 'https://yio.it/api';
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function eur(c) { c = parseInt(c, 10) || 0; var s = (c / 100).toFixed(2).replace('.', ','); return '€' + (s.slice(-3) === ',00' ? s.slice(0, -3) : s); }
@@ -137,25 +160,23 @@ function cardHTML(d, idSuffix) {
   var c = d.card, v = c.value_cents === 2500 ? 'v25' : (c.value_cents === 5000 ? 'v50' : 'vx');
   var off = c.status !== 'active';
   var who = c.recipient_name ? 'Per ' + c.recipient_name + (c.from_name ? ' · da ' + c.from_name : '') : (c.from_name ? 'Un regalo di ' + c.from_name : 'Un\u2019esperienza da condividere.');
-  var stores = (d.valid_stores || []).map(function(s){ return s.name; }).join(' · ');
   var pct = c.value_cents ? Math.max(0, Math.min(100, Math.round(c.balance_cents * 100 / c.value_cents))) : 0;
   return '<div class="gcard ' + v + (off ? ' off' : '') + '" id="gcard' + idSuffix + '">'
     + '<div class="face front">'
     + '<img class="f-logo" src="loyalty-card-logo.webp" alt="YIO FISH">'
-    + (stores ? '<div class="f-stores">' + esc(stores) + '</div>' : '')
     + '<div class="f-tag">GIFT CARD</div>'
     + '<div class="f-val">' + esc(eur(c.value_cents)) + '</div>'
     + '<div class="f-who">' + esc(who) + '</div>'
     + '<div class="f-no">•••• ' + esc(c.last4) + '</div>'
-    + (idSuffix ? '' : '<div class="f-tap">TOCCA PER IL QR ↻</div>')
+    + (idSuffix ? '' : '<div class="f-tap">↻</div>')
     + '</div>'
     + '<div class="face back">'
     + '<div class="b-qr" id="qr' + idSuffix + '"></div>'
-    + '<div class="b-info"><b>Saldo ' + esc(eur2(c.balance_cents)) + '</b>'
+    + '<div class="b-info"><div class="b-lbl">SALDO</div><b>' + esc(eur2(c.balance_cents)) + '</b>'
     + '<div class="b-bar"><i style="width:' + pct + '%"></i></div>'
     + 'di ' + esc(eur2(c.value_cents)) + ' · valida fino al ' + esc(dmy(c.expires_at))
     + '<div class="b-code">' + esc(c.gift_code_fmt) + '</div>'
-    + 'Mostra questo QR alla cassa.</div>'
+    + 'Mostra il QR alla cassa.</div>'
     + '<div class="b-tap">TOCCA PER GIRARE ↻</div>'
     + '</div></div>';
 }
