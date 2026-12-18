@@ -1,9 +1,10 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.78.0</title>
+<title>Yio Fish Admin v5.79.0</title>
 <script>
-/* admin v5.78.0: 🎁 奖品加「Premio segreto」：等级不够的客人看不到照片和名字（需 Worker v5.65.0 + 新版 SQL_premi_livello.sql）
+/* admin v5.79.0: 📋 客人流水每笔显示「Saldo」（这笔之后剩多少分）
+   admin v5.78.0: 🎁 奖品加「Premio segreto」：等级不够的客人看不到照片和名字（需 Worker v5.65.0 + 新版 SQL_premi_livello.sql）
    admin v5.77.0: 📸 奖品最多 3 张照片（宣传图 / 外包装 / 实物），列表显示 📸×2 / 📸×3（需 Worker v5.64.0 + 新版 SQL_premi_livello.sql）
    admin v5.76.0: 🔒 奖品加「Riservato a」最低等级（列表显示 🔒GOLD+）；📸 奖品可传第 2 张照片（需 Worker v5.63.0 + SQL_premi_livello.sql）
    admin v5.75.0: 📣 活动加总开关「🔒 Lo staff può inviare gli eventi」，按店开，默认全关（只有超管能发）（需 Worker v5.62.0）
@@ -311,7 +312,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.78.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.79.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -367,7 +368,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.78.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.79.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -791,7 +792,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.78.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.79.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1789,7 +1790,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.78.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.79.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -6234,9 +6235,12 @@ function renderCustomerDetail(customer, transactions) {
   var detail = document.getElementById('ly-customer-detail');
   if (!detail) return;
 
+  // v5.79.0: 每一笔后面显示「Saldo」（这笔之后还剩多少分）——从现在的积分往回推（流水是新的在前）
+  var _bal = [], _b = Number(customer.total_points) || 0;
+  transactions.forEach(function(tx, i){ _bal[i] = _b; _b -= Number(tx.points) || 0; });
   var txHtml = transactions.length === 0
     ? '<div style="color:var(--muted);font-size:13px;padding:8px 0">Nessuna transazione</div>'
-    : transactions.map(function(tx) {
+    : transactions.map(function(tx, _i) {
         var isPos = tx.points > 0;
         var typeLabel = {
           'order_auto': '🛒 Ordine auto',
@@ -6262,7 +6266,9 @@ function renderCustomerDetail(customer, transactions) {
             + '<div style="font-size:11px;color:var(--muted)">#' + tx.id + ' · ' + dateStr + (tx.operator ? ' · ' + _lyEsc(tx.operator) : '') + (tx.restaurant_id ? ' · ' + _lyEsc(tx.restaurant_id) : '') + '</div></div>'
           + '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">'
             + '<div style="text-align:right"><div style="font-weight:600;color:' + (isPos ? '#27ae60' : '#c0392b') + '">' + (isPos ? '+' : '') + tx.points + ' pt</div>'
-              + (_amt !== null && isFinite(_amt) ? '<div style="font-size:11px;color:var(--muted)">€ ' + _amt.toFixed(2).replace('.', ',') + '</div>' : '') + '</div>'
+              + (_amt !== null && isFinite(_amt) ? '<div style="font-size:11px;color:var(--muted)">€ ' + _amt.toFixed(2).replace('.', ',') + '</div>' : '')
+              + '<div style="font-size:11px;color:var(--muted);white-space:nowrap" title="Punti dopo questo movimento · 这笔之后的积分">Saldo <b style="color:var(--text)">' + (_bal[_i] >= 0 ? _bal[_i] : '?') + '</b> pt</div>'   // v5.79.0
+              + '</div>'
             + (canStorno ? '<button class="btn btn-sm" style="background:#fdf0ee;color:#c0392b;border:1px solid rgba(192,57,43,.3);padding:3px 8px;font-size:11px" onclick="stornoTx(' + tx.id + ',' + tx.points + ',\'' + (tx.type || '') + '\')">↩︎ Storno</button>' : '')
           + '</div>'
         + '</div>';
@@ -6335,7 +6341,7 @@ function renderCustomerDetail(customer, transactions) {
     + '</div>') : '')
 
     // 流水记录
-    + '<div style="font-size:12px;font-weight:600;margin-bottom:8px">📋 Storico transazioni</div>'
+    + '<div style="font-size:12px;font-weight:600;margin-bottom:8px">📋 Storico transazioni <span style="font-weight:400;color:var(--muted);font-size:11px">· Saldo = punti rimasti dopo ogni movimento · 每笔之后的余额</span></div>'
     + txHtml
   + '</div>';
 }
