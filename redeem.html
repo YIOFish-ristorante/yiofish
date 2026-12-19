@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.27: 电脑端复制 Gift card 图片后自动打开 WhatsApp，粘贴即可发送；复制失败自动下载，手机和平板继续使用系统分享 */
 /* redeem v5.26: 🎁 礼品卡图片所有面额都用黑金底图（老板定：€25 和以后新建的面额一样） */
 /* redeem v5.25: 🎁 礼品卡图片改版：正面居中排版（logo / GIFT CARD / 金额 / 名字都居中），背面二维码卡和正面同样大小、同一张底图；€25 底图去掉钻石 */
 /* redeem v5.24: 🖼️ 礼品卡改成发图片（不发链接）：发卡后生成一张卡片图（卡面 + 祝福语 + 二维码），「📲 Condividi immagine」在平板 / 手机上直接分享到 WhatsApp，电脑上下载图片后打开 WhatsApp 聊天；🔍 Cerca 的「Reinvia」也是发图片。二维码扫了照样打开 gift.html 看余额（Worker 不变，仍是 v5.75.0） */
@@ -890,10 +891,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.26</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.27</div>
 
 <script>
-var APP_VERSION = 'v5.26';
+var APP_VERSION = 'v5.27';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -3660,25 +3661,49 @@ async function gfShareImage(g, phone, btn) {
   var old = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
   try {
-    var blob = await gfMakeImage(g);
+    // 发卡预览已经生成过图片：优先复用，点击复制时不再等待第二次生成
+    var blob = g._imageBlob || null;
+    if (!blob) blob = await gfMakeImage(g);
     if (!blob) throw new Error('img');
+    g._imageBlob = blob;
     var name = 'GiftCard-YIO-' + String(g.code).slice(-4) + '.png';
     var file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Gift Card YIO FISH' }); }
-      catch (e) { if (e && e.name !== 'AbortError') throw e; }
-    } else {
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
-      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    var nativeShare = false;
+    try { nativeShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
+    var shared = false, cancelled = false;
+    if (nativeShare) {
+      try { await navigator.share({ files: [file], title: 'Gift Card YIO FISH' }); shared = true; }
+      catch (e) { if (e && e.name === 'AbortError') cancelled = true; }
+    }
+    if (!shared && !cancelled) {
+      // 电脑：图片进剪贴板 → 自动打开 WhatsApp → Ctrl+V / Cmd+V 粘贴
+      var copied = false;
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          var item = new ClipboardItem({ 'image/png': blob });
+          await navigator.clipboard.write([item]);
+          copied = true;
+        } catch (e) {}
+      }
+      if (!copied) {
+        // 旧浏览器 / 剪贴板权限被拒绝时仍能下载，不让员工卡在这里
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      }
       var d = String(phone || '').replace(/\D/g, ''); if (d && d.length <= 10) d = '39' + d;
-      scToast('⬇️ Immagine salvata: allegala nella chat WhatsApp', 6000);
-      if (d) window.open('https://wa.me/' + d, '_blank', 'noopener');
+      scToast(copied ? '📋 Immagine copiata: incollala nella chat WhatsApp' : '⬇️ Immagine salvata: allegala nella chat WhatsApp', 6000);
+      var waUrl = 'https://wa.me/' + d;
+      // 异步复制后部分浏览器会拦新窗口；被拦时改在当前页跳转，保证 WhatsApp 能打开
+      var waWin = window.open(waUrl, '_blank');
+      if (waWin) { try { waWin.opener = null; } catch (e) {} }
+      else { window.location.href = waUrl; }
     }
   } catch (e) { scToast('⚠️ Immagine non creata: riprova', 4000); }
   if (btn) { btn.disabled = false; btn.textContent = old; }
 }
+
 async function gfPreview(g, imgId) {
-  try { var b = await gfMakeImage(g); var el = document.getElementById(imgId); if (el && b) { el.src = URL.createObjectURL(b); el.style.display = ''; } } catch (e) {}
+  try { var b = await gfMakeImage(g); if (b) g._imageBlob = b; var el = document.getElementById(imgId); if (el && b) { el.src = URL.createObjectURL(b); el.style.display = ''; } } catch (e) {}
 }
 // ── 今日 ──
 async function gfToday() {
