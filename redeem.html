@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.26: 🎁 礼品卡图片所有面额都用黑金底图（老板定：€25 和以后新建的面额一样） */
 /* redeem v5.25: 🎁 礼品卡图片改版：正面居中排版（logo / GIFT CARD / 金额 / 名字都居中），背面二维码卡和正面同样大小、同一张底图；€25 底图去掉钻石 */
 /* redeem v5.24: 🖼️ 礼品卡改成发图片（不发链接）：发卡后生成一张卡片图（卡面 + 祝福语 + 二维码），「📲 Condividi immagine」在平板 / 手机上直接分享到 WhatsApp，电脑上下载图片后打开 WhatsApp 聊天；🔍 Cerca 的「Reinvia」也是发图片。二维码扫了照样打开 gift.html 看余额（Worker 不变，仍是 v5.75.0） */
 /* redeem v5.23: 🎁 Gift card——☰「🎁 Gift card」：💳 Usa 扫码扣余额（不够只扣到 0，显示还要另付多少；本店 10 分钟内可撤回）、✨ Emetti 发卡（€25 / €50，选付款方式，📲 WhatsApp 发链接）、📊 Oggi 今日对账、🔍 Cerca 按买家号码找卡；扫码枪 / 摄像头 / 输入框扫到礼品卡二维码自动打开（需 Worker v5.75.0 + SQL_gift_card.sql） */
@@ -889,10 +890,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.25</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.26</div>
 
 <script>
-var APP_VERSION = 'v5.25';
+var APP_VERSION = 'v5.26';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -3600,7 +3601,7 @@ function gfSpacedC(c, t, mx, y, sp) { var w = 0; for (var i = 0; i < t.length; i
 async function gfMakeImage(g) {
   // g: { code, value_cents, recipient_name, from_name, message, expires_at }
   var url = 'https://yio.it/gift.html?c=' + g.code;
-  var v25 = g.value_cents === 2500;
+  var v25 = false;   // v5.26: 所有面额都用黑金底图
   var bg = await gfLoadImg(v25 ? ['/gift-25.webp', '/card-silver.webp'] : ['/gift-50.webp', '/card-gold.webp']);
   var logo = await gfLoadImg(['/loyalty-card-logo.webp']);
   var serif = '"Cormorant Garamond", Georgia, "Times New Roman", serif', sans = 'Inter, "Noto Sans SC", Arial, sans-serif';

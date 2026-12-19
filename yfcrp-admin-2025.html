@@ -1,8 +1,9 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.84.0</title>
+<title>Yio Fish Admin v5.84.1</title>
 <script>
+/* admin v5.84.1: 面额说明改成「所有面额都用黑金底图」 */
 /* admin v5.84.0: 💶 礼品卡面额自建（🎁 Gift card → ⚙️ Locali → 💶 Tagli，只有超管）：新增面额（金额 + 有效月数）、停用 / 重新上架、改有效期、排序；售价 = 面值。配 Worker v5.78.0 */
 /* admin v5.83.0: 🎁 新页面「Gift card · 礼品卡」（顾客 → 侧栏）：卡列表（按店 / 状态 / 后 4 位 / 名字 / 电话找，点开看全部使用记录，超管可延期、作废）、
    月报（每家卖了多少、各店用掉多少、跨店用卡和互相抵消后谁该给谁、目前未用余额，可导出 CSV）、三家开关（可以用 / 可以卖，超管）。
@@ -320,7 +321,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.84.0</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.84.1</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -376,7 +377,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.84.0</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.84.1</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -803,7 +804,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.84.0</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.84.1</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1807,7 +1808,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.84.0</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.84.1</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -6148,7 +6149,7 @@ async function gfaOffers() {
       + '<div style="font-size:12px;color:var(--text2);margin-top:12px;line-height:1.8">• 售价 = 面值（不打折）。新面额马上出现在员工端「Emetti」和点单页礼品卡弹窗里。<br>'
       + '• 停用 = 不再卖；已经卖出的卡照样能用。面值建好后不能改（已卖的卡对应它），要换金额就停用旧的、新建一个。<br>'
       + '• 有效期只影响以后卖的卡；已卖的卡要延期，在「📋 Carte」里点开那张卡。<br>'
-      + '• 卡面图案：€25 用银色，其他金额用黑金色。排序数字小的排前面。</div></div>';
+      + '• 卡面图案：所有面额都用黑金色那张底图。排序数字小的排前面。</div></div>';
     box.innerHTML = h;
   } catch (e) { box.innerHTML = '<div class="card" style="padding:14px 18px;color:#c0392b">' + _gfaErrBox(e) + '</div>'; }
 }

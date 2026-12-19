@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.26: 🎁 礼品卡图片所有面额都用黑金底图（老板定：€25 和以后新建的面额一样） */
+/* redeem v5.25: 🎁 礼品卡图片改版：正面居中排版（logo / GIFT CARD / 金额 / 名字都居中），背面二维码卡和正面同样大小、同一张底图；€25 底图去掉钻石 */
+/* redeem v5.24: 🖼️ 礼品卡改成发图片（不发链接）：发卡后生成一张卡片图（卡面 + 祝福语 + 二维码），「📲 Condividi immagine」在平板 / 手机上直接分享到 WhatsApp，电脑上下载图片后打开 WhatsApp 聊天；🔍 Cerca 的「Reinvia」也是发图片。二维码扫了照样打开 gift.html 看余额（Worker 不变，仍是 v5.75.0） */
 /* redeem v5.23: 🎁 Gift card——☰「🎁 Gift card」：💳 Usa 扫码扣余额（不够只扣到 0，显示还要另付多少；本店 10 分钟内可撤回）、✨ Emetti 发卡（€25 / €50，选付款方式，📲 WhatsApp 发链接）、📊 Oggi 今日对账、🔍 Cerca 按买家号码找卡；扫码枪 / 摄像头 / 输入框扫到礼品卡二维码自动打开（需 Worker v5.75.0 + SQL_gift_card.sql） */
 /* redeem v5.22: 📱 旧手机兼容（老 Android / iOS 浏览器不支持 NodeList.forEach，页面会卡住）（配 Worker v5.73.0） */
 if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = Array.prototype.forEach;
@@ -52,6 +55,7 @@ if (YIO_TEST) {
 <link rel="icon" type="image/png" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -886,10 +890,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.23</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.26</div>
 
 <script>
-var APP_VERSION = 'v5.23';
+var APP_VERSION = 'v5.26';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -3514,7 +3518,7 @@ async function gfIssue() {
     var r = await gfApi('POST', '/gift/issue', { offer_id: _gf.offer, payment_method: _gf.pay, from_name: gfVal('gf-from'), recipient_name: gfVal('gf-to'),
       message: gfVal('gf-msg'), buyer_phone: phone, is_test: !!(document.getElementById('gf-test') || {}).checked, request_id: _gf.issueReq });
     _gf.issueReq = '';
-    gfShowIssued(r, phone, gfVal('gf-to'), gfVal('gf-from'));
+    gfShowIssued(r, phone, gfVal('gf-to'), gfVal('gf-from'), gfVal('gf-msg'));
     ['gf-from', 'gf-to', 'gf-msg', 'gf-phone'].forEach(function(id){ var el = document.getElementById(id); if (el) el.value = ''; });
     var t = document.getElementById('gf-test'); if (t) t.checked = false;
     _gf.offer = null; _gf.pay = ''; gfRenderOffers(); gfPay('');
@@ -3533,24 +3537,148 @@ function gfWaLink(phone, text) {
   if (d && d.length <= 10) d = '39' + d;
   return 'https://wa.me/' + (d || '') + '?text=' + encodeURIComponent(text);
 }
-function gfShowIssued(r, phone, to, from) {
+function gfShowIssued(r, phone, to, from, msg) {
   var box = document.getElementById('gf-issued'); if (!box) return;
-  var txt = gfWaText(r.gift_url, r.value_cents, r.expires_at, to, from);
-  _gf.lastIssued = { url: r.gift_url, txt: txt };
+  _gf.lastIssued = { code: r.gift_code, value_cents: r.value_cents, recipient_name: to, from_name: from, message: msg, expires_at: r.expires_at, phone: phone };
   box.innerHTML = '<div class="gf-res">'
     + '<div style="font-size:12px;color:var(--muted)">✅ Gift card creata' + (r.replayed ? ' (già registrata)' : '') + ' · ' + _esc(gfEur(r.value_cents)) + ' · valida fino al ' + _esc(gfDate(r.expires_at)) + '</div>'
     + '<div class="gf-code" style="margin:6px 0">' + _esc(r.gift_code_fmt) + '</div>'
-    + '<div style="font-size:12px;word-break:break-all;color:var(--muted);margin-bottom:10px">' + _esc(r.gift_url) + '</div>'
-    + '<a class="btn btn-green" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + _esc(gfWaLink(phone, txt)) + '">📲 Invia su WhatsApp' + (phone ? ' a ' + _esc(phone) : '') + '</a>'
+    + '<img id="gf-prev" alt="Gift card" style="display:none;width:100%;border-radius:10px;margin:4px 0 10px;background:#0f1013">'
+    + '<button class="btn btn-green" style="margin-top:0" onclick="gfShareImage(_gf.lastIssued, _gf.lastIssued.phone, this)">📲 Condividi immagine' + (phone ? ' (WhatsApp ' + _esc(phone) + ')' : ' su WhatsApp') + '</button>'
     + '<div style="display:flex;gap:6px;margin-top:8px">'
-    + '<button class="btn btn-ghost" style="margin-top:0" onclick="gfCopy()">📋 Copia link</button>'
     + '<a class="btn btn-ghost" style="margin-top:0;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + _esc(r.gift_url + '&print=1') + '">🖨️ Stampa</a>'
-    + '</div><div style="font-size:11px;color:var(--muted);margin-top:8px">Ricorda: lo scontrino si fa sulla cassa come al solito.</div></div>';
+    + '</div><div style="font-size:11px;color:var(--muted);margin-top:8px">Il cliente riceve solo l\'immagine: il QR serve alla cassa e, scansionato, mostra il saldo. Lo scontrino si fa sulla cassa come al solito.</div></div>';
+  gfPreview(_gf.lastIssued, 'gf-prev');
 }
 function gfCopy() {
   var t = _gf.lastIssued && _gf.lastIssued.url; if (!t) return;
   try { navigator.clipboard.writeText(t).then(function(){ scToast('📋 Link copiato'); }, function(){ window.prompt('Copia il link', t); }); }
   catch (e) { window.prompt('Copia il link', t); }
+}
+function gfReshare(i, btn) {
+  var c = _gf.found && _gf.found[i]; if (!c) return;
+  gfShareImage({ code: c.gift_code, value_cents: c.value_cents, recipient_name: c.recipient_name, from_name: c.from_name, message: c.message, expires_at: c.expires_at }, c.buyer_phone, btn);
+}
+// ── v5.24 🖼️ 礼品卡图片（不发链接，发一张卡片图：卡面 + 二维码；二维码扫了打开 gift.html 看余额）──
+function gfLoadImg(srcs) {
+  return new Promise(function(resolve){
+    var i = 0;
+    (function next(){
+      if (i >= srcs.length) { resolve(null); return; }
+      var im = new Image(); im.onload = function(){ resolve(im); }; im.onerror = function(){ i++; next(); }; im.src = srcs[i];
+    })();
+  });
+}
+function gfRound(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function gfFit(c, t, maxW) { t = String(t || ''); if (c.measureText(t).width <= maxW) return t; while (t.length > 1 && c.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; }
+function gfSpaced(c, t, x, y, sp) { for (var i = 0; i < t.length; i++) { c.fillText(t[i], x, y); x += c.measureText(t[i]).width + sp; } }
+function gfWrap(c, t, maxW) { var words = String(t || '').replace(/\s+/g, ' ').split(' '), lines = [], cur = ''; words.forEach(function(w){ var n = cur ? cur + ' ' + w : w; if (c.measureText(n).width > maxW && cur) { lines.push(cur); cur = w; } else cur = n; }); if (cur) lines.push(cur); return lines.slice(0, 3); }
+// v5.25：正面居中排版；背面（二维码）和正面同样大小、同一张底图
+function gfCardBase(c, bg, cx, cy, cw, ch, v25, back) {
+  c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 40; c.shadowOffsetY = 18; gfRound(c, cx, cy, cw, ch, 40); c.fillStyle = '#222'; c.fill(); c.restore();
+  c.save(); gfRound(c, cx, cy, cw, ch, 40); c.clip();
+  if (bg) c.drawImage(bg, cx, cy, cw, ch); else { c.fillStyle = v25 ? '#b9bcc2' : '#2a241a'; c.fillRect(cx, cy, cw, ch); }
+  var g;
+  if (back) {
+    g = c.createLinearGradient(cx, 0, cx + cw, 0);
+    if (v25) { g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.32)'); g.addColorStop(1, 'rgba(255,255,255,.4)'); }
+    else { g.addColorStop(0, 'rgba(0,0,0,.08)'); g.addColorStop(.5, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,.58)'); }
+  } else {
+    var mx = cx + cw / 2, my = cy + ch * 0.54;
+    g = c.createRadialGradient(mx, my, 0, mx, my, cw * 0.55);
+    if (v25) { g.addColorStop(0, 'rgba(255,255,255,.30)'); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+    else { g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,.06)'); }
+  }
+  c.fillStyle = g; c.fillRect(cx, cy, cw, ch);
+}
+function gfCardEnd(c, cx, cy, cw, ch) {
+  c.restore();
+  c.save(); gfRound(c, cx + 1, cy + 1, cw - 2, ch - 2, 39); c.strokeStyle = 'rgba(232,200,130,.35)'; c.lineWidth = 2; c.stroke(); c.restore();
+}
+function gfShadow(c, v25, dark) { if (v25) { c.shadowColor = 'rgba(255,255,255,.65)'; c.shadowBlur = 0; c.shadowOffsetY = 1; } else { c.shadowColor = 'rgba(0,0,0,' + (dark || .7) + ')'; c.shadowBlur = 8; c.shadowOffsetY = 2; } }
+function gfNoShadow(c) { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0; }
+function gfSpacedC(c, t, mx, y, sp) { var w = 0; for (var i = 0; i < t.length; i++) w += c.measureText(t[i]).width + (i < t.length - 1 ? sp : 0); gfSpaced(c, t, mx - w / 2, y, sp); return w; }
+async function gfMakeImage(g) {
+  // g: { code, value_cents, recipient_name, from_name, message, expires_at }
+  var url = 'https://yio.it/gift.html?c=' + g.code;
+  var v25 = false;   // v5.26: 所有面额都用黑金底图
+  var bg = await gfLoadImg(v25 ? ['/gift-25.webp', '/card-silver.webp'] : ['/gift-50.webp', '/card-gold.webp']);
+  var logo = await gfLoadImg(['/loyalty-card-logo.webp']);
+  var serif = '"Cormorant Garamond", Georgia, "Times New Roman", serif', sans = 'Inter, "Noto Sans SC", Arial, sans-serif';
+  var W = 1080, cw = 960, ch = 605, cx = 60, cy = 70, u = cw / 100;   // u = 1cqw（和 gift.html 一样的比例）
+  var msg = String(g.message || '').trim();
+  var cv = document.createElement('canvas'); var c = cv.getContext('2d');
+  c.font = 'italic 40px ' + serif; var mLines = msg ? gfWrap(c, '“' + msg + '”', 900) : [];
+  var by = cy + ch + 60 + (mLines.length ? mLines.length * 52 + 40 : 0);   // 背面卡的 y
+  var H = by + ch + 110;
+  cv.width = W; cv.height = H; c = cv.getContext('2d');
+  c.fillStyle = '#0f1013'; c.fillRect(0, 0, W, H);
+  var mx = cx + cw / 2;
+  var cTag = v25 ? '#8a6420' : '#ecd59b', cVal = v25 ? '#24282f' : '#f6e2a6', cWho = v25 ? '#2c3038' : '#f7eedb', cNo = v25 ? '#4d525b' : '#ecd59b', cTxt = v25 ? '#2c3038' : '#efe6d2';
+  // ── 正面（居中）──
+  gfCardBase(c, bg, cx, cy, cw, ch, v25, false);
+  if (logo) { var lw = 16 * u, lh = lw * logo.height / logo.width; c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 6; c.shadowOffsetY = 4; c.drawImage(logo, mx - lw / 2, cy + 6.2 * u, lw, lh); gfNoShadow(c); }
+  c.fillStyle = cTag; c.strokeStyle = cTag; c.font = '500 ' + Math.round(2.2 * u) + 'px ' + sans;
+  var ty = cy + 22.6 * u; gfShadow(c, v25, .6);
+  var tw = gfSpacedC(c, 'GIFT CARD', mx, ty, 1.1 * u);
+  gfNoShadow(c); c.globalAlpha = .7; c.fillRect(mx - tw / 2 - 2.2 * u - 9 * u, ty - 0.75 * u, 9 * u, 1.5); c.fillRect(mx + tw / 2 + 2.2 * u, ty - 0.75 * u, 9 * u, 1.5); c.globalAlpha = 1;
+  c.textAlign = 'center';
+  c.fillStyle = cVal; c.font = '500 ' + Math.round(17 * u) + 'px ' + serif;
+  if (v25) { c.shadowColor = 'rgba(255,255,255,.7)'; c.shadowOffsetY = 2; c.shadowBlur = 0; } else { c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 12; c.shadowOffsetY = 4; }
+  c.fillText(gfEur(g.value_cents).replace(',00', ''), mx, cy + 38.3 * u); gfNoShadow(c);
+  var who = g.recipient_name ? 'Per ' + g.recipient_name + (g.from_name ? ' · da ' + g.from_name : '') : (g.from_name ? 'Un regalo di ' + g.from_name : 'Un’esperienza da condividere.');
+  c.fillStyle = cWho; c.font = 'italic ' + Math.round(4 * u) + 'px ' + serif; gfShadow(c, v25); c.fillText(gfFit(c, who, 84 * u), mx, cy + ch - 10.6 * u); gfNoShadow(c);
+  c.fillStyle = cNo; c.font = '500 ' + Math.round(2.1 * u) + 'px ' + sans; c.textAlign = 'left'; gfShadow(c, v25); gfSpacedC(c, '•••• ' + String(g.code).slice(-4), mx, cy + ch - 5.4 * u, 0.7 * u); gfNoShadow(c);
+  gfCardEnd(c, cx, cy, cw, ch);
+  // ── 祝福语 ──
+  if (mLines.length) { c.fillStyle = '#f3ead6'; c.font = 'italic 40px ' + serif; c.textAlign = 'center'; mLines.forEach(function(l, i){ c.fillText(l, W / 2, cy + ch + 90 + i * 52); }); c.textAlign = 'left'; }
+  // ── 背面（同底图同大小）：左二维码，右信息 ──
+  gfCardBase(c, bg, cx, by, cw, ch, v25, true);
+  var qs = 38 * u, qx = cx + 7 * u, qy = by + (ch - qs) / 2, pad = 2.2 * u;
+  c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 20; c.shadowOffsetY = 6; gfRound(c, qx, qy, qs, qs, 2.6 * u); c.fillStyle = '#fff'; c.fill(); c.restore();
+  var qd = document.createElement('div');
+  if (typeof QRCode !== 'undefined') {
+    new QRCode(qd, { text: url, width: 400, height: 400, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    var qc = qd.querySelector('canvas');
+    if (qc) { c.imageSmoothingEnabled = false; c.drawImage(qc, qx + pad, qy + pad, qs - 2 * pad, qs - 2 * pad); c.imageSmoothingEnabled = true; }
+  }
+  var ix = cx + 50 * u, iw = cw - 50 * u - 6 * u, iy = by + 15 * u;
+  c.textAlign = 'left';
+  c.fillStyle = cTag; c.font = '500 ' + Math.round(2 * u) + 'px ' + sans; gfShadow(c, v25, .6); gfSpaced(c, 'GIFT CARD', ix, iy, 0.8 * u);
+  c.fillStyle = v25 ? '#24282f' : '#f6e2a6'; c.font = '500 ' + Math.round(7 * u) + 'px ' + serif; c.fillText(gfEur(g.value_cents), ix, iy + 8.2 * u);
+  c.fillStyle = cTxt; c.font = Math.round(2.6 * u) + 'px ' + sans; c.fillText(gfFit(c, 'Valida fino al ' + gfDate(g.expires_at), iw), ix, iy + 14 * u);
+  c.fillStyle = v25 ? '#1d2026' : '#ffffff'; c.font = '600 ' + Math.round(2.8 * u) + 'px ui-monospace, Menlo, Consolas, monospace'; c.fillText(gfFit(c, gfFmt(g.code), iw), ix, iy + 20 * u);
+  c.fillStyle = cTxt; c.font = '600 ' + Math.round(2.6 * u) + 'px ' + sans; c.fillText(gfFit(c, 'Mostra il QR alla cassa', iw), ix, iy + 26.5 * u);
+  c.font = Math.round(2.3 * u) + 'px ' + sans; c.globalAlpha = .85; c.fillText(gfFit(c, 'Scansiona per vedere il saldo', iw), ix, iy + 30.5 * u); c.globalAlpha = 1;
+  gfNoShadow(c);
+  gfCardEnd(c, cx, by, cw, ch);
+  c.fillStyle = '#8d8576'; c.font = '24px ' + sans; c.textAlign = 'center'; c.fillText('YIO FISH · Sushi Experience · yio.it', W / 2, H - 40); c.textAlign = 'left';
+  return await new Promise(function(res){ cv.toBlob(function(b){ res(b); }, 'image/png'); });
+}
+// 生成图片 → 平板 / 手机：系统分享（选 WhatsApp）；电脑：下载图片 + 打开 WhatsApp 聊天，把图片拖进去
+async function gfShareImage(g, phone, btn) {
+  var old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  try {
+    var blob = await gfMakeImage(g);
+    if (!blob) throw new Error('img');
+    var name = 'GiftCard-YIO-' + String(g.code).slice(-4) + '.png';
+    var file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Gift Card YIO FISH' }); }
+      catch (e) { if (e && e.name !== 'AbortError') throw e; }
+    } else {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      var d = String(phone || '').replace(/\D/g, ''); if (d && d.length <= 10) d = '39' + d;
+      scToast('⬇️ Immagine salvata: allegala nella chat WhatsApp', 6000);
+      if (d) window.open('https://wa.me/' + d, '_blank', 'noopener');
+    }
+  } catch (e) { scToast('⚠️ Immagine non creata: riprova', 4000); }
+  if (btn) { btn.disabled = false; btn.textContent = old; }
+}
+async function gfPreview(g, imgId) {
+  try { var b = await gfMakeImage(g); var el = document.getElementById(imgId); if (el && b) { el.src = URL.createObjectURL(b); el.style.display = ''; } } catch (e) {}
 }
 // ── 今日 ──
 async function gfToday() {
@@ -3584,7 +3712,7 @@ async function gfSearch() {
     box.innerHTML = d.cards.map(function(c, i){
       return '<div class="gf-row" style="flex-wrap:wrap"><span>' + _esc(gfDate(c.created_at)) + ' · ' + _esc(gfEur(c.value_cents)) + ' · saldo <b>' + _esc(gfEur(c.balance_cents)) + '</b> · ' + _esc(stTxt[c.status] || c.status)
         + (c.recipient_name ? ' · per ' + _esc(c.recipient_name) : '') + '<br><span class="gf-code" style="font-size:13px">' + _esc(c.gift_code_fmt) + '</span></span>'
-        + '<span style="display:flex;gap:6px"><a class="gf-mini" target="_blank" rel="noopener" href="' + _esc(gfWaLink(c.buyer_phone, gfWaText(c.gift_url, c.value_cents, c.expires_at, c.recipient_name, c.from_name))) + '">📲 Reinvia</a>'
+        + '<span style="display:flex;gap:6px"><button class="gf-mini" onclick="gfReshare(' + i + ', this)">📲 Reinvia immagine</button>'
         + '<button class="gf-mini" onclick="gfOpen(_gf.found[' + i + '].gift_code)">💳 Usa</button></span></div>';
     }).join('');
   } catch (e) { if (box) box.innerHTML = ''; gfErr(e.message); }
