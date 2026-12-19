@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0f1013">
 <title>YIO FISH · Gift Card</title>
 <!--
-  gift.html v1.2 (2026-12-19) — v1.2 所有面额（含 €25 和以后新建的）都用黑金底图 gift-50.webp；v1.1 (2026-12-18) v1.1 正面居中排版、背面同底图同大小、条件下加「Condizioni complete」链接（loyalty-rules#giftcard）；v1.0 🎁 礼品卡页面（配 Worker v5.75.0 + SQL_gift_card.sql）
+  gift.html v1.3 (2026-12-19) — v1.3 🔒 有密码的卡：「💳 Paga alla cassa」→ 输 PIN（买卡人手机号后 4 位）→ 显示 6 位付款码 + 二维码（YIOPAY:xxxxxx，5 分钟一次有效），员工扣款后页面自动显示「Pagato」；?pay=1 直接打开付款（配 Worker v5.79.0）；v1.2 (2026-12-19) — v1.2 所有面额（含 €25 和以后新建的）都用黑金底图 gift-50.webp；v1.1 (2026-12-18) v1.1 正面居中排版、背面同底图同大小、条件下加「Condizioni complete」链接（loyalty-rules#giftcard）；v1.0 🎁 礼品卡页面（配 Worker v5.75.0 + SQL_gift_card.sql）
   · 链接 https://yio.it/gift.html?c=卡号（员工在 redeem「🎁 Gift card → Emetti」生成，WhatsApp 发给买家）
   · 实体卡样式：点一下翻面看二维码（给收银台扫）；余额、有效期、祝福语、能用的店、使用记录
   · 底纹：gift-25.webp / gift-50.webp（老板另做，1080×681，不带文字）；没上传时自动用会员卡的 card-silver / card-gold
@@ -109,6 +109,18 @@ body{min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 16px 40px;displ
 .err{text-align:center;padding:60px 10px;color:#cfc6b4;font-size:15px;line-height:1.6}
 .err b{display:block;font-family:'Cormorant Garamond',serif;font-size:28px;color:#f6e2a6;margin-bottom:8px}
 .loading{text-align:center;color:#9c9384;padding:80px 0;font-size:14px}
+/* v1.3 🔒 付款 */
+.pay{background:#17181c;border:1px solid #6b5a2e;border-radius:16px;padding:18px;margin-bottom:12px;text-align:center}
+.pay h4{font:600 13px Inter,sans-serif;letter-spacing:2px;color:#e6c77f;margin-bottom:10px}
+.pay p{font-size:13px;color:#cfc6b4;line-height:1.5;margin-bottom:12px}
+.pin-in{width:180px;max-width:100%;padding:14px;border-radius:12px;border:1px solid #3a3426;background:#0f1013;color:#f6e2a6;font:600 30px Inter,sans-serif;letter-spacing:14px;text-align:center;outline:none;margin-bottom:12px}
+.pin-in:focus{border-color:#c9a24e}
+.pay-err{color:#f3a0a0;font-size:13px;min-height:18px;margin-bottom:8px}
+.pay-qr{width:220px;height:220px;margin:4px auto 12px;background:#fff;border-radius:14px;padding:12px}
+.pay-qr canvas,.pay-qr img{width:100%!important;height:100%!important;display:block}
+.pay-code{font:700 38px ui-monospace,Menlo,monospace;letter-spacing:6px;color:#f6e2a6;margin-bottom:4px}
+.pay-tm{font-size:13px;color:#a89c82;margin-bottom:12px}
+.pay-ok{font-family:'Cormorant Garamond',serif;font-size:30px;color:#9fe0b0;margin:6px 0}
 /* ── 打印版 ── */
 .print-only{display:none}
 @media print{
@@ -137,7 +149,7 @@ body.printing .print-only{display:block}
 <div class="wrap" id="app"><div class="loading">Caricamento della tua gift card…</div></div>
 
 <script>
-var GIFT_VERSION = 'v1.2';
+var GIFT_VERSION = 'v1.3';
 var WORKER_URL = 'https://yio.it/api';
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function eur(c) { c = parseInt(c, 10) || 0; var s = (c / 100).toFixed(2).replace('.', ','); return '€' + (s.slice(-3) === ',00' ? s.slice(0, -3) : s); }
@@ -150,6 +162,7 @@ function codeFromUrl() {
 }
 var CODE = codeFromUrl();
 var PRINT = new URLSearchParams(location.search).get('print') === '1';
+var AUTO_PAY = new URLSearchParams(location.search).get('pay') === '1';   // v1.3: 从点单页读卡图过来时直接打开付款
 var DATA = null;
 
 function showError(title, text) {
@@ -176,7 +189,7 @@ function cardHTML(d, idSuffix) {
     + '<div class="b-bar"><i style="width:' + pct + '%"></i></div>'
     + 'di ' + esc(eur2(c.value_cents)) + ' · valida fino al ' + esc(dmy(c.expires_at))
     + '<div class="b-code">' + esc(c.gift_code_fmt) + '</div>'
-    + 'Mostra il QR alla cassa.</div>'
+    + (c.pin_required ? 'Per pagare: «Paga alla cassa» + PIN.' : 'Mostra il QR alla cassa.') + '</div>'
     + '<div class="b-tap">TOCCA PER GIRARE ↻</div>'
     + '</div></div>';
 }
@@ -197,14 +210,15 @@ function render(d) {
   var h = '<div class="screen-only">'
     + '<div class="top"><img src="loyalty-card-logo.webp" alt="YIO FISH"></div>'
     + '<div class="scene" onclick="flip()">' + cardHTML(d, '') + '</div>'
-    + '<div class="hint">' + (st === 'active' ? 'Tocca la carta per vedere il QR da mostrare alla cassa' : '') + '</div>';
+    + '<div class="hint">' + (st === 'active' ? (c.pin_required ? 'Per pagare tocca «Paga alla cassa» e inserisci il PIN' : 'Tocca la carta per vedere il QR da mostrare alla cassa') : '') + '</div>';
   h += '<div class="panel"><div class="p-lbl">Saldo disponibile</div>'
     + '<div class="bal">' + esc(eur2(c.balance_cents)) + '<small>di ' + esc(eur2(c.value_cents)) + '</small></div>'
     + '<div class="bar"><i style="width:' + pct + '%"></i></div>'
     + '<div class="exp' + (st === 'active' && days <= 30 ? ' soon' : '') + '">' + (st === 'active' && days <= 30 ? '⏳ Scade tra ' + Math.max(0, days) + ' giorni · ' : '') + 'Valida fino al ' + esc(dmy(c.expires_at)) + '</div>'
     + (stTxt ? '<div class="state">' + esc(stTxt) + '</div>' : '')
     + '</div>';
-  if (st === 'active') h += '<button class="btn btn-gold" onclick="flip(true)">Mostra il QR alla cassa</button>';
+  if (st === 'active' && c.pin_required) h += '<div id="paybox"></div><button class="btn btn-gold" id="pay-btn" onclick="openPay()">💳 Paga alla cassa</button>';   // v1.3 🔒
+  else if (st === 'active') h += '<button class="btn btn-gold" onclick="flip(true)">Mostra il QR alla cassa</button>';
   if (c.message) {
     h += '<div class="panel"><div class="p-lbl">Dedica</div><div class="msg">“' + esc(c.message) + '”</div>'
       + (c.from_name ? '<div class="msg-from">— ' + esc(c.from_name) + '</div>' : '') + '</div>';
@@ -230,8 +244,8 @@ function render(d) {
     + '<div class="panel"><div class="p-lbl">Condizioni</div><div class="terms">'
     + 'Valida 12 mesi dalla data di acquisto, nei locali indicati sopra. Si può usare in più volte fino a esaurimento del saldo. '
     + 'Non è convertibile in denaro e non dà resto. Il saldo e i punti fedeltà sono separati. '
-    + 'Custodiscila come contanti: chi mostra il QR può usarla. <a href="/loyalty-rules.html#giftcard" style="color:#c9a24e">Condizioni complete</a></div></div>'
-    + '<div class="foot">YIO FISH · GIFT CARD · ' + GIFT_VERSION + ' · 2026-12-18</div>'
+    + (c.pin_required ? 'Protetta da PIN: per pagare serve il PIN (le ultime 4 cifre del telefono di chi l\'ha acquistata). ' : 'Custodiscila come contanti: chi mostra il QR può usarla. ') + '<a href="/loyalty-rules.html#giftcard" style="color:#c9a24e">Condizioni complete</a></div></div>'
+    + '<div class="foot">YIO FISH · GIFT CARD · ' + GIFT_VERSION + ' · 2026-12-19</div>'
     + '</div>';
   // 打印版
   h += '<div class="print-only"><div class="pr"><div class="pr-card">' + cardHTML(d, 'p') + '</div>'
@@ -243,6 +257,94 @@ function render(d) {
   makeQR(document.getElementById('qr'), 300);
   makeQR(document.getElementById('qrbig'), 300);
   if (PRINT) setTimeout(printCard, 600);
+  else if (AUTO_PAY && c.pin_required && c.status === 'active') { AUTO_PAY = false; openPay(); }
+}
+// ── v1.3 🔒 付款：输 PIN → 6 位付款码（5 分钟，一次有效）→ 等员工扣款 ──
+var PAY = { code: '', until: 0, bal: 0, timer: null, poll: null };
+function payStop() { clearInterval(PAY.timer); clearInterval(PAY.poll); PAY.timer = PAY.poll = null; }
+function openPay() {
+  payStop();
+  var box = document.getElementById('paybox'), b = document.getElementById('pay-btn');
+  if (!box) return;
+  if (b) b.style.display = 'none';
+  var lock = DATA && DATA.card && DATA.card.pin_locked_until;
+  box.innerHTML = '<div class="pay"><h4>🔒 PAGA CON LA GIFT CARD</h4>'
+    + '<p>Inserisci il PIN: sono le <b>ultime 4 cifre del telefono</b> di chi ha acquistato la gift card.</p>'
+    + '<input class="pin-in" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" oninput="this.value=this.value.replace(/\\D/g,\'\');if(this.value.length===4)sendPin()">'
+    + '<div class="pay-err" id="pay-err">' + (lock ? 'Troppi tentativi: riprova dopo le ' + esc(hm(lock)) : '') + '</div>'
+    + '<button class="btn btn-gold" id="pin-go" onclick="sendPin()">Conferma</button>'
+    + '<button class="btn btn-dark" onclick="closePay()">Annulla</button></div>';
+  var i = document.getElementById('pin'); if (i) setTimeout(function(){ try { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 60);
+}
+function closePay() {
+  payStop();
+  var box = document.getElementById('paybox'), b = document.getElementById('pay-btn');
+  if (box) box.innerHTML = ''; if (b) b.style.display = '';
+}
+function hm(iso) { try { var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); } catch (e) { return ''; } }
+var _pinBusy = false;
+async function sendPin() {
+  var i = document.getElementById('pin'), err = document.getElementById('pay-err'), go = document.getElementById('pin-go');
+  var pin = String(i && i.value || '').replace(/\D/g, '');
+  if (pin.length !== 4) { if (err) err.textContent = 'Il PIN ha 4 cifre'; return; }
+  if (_pinBusy) return; _pinBusy = true;
+  if (go) { go.disabled = true; go.textContent = '…'; }
+  try {
+    var res = await fetch(WORKER_URL + '/public/gift/pay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ gift_code: CODE, pin: pin }) });
+    var d = await res.json().catch(function(){ return {}; });
+    if (!res.ok || !d.ok) {
+      var m = d.code === 'pin_wrong' ? 'PIN sbagliato' + (d.left ? ' · ancora ' + d.left + ' tentativi' : '')
+            : d.code === 'pin_locked' ? 'Troppi tentativi: riprova dopo le ' + hm(d.locked_until) + ' (o chiedi al personale)'
+            : (d.error || 'Connessione non disponibile, riprova');
+      if (err) err.textContent = m;
+      if (i) { i.value = ''; i.focus(); }
+      return;
+    }
+    PAY.code = d.pay_code; PAY.until = new Date(d.pay_until).getTime(); PAY.bal = d.balance_cents;
+    showPayCode();
+  } catch (e) { if (err) err.textContent = 'Connessione assente, riprova'; }
+  finally { _pinBusy = false; if (go) { go.disabled = false; go.textContent = 'Conferma'; } }
+}
+function showPayCode() {
+  var box = document.getElementById('paybox'); if (!box) return;
+  box.innerHTML = '<div class="pay"><h4>CODICE DI PAGAMENTO</h4>'
+    + '<div class="pay-qr" id="payqr"></div>'
+    + '<div class="pay-code">' + esc(PAY.code.slice(0, 3) + ' ' + PAY.code.slice(3)) + '</div>'
+    + '<div class="pay-tm" id="pay-tm"></div>'
+    + '<p>Mostra questo codice alla cassa: il personale lo scansiona e scala l\'importo. Vale <b>una sola volta</b>.</p>'
+    + '<button class="btn btn-dark" onclick="closePay()">Chiudi</button></div>';
+  var q = document.getElementById('payqr');
+  if (q && typeof QRCode !== 'undefined') new QRCode(q, { text: 'YIOPAY:' + PAY.code, width: 300, height: 300, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  else if (q) q.style.display = 'none';
+  try { q.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+  tick(); PAY.timer = setInterval(tick, 1000);
+  PAY.poll = setInterval(pollPay, 4000);
+}
+function tick() {
+  var el = document.getElementById('pay-tm'); var ms = PAY.until - Date.now();
+  if (ms <= 0) { payStop(); expiredPay(); return; }
+  var s = Math.ceil(ms / 1000);
+  if (el) el.textContent = 'Valido ancora ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+}
+function expiredPay() {
+  var box = document.getElementById('paybox'); if (!box) return;
+  box.innerHTML = '<div class="pay"><h4>CODICE SCADUTO</h4><p>Il codice di pagamento vale 5 minuti. Generane uno nuovo quando sei alla cassa.</p>'
+    + '<button class="btn btn-gold" onclick="openPay()">Genera un nuovo codice</button><button class="btn btn-dark" onclick="closePay()">Chiudi</button></div>';
+}
+async function pollPay() {
+  try {
+    var res = await fetch(WORKER_URL + '/public/gift/pay/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ gift_code: CODE, pay_code: PAY.code }) });
+    if (res.status === 429) { clearInterval(PAY.poll); PAY.poll = null; return; }
+    var d = await res.json().catch(function(){ return {}; });
+    if (!d.ok || d.waiting) return;
+    payStop();
+    var used = PAY.bal - (parseInt(d.balance_cents, 10) || 0);
+    var box = document.getElementById('paybox');
+    if (box) box.innerHTML = '<div class="pay"><h4>✅ PAGATO</h4>'
+      + (used > 0 ? '<div class="pay-ok">−' + esc(eur2(used)) + '</div>' : '')
+      + '<p>Saldo rimasto: <b>' + esc(eur2(d.balance_cents)) + '</b>. Grazie!</p></div>';
+    setTimeout(function(){ load(true); }, 2500);
+  } catch (e) {}
 }
 function flip(toBack) {
   var g = document.getElementById('gcard'); if (!g) return;
@@ -260,7 +362,7 @@ function share() {
   if (navigator.share) { navigator.share({ title: 'Gift Card YIO FISH', text: text }).catch(function(){}); return; }
   location.href = 'https://wa.me/?text=' + encodeURIComponent(text);
 }
-async function load() {
+async function load(keepPay) {
   if (!CODE) { showError('Link non valido', 'Il link della gift card è incompleto. Controlla il messaggio che hai ricevuto.'); return; }
   try {
     var res = await fetch(WORKER_URL + '/public/gift/view', {
@@ -270,6 +372,7 @@ async function load() {
     var d = await res.json().catch(function(){ return {}; });
     if (res.status === 404) { showError('Gift card non trovata', 'Controlla il link oppure chiedi al ristorante.'); return; }
     if (!res.ok || !d.ok) { showError('Riprova tra poco', d.error || 'Connessione non disponibile.'); return; }
+    if (keepPay) { var keep = document.getElementById('paybox'); var kh = keep ? keep.innerHTML : ''; render(d); var nb = document.getElementById('paybox'); if (nb && kh) { nb.innerHTML = kh; var pb = document.getElementById('pay-btn'); if (pb) pb.style.display = 'none'; setTimeout(closePay, 6000); } return; }
     render(d);
   } catch (e) {
     showError('Connessione assente', 'Controlla la connessione e ricarica la pagina.');

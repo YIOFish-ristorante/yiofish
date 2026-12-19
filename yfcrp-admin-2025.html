@@ -1,8 +1,9 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yio Fish Admin v5.84.1</title>
+<title>Yio Fish Admin v5.85.0</title>
 <script>
+/* admin v5.85.0: 🔒 礼品卡密码（配 Worker v5.79.0 + SQL_gift_pin.sql）：「Locali」每家店加「🔒 Nuove carte con PIN」开关；卡列表有密码的卡显示 🔒；卡详情（超管）显示 PIN 状态，可以解锁、改买家号码（= 改密码）、开 / 关密码 */
 /* admin v5.84.1: 面额说明改成「所有面额都用黑金底图」 */
 /* admin v5.84.0: 💶 礼品卡面额自建（🎁 Gift card → ⚙️ Locali → 💶 Tagli，只有超管）：新增面额（金额 + 有效月数）、停用 / 重新上架、改有效期、排序；售价 = 面值。配 Worker v5.78.0 */
 /* admin v5.83.0: 🎁 新页面「Gift card · 礼品卡」（顾客 → 侧栏）：卡列表（按店 / 状态 / 后 4 位 / 名字 / 电话找，点开看全部使用记录，超管可延期、作废）、
@@ -321,7 +322,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
   <div class="lock-box">
     <div class="lock-logo">Yio Fish</div>
     <div class="lock-sub">GESTIONE MENU</div>
-    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.84.1</div>
+    <div style="font-size:10px;color:rgba(212,171,72,.4);letter-spacing:2px;margin-top:-20px;margin-bottom:24px;">v5.85.0</div>
     <input id="lock-username" type="text"
       placeholder="Username (店铺管理员填写)"
       autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -377,7 +378,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       style="display:none;background:transparent;border:none;color:#f4f1ec;font-size:22px;cursor:pointer;padding:4px 10px 4px 0;line-height:1;">☰</button>
     <div class="t-logo">Yio Fish</div>
     <div class="t-title">菜单管理后台</div>
-    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.84.1</div>
+    <div style="font-size:10px;opacity:.4;font-weight:300;margin-left:8px;letter-spacing:1px;">v5.85.0</div>
   </div>
   <div class="t-right">
     <div class="save-label"><div class="save-dot" id="save-dot"></div><span id="save-txt">已自动保存</span></div>
@@ -804,7 +805,7 @@ function applyStoreAdminUI() {
   var store = STORES.find(function(s){ return s.id === RESTAURANT_ID; });
   if (store) {
     var titleEl = document.querySelector('.t-title');
-    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.84.1</span>';
+    if (titleEl) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.85.0</span>';
   }
   // 隐藏超级管理员专属功能（可以之后细化）
   CURRENT_ROLE = 'store_admin';
@@ -1808,7 +1809,7 @@ async function switchStore(storeId) {
   RESTAURANT_ID = storeId;
   var store = STORES.find(function(s){ return s.id === storeId; });
   var titleEl = document.querySelector('.t-title');
-  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.84.1</span>';
+  if (titleEl && store) titleEl.innerHTML = _lyEsc(store.name) + ' <span style="font-size:10px;opacity:.4;font-weight:300;margin-left:4px;">v5.85.0</span>';
   if (typeof showLoading === 'function') showLoading(true);
   await loadAll();
   if (typeof showLoading === 'function') showLoading(false);
@@ -5946,7 +5947,7 @@ function gfaRenderList() {
     var who = (c.recipient_name ? _lyEsc(c.recipient_name) : '—') + (c.from_name ? ' <span style="color:var(--muted)">· da ' + _lyEsc(c.from_name) + '</span>' : '');
     h += '<tr style="cursor:pointer" onclick="gfaToggle(' + i + ')">'
       + '<td style="' + td + '">' + _lyEsc(_gfaDate(c.created_at)) + '<div style="font-size:11px;color:var(--muted)">' + _lyEsc(c.issued_store_name || _gfaStoreName(c.issued_store)) + ' · ' + _lyEsc(GFA_PAY[c.payment_method] || c.payment_method || '') + '</div></td>'
-      + '<td style="' + td + ';font-family:ui-monospace,monospace">•••• ' + _lyEsc(c.last4) + (c.is_test ? ' <span style="font-size:10px;color:#e67e22">TEST</span>' : '') + '</td>'
+      + '<td style="' + td + ';font-family:ui-monospace,monospace">•••• ' + _lyEsc(c.last4) + (c.pin_required ? ' 🔒' : '') + (c.is_test ? ' <span style="font-size:10px;color:#e67e22">TEST</span>' : '') + '</td>'
       + '<td style="' + td + '">' + _gfaEur(c.value_cents) + '</td>'
       + '<td style="' + td + ';font-weight:700;color:var(--gold)">' + _gfaEur(c.balance_cents) + '</td>'
       + '<td style="' + td + ';color:' + st[1] + ';white-space:nowrap">' + st[0] + '</td>'
@@ -5990,13 +5991,34 @@ async function gfaDetail(id) {
           + '<select id="gfa-mo" class="form-control" style="width:auto;padding:5px 8px"><option value="3">+3 mesi · 3 个月</option><option value="6" selected>+6 mesi · 6 个月</option><option value="12">+12 mesi · 12 个月</option></select>'
           + '<button class="btn btn-sm btn-gold" onclick="gfaExtend(\'' + c.id + '\', this)">OK</button></div>';
       }
+      // v5.85.0 🔒 密码
+      var pinTxt = c.pin_required
+        ? (c.pin_locked_until ? '🔒 PIN attivo · <b style="color:#c0392b">BLOCCATA fino alle ' + _lyEsc(_gfaDT(c.pin_locked_until)) + '</b>' : '🔒 PIN attivo') + ' · PIN = ultime 4 cifre: <b>' + _lyEsc(String(c.buyer_phone || '').slice(-4) || '—') + '</b>' + (c.pin_fail_count ? ' · errori ' + c.pin_fail_count : '')
+        : '🔓 Senza PIN · 无密码';
+      h += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%"><span style="font-size:12px">' + pinTxt + '</span>'
+        + (c.pin_required && (c.pin_locked_until || c.pin_fail_count) ? '<button class="btn btn-sm btn-gold" onclick="gfaPin(\'' + c.id + '\', \'unlock\', this)">🔓 Sblocca · 解锁</button>' : '')
+        + '<input id="gfa-ph" class="form-control" style="width:150px;padding:5px 8px" inputmode="tel" maxlength="20" placeholder="Nuovo telefono · 新号码">'
+        + '<button class="btn btn-sm" style="border:1px solid var(--border)" onclick="gfaPin(\'' + c.id + '\', \'phone\', this)">Cambia telefono · 改号码</button>'
+        + '<button class="btn btn-sm" style="border:1px solid var(--border)" onclick="gfaPin(\'' + c.id + '\', \'' + (c.pin_required ? 'off' : 'on') + '\', this)">' + (c.pin_required ? 'Togli PIN · 取消密码' : 'Attiva PIN · 加密码') + '</button></div>';
       h += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:12px;color:#c0392b">⛔ Annulla carta · 作废</span>'
         + '<input id="gfa-why" class="form-control" style="width:220px;padding:5px 8px" maxlength="200" placeholder="Motivo · 原因（必填）">'
         + '<button class="btn btn-sm" style="border:1px solid #c0392b;color:#c0392b" onclick="gfaVoid(\'' + c.id + '\', this)">Annulla · 作废</button></div>';
-      h += '</div><div style="font-size:11px;color:var(--muted);margin-top:6px">延期：已过期的卡会把过期时的余额还回去，卡重新能用。作废：余额清零，不能恢复（比如客人退款、卡号泄露）。</div>';
+      h += '</div><div style="font-size:11px;color:var(--muted);margin-top:6px">延期：已过期的卡会把过期时的余额还回去，卡重新能用。作废：余额清零，不能恢复（比如客人退款、卡号泄露）。<br>密码：= 买家号码后 4 位。客人输错太多次卡会锁住，点「Sblocca」解锁；买家换了号码就「Cambia telefono」（密码跟着变）。</div>';
     }
     box.innerHTML = h;
   } catch (e) { if ($('gfa-det')) $('gfa-det').innerHTML = _gfaErrBox(e); }
+}
+async function gfaPin(id, act, btn) {   // v5.85.0
+  var body = { card_id: id, action: act === 'on' || act === 'off' ? 'require' : act };
+  if (act === 'on' || act === 'off') body.on = act === 'on';
+  if (act === 'phone') { body.phone = (($('gfa-ph') || {}).value || '').trim(); if (!body.phone) { toast('⚠️ Scrivi il nuovo numero · 请输入新号码'); if ($('gfa-ph')) $('gfa-ph').focus(); return; } }
+  if (act === 'off' && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = '⚠️ Conferma · 再点一次确认'; return; }
+  btn.disabled = true;
+  try {
+    await _gfaApi('POST', '/gift/admin/pin', body);
+    toast({ unlock: '✅ Sbloccata · 已解锁', phone: '✅ Telefono cambiato: nuovo PIN = ultime 4 cifre · 已改号码', on: '✅ PIN attivato · 已加密码', off: '✅ PIN tolto · 已取消密码' }[act]);
+    gfaLoad();
+  } catch (e) { btn.disabled = false; toast((e.data && e.data.need_sql) ? '⚠️ 先在 Supabase 跑 SQL_gift_pin.sql' : '❌ ' + e.message); }
 }
 async function gfaExtend(id, btn) {
   var m = parseInt(($('gfa-mo') || {}).value, 10) || 6;
@@ -6102,16 +6124,18 @@ async function gfaLocali() {
   try {
     var d = await _gfaApi('GET', '/gift/config?restaurant_id=' + encodeURIComponent(RESTAURANT_ID || ''));
     var h = '<div class="card" style="padding:16px 20px;max-width:720px"><table style="width:100%;border-collapse:collapse">'
-      + '<thead><tr><th style="text-align:left;font-size:11px;color:var(--muted);padding:6px 8px">Locale · 店</th><th style="font-size:11px;color:var(--muted);padding:6px 8px">✅ Si può usare la gift card<br>可以用礼品卡</th><th style="font-size:11px;color:var(--muted);padding:6px 8px">💶 Vende gift card<br>可以卖礼品卡</th></tr></thead><tbody>';
+      + '<thead><tr><th style="text-align:left;font-size:11px;color:var(--muted);padding:6px 8px">Locale · 店</th><th style="font-size:11px;color:var(--muted);padding:6px 8px">✅ Si può usare la gift card<br>可以用礼品卡</th><th style="font-size:11px;color:var(--muted);padding:6px 8px">💶 Vende gift card<br>可以卖礼品卡</th><th style="font-size:11px;color:var(--muted);padding:6px 8px">🔒 Nuove carte con PIN<br>新卖的卡要密码</th></tr></thead><tbody>';
     (d.stores || []).forEach(function(s){
       var cb = function(k, on){ return '<input type="checkbox" style="width:20px;height:20px;cursor:pointer"' + (on ? ' checked' : '') + ' onchange="gfaStoreSave(\'' + _lyEsc(s.id) + '\', \'' + k + '\', this)">'; };
       h += '<tr><td style="padding:10px 8px;border-top:1px solid var(--border);font-weight:600">' + _lyEsc(s.name) + '</td>'
         + '<td style="padding:10px 8px;border-top:1px solid var(--border);text-align:center">' + cb('accepts', s.accepts) + '</td>'
-        + '<td style="padding:10px 8px;border-top:1px solid var(--border);text-align:center">' + cb('sells', s.sells) + '</td></tr>';
+        + '<td style="padding:10px 8px;border-top:1px solid var(--border);text-align:center">' + cb('sells', s.sells) + '</td>'
+        + '<td style="padding:10px 8px;border-top:1px solid var(--border);text-align:center">' + cb('pin_new', s.pin_new) + '</td></tr>';
     });
     h += '</tbody></table><div style="font-size:12px;color:var(--text2);margin-top:14px;line-height:1.8">'
       + '• <b>可以用礼品卡</b>：勾上的店互相通用——任何一家卖的卡，在勾上的店都能用；不勾 = 这家店不收礼品卡（员工扫卡会提示「non accettata」）。<br>'
       + '• <b>可以卖礼品卡</b>：不勾 = 这家店员工端不能发卡。<br>'
+      + '• <b>新卖的卡要密码</b>：勾上后，这家店新卖的卡要密码（= 买家手机号后 4 位，发卡时号码必填）。客人付款时在手机上打开点单页 → GIFT CARD，读卡图、输密码，出示付款码给员工扫。已经卖出的卡不受影响。<br>'
       + '• 改完马上生效，不用发布。客人的礼品卡页面「Dove usarla」只显示勾了「可以用」的店。</div></div>';
     box.innerHTML = h + '<div id="gfa-offers" style="margin-top:16px;max-width:720px"></div>';
     gfaOffers();
@@ -6170,7 +6194,7 @@ async function gfaStoreSave(id, key, el) {
   var body = { restaurant_id: id }; body[key] = !!el.checked;
   el.disabled = true;
   try { await _gfaApi('POST', '/gift/stores/save', body); toast('✅ Salvato · 已保存'); }
-  catch (e) { el.checked = !el.checked; toast('❌ ' + e.message); }
+  catch (e) { el.checked = !el.checked; toast((e.data && e.data.need_sql) ? '⚠️ 先在 Supabase 跑 SQL_gift_pin.sql' : '❌ ' + e.message); }
   el.disabled = false;
 }
 function aoRender(boxId) {

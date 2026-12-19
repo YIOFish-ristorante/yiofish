@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YIO Fish · Programma Fedeltà e Privacy</title>
-<!-- loyalty-rules v2.14 · 2026-12-18: 🎁 Gift card（#giftcard）条款 + Privacy 加礼品卡的数据和保存时间
+<!-- loyalty-rules v2.15 · 2026-12-19: 🔒 Gift card 条款加「Gift card con PIN」（PIN = 买家号码后 4 位，点单页 → GIFT CARD 付款）
+     loyalty-rules v2.14 · 2026-12-18: 🎁 Gift card（#giftcard）条款 + Privacy 加礼品卡的数据和保存时间
      loyalty-rules v2.13 · 2026-12-18: WhatsApp：打开要 PIN、可回复 STOP 退订
      loyalty-rules v2.12 · 2026-12-18: Privacy「Per quanto tempo」写明流水 24 个月、24 个月没来且 0 分的档案自动删除
      loyalty-rules v2.11 · 2026-12-18: 例子改成「🔒 Dal livello GOLD」
@@ -272,6 +273,13 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
         Mostra il QR alla cassa: l'importo viene scalato dal saldo. Se il conto è più alto del saldo, paghi la differenza. Il saldo e lo storico si vedono scansionando il QR.
       </div>
     </div>
+    <div class="rule-row"><!-- v2.15 🔒 PIN -->
+      <div class="rule-icon">🔒</div>
+      <div class="rule-text">
+        <strong>Gift card con PIN</strong><br>
+        Alcune gift card sono protette da un PIN: sono le <strong>ultime 4 cifre del telefono di chi l'ha acquistata</strong> (è scritto anche nel messaggio che accompagna la carta). Per pagare apri il menu YIO (QR sul tavolo) → <strong>GIFT CARD</strong>, carica la foto della carta o scrivi il codice, inserisci il PIN e mostra alla cassa il <strong>codice di pagamento</strong> (vale 5 minuti, una sola volta). Senza telefono puoi inserire il PIN alla cassa. Dopo troppi PIN sbagliati la carta si blocca per un po'.
+      </div>
+    </div>
     <div class="rule-row">
       <div class="rule-icon">📅</div>
       <div class="rule-text">
@@ -283,7 +291,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-seri
       <div class="rule-icon">⚠️</div>
       <div class="rule-text">
         <span class="tag tag-red">Attenzione</span>
-        La gift card è al portatore: chi mostra il QR o il codice può usarla. Custodiscila come denaro contante e non pubblicarla sui social. Se pensi che qualcuno l'abbia vista o l'hai persa, contattaci subito: se il saldo non è ancora stato usato possiamo bloccarla e sostituirla.
+        La gift card senza PIN è al portatore: chi mostra il QR o il codice può usarla. Custodiscila come denaro contante e non pubblicarla sui social. Se pensi che qualcuno l'abbia vista o l'hai persa, contattaci subito: se il saldo non è ancora stato usato possiamo bloccarla e sostituirla.
       </div>
     </div>
     <div class="rule-row">

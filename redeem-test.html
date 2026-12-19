@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.35: 🔒 礼品卡密码（配 Worker v5.79.0 + SQL_gift_pin.sql）：有密码的卡扫卡上的二维码不能直接扣，要扫客人手机上的付款码（YIOPAY:6 位 / 手输 6 位）；客人手机用不了时可以在收银台输 PIN（备用）；本店开了「新卡要密码」时发卡号码必填；卡图和 WhatsApp 文字写明怎么付款和 PIN 是什么 */
+/* redeem v5.34: 💌 电脑预填文字里加上祝福语（单独一行，放在 «» 里）；没填祝福语就不加 */
+/* redeem v5.33: 💻 WhatsApp Web 方式：绿色按钮打开的客人聊天里，文字已经填好（祝福 + 面额 + 有效期，不带链接）；员工 Ctrl+V 贴图片再发送 */
+/* redeem v5.32: 💻 WhatsApp Web 方式：不再自动开窗口（员工端装成应用窗口时 Chrome 当弹窗拦掉）→ 图片复制好后显示绿色大按钮「② 💬 Apri la chat WhatsApp」，员工点一下打开（自己点的不会被拦），再 Ctrl+V、Invio */
+/* redeem v5.31: 🐞 WhatsApp Web 方式粘贴不了 + 又自动下载：v5.28 起点按钮就先开新窗口，焦点跑到新窗口，浏览器拒绝复制图片 → 复制失败 → 改成下载。现在先复制、再开窗口；预览时做好的图片直接用（更快） */
+/* redeem v5.30: 💻 电脑发礼品卡图片：每台电脑第一次问一次「装了 WhatsApp 应用」还是「WhatsApp Web」并记住。应用 → 像以前一样系统分享直接发（选 WhatsApp）；网页版 → 复制图片 + 打开 WhatsApp Web 聊天 + Ctrl+V。随时可以「Cambia modo」 */
+/* redeem v5.29: 💻 电脑发图不再每次自动下载一份：只有复制到剪贴板失败时才下载；复制成功时按钮下面有「⬇️ Scarica l'immagine」需要时手动下载 */
+/* redeem v5.28: 💻 收银电脑发图修：WhatsApp 窗口在点按钮的那一下就打开（以前等图片做好才开，有的浏览器当弹窗拦掉 → 没反应）；电脑直接打开 WhatsApp Web（web.whatsapp.com/send?phone=），不经过 wa.me 选择页；被拦时按钮下面有链接可点 */
+/* redeem v5.27: 💻 电脑上发礼品卡图片：不再走系统分享（Windows 分享窗口常常没有 WhatsApp，发不出去）→ 图片自动复制 + 下载一份 + 打开客人号码的 WhatsApp 聊天，按 Ctrl+V 粘贴、Invio 发送；按钮下面显示步骤。平板 / 手机不变 */
 /* redeem v5.26: 🎁 礼品卡图片所有面额都用黑金底图（老板定：€25 和以后新建的面额一样） */
 /* redeem v5.25: 🎁 礼品卡图片改版：正面居中排版（logo / GIFT CARD / 金额 / 名字都居中），背面二维码卡和正面同样大小、同一张底图；€25 底图去掉钻石 */
 /* redeem v5.24: 🖼️ 礼品卡改成发图片（不发链接）：发卡后生成一张卡片图（卡面 + 祝福语 + 二维码），「📲 Condividi immagine」在平板 / 手机上直接分享到 WhatsApp，电脑上下载图片后打开 WhatsApp 聊天；🔍 Cerca 的「Reinvia」也是发图片。二维码扫了照样打开 gift.html 看余额（Worker 不变，仍是 v5.75.0） */
@@ -675,7 +684,7 @@ body[data-step="login"] .more-btn{display:none}
       <div id="gf-err"></div>
       <!-- 用卡 -->
       <div id="gfs-usa">
-        <div class="field-label">Codice gift card (scansiona il QR o scrivi il codice)</div>
+        <div class="field-label">Codice gift card o codice di pagamento (6 cifre) · 卡号或付款码</div>
         <div style="display:flex;gap:6px">
           <input type="text" id="gf-code" placeholder="Es. K7QM-3XRP-9DVA-HT2W" autocomplete="off" style="text-transform:uppercase" onkeydown="if(event.keyCode===13)gfLookupInput()">
           <button class="btn btn-gold" style="width:auto;height:43px;padding:0 14px" onclick="gfLookupInput()">Cerca</button>
@@ -699,7 +708,7 @@ body[data-step="login"] .more-btn{display:none}
         </div>
         <div class="field-label">Dedica (facoltativa) · 祝福语</div>
         <textarea id="gf-msg" maxlength="160" rows="2" placeholder="Es. Buon Natale! Goditi una cena da YIO" oninput="gfFormChanged()"></textarea>
-        <div class="field-label">Telefono di chi compra (facoltativo: serve per ritrovare la gift card)</div>
+        <div class="field-label" id="gf-phone-lbl">Telefono di chi compra (facoltativo: serve per ritrovare la gift card)</div>
         <input type="tel" id="gf-phone" placeholder="Es. 3771234567" oninput="gfFormChanged()">
         <label class="gf-test"><input type="checkbox" id="gf-test" onchange="gfFormChanged()"> Prova (TEST) · 测试卡，不算营业额</label>
         <button class="btn btn-gold" id="gf-issue-btn" onclick="gfIssue()">✅ Crea gift card</button>
@@ -890,10 +899,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.26</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.35</div>
 
 <script>
-var APP_VERSION = 'v5.26';
+var APP_VERSION = 'v5.35';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -1147,6 +1156,7 @@ function omniGo() {
   var raw = (inp && inp.value || '').trim();
   if (!raw) { if (inp) inp.focus(); return; }
   var compact = raw.replace(/\s+/g, '');
+  var _gp = gfDetectPay(raw); if (_gp) { inp.value = ''; gfOpenPay(_gp); return; }   // v5.35
   var _gc = gfDetect(raw);   // v5.23: 🎁 礼品卡
   if (_gc) { inp.value = ''; gfOpen(_gc); return; }
   var isPhone = /^\+?\d{9,13}$/.test(compact);
@@ -2418,6 +2428,7 @@ function scanFrame() {
 
 function onScanResult(raw) {
   if (!raw) return;
+  var _gp = gfDetectPay(raw); if (_gp) { stopScan(); stopRedeemScan(); gfOpenPay(_gp); return; }   // v5.35: 客人手机上的付款码
   var _gc = gfDetect(raw);   // v5.23: 🎁 礼品卡二维码（两种扫码页都认）
   if (_gc) { stopScan(); stopRedeemScan(); gfOpen(_gc); return; }
   if (_scanMode === 'redeem') {
@@ -2535,6 +2546,7 @@ function scToTop(step) {
 function onScannerCode(raw) {
   if (!_token) { scToast('Accedi prima di usare lo scanner'); return; }
   var compact = raw.replace(/\s+/g, '');
+  var _gp = gfDetectPay(raw); if (_gp) { stopScan(); stopRedeemScan(); gfOpenPay(_gp); return; }   // v5.35
   var _gc = gfDetect(raw);   // v5.23: 🎁 礼品卡二维码 → 打开 Gift card「Usa」（在礼品卡页时也一样）
   if (_gc) { stopScan(); stopRedeemScan(); gfOpen(_gc); return; }
   var digits = compact.replace(/^\+/, '');
@@ -3332,7 +3344,7 @@ async function ckDismiss(id) {
 //  · 🔍 Cerca：按买家号码找卡，重新发链接
 //  · 扫码枪 / 摄像头 / Cassa 输入框扫到礼品卡二维码（…gift.html?c=…）会自动打开这里
 // ════════════════════════════════════════
-var _gf = { cfg: null, tab: 'usa', code: '', card: null, offer: null, pay: '', issueReq: '', redReq: '', redKey: '' };
+var _gf = { cfg: null, tab: 'usa', code: '', card: null, offer: null, pay: '', issueReq: '', redReq: '', redKey: '', payCode: '', pinMode: false };
 function gfDetect(raw) {
   var s = String(raw == null ? '' : raw).trim();
   var m = s.match(/gift\.html\?c=([A-Za-z0-9\-]+)/i);
@@ -3340,6 +3352,14 @@ function gfDetect(raw) {
   else if (/gift/i.test(s)) { var m2 = s.match(/([A-Za-z0-9]{16})\s*$/); if (m2) s = m2[1]; }   // 扫码枪键盘布局把 ? = 打成别的字符时也认得
   var c = s.toUpperCase().replace(/[\s\-]/g, '');
   return /^[A-Z0-9]{16}$/.test(c) ? c : '';
+}
+// v5.35 🔒 客人手机上的付款码（二维码内容 YIOPAY:123456；扫码枪把 : 打成别的字符也认得）
+function gfDetectPay(raw) { var m = String(raw == null ? '' : raw).match(/YIOPAY\W?(\d{6})/i); return m ? m[1] : ''; }
+function gfOpenPay(pay) {
+  showStep('gift');
+  gfTab('usa');
+  var i = document.getElementById('gf-code'); if (i) i.value = pay;
+  gfLookup('', pay);
 }
 function gfEur(c) { c = parseInt(c, 10) || 0; return '€' + (c / 100).toFixed(2).replace('.', ','); }
 function gfFmt(c) { return String(c || '').replace(/(.{4})(?=.)/g, '$1-'); }
@@ -3376,16 +3396,22 @@ function gfOpen(code) {
 }
 function gfLookupInput() {
   var i = document.getElementById('gf-code');
-  var c = gfDetect(i && i.value);
-  if (!c) { gfErr('Codice non valido: 16 caratteri (lettere e numeri) · 卡号是 16 位'); return; }
+  var raw = String(i && i.value || '');
+  var p = gfDetectPay(raw) || (/^\s*\d{3}\s?\d{3}\s*$/.test(raw) ? raw.replace(/\D/g, '') : '');   // v5.35: 6 位数字 = 付款码
+  if (p) { gfLookup('', p); return; }
+  var c = gfDetect(raw);
+  if (!c) { gfErr('Codice non valido: 16 caratteri (gift card) oppure 6 cifre (codice di pagamento) · 卡号 16 位 / 付款码 6 位'); return; }
   gfLookup(c);
 }
-async function gfLookup(code) {
+async function gfLookup(code, pay) {
   gfErr('');
   var box = document.getElementById('gf-card');
   if (box) box.innerHTML = '<div style="color:var(--muted);font-size:13px">Verifico…</div>';
   try {
-    var d = await gfApi('POST', '/gift/lookup', { gift_code: code });
+    var d = await gfApi('POST', '/gift/lookup', pay ? { pay_code: pay } : { gift_code: code });
+    if (!pay && _gf.payCode && d.gift_code === _gf.code) { d.pay_ok = true; d.pay_code = _gf.payCode; }   // 同一张卡刷新时保留付款码
+    else { _gf.payCode = d.pay_ok ? d.pay_code : ''; _gf.pinMode = false; }
+    if (d.pay_ok) { _gf.payCode = d.pay_code; _gf.payUntil = d.pay_until; }
     _gf.code = d.gift_code; _gf.card = d; _gf.redReq = ''; _gf.redKey = '';
     gfRenderCard();
   } catch (e) {
@@ -3417,8 +3443,27 @@ function gfRenderCard(result) {
       + (result.still_to_pay_cents > 0 ? '<div class="gr-due">Da pagare ancora: ' + _esc(gfEur(result.still_to_pay_cents)) + '</div><div style="font-size:12px;color:var(--muted)">Il saldo non bastava: il cliente paga la differenza · 余额不够，差额客人另付</div>' : '')
       + '</div>';
   }
-  if (ok && (!result || _gf.card.card.balance_cents > 0)) {
-    h += '<div class="gf-pay"><div class="field-label">Importo del conto € · 本次账单金额</div>'
+  var needAuth = ok && c.pin_required && !_gf.payCode;   // v5.35 🔒
+  if (ok && c.pin_required && _gf.payCode) {
+    h += '<div class="msg" style="margin-top:10px;background:#e8f7ee;border:1px solid #9bd3b0;color:#1d5b35">✅ Codice di pagamento valido' + (_gf.payUntil ? ' · scade alle ' + _esc(gfTime(_gf.payUntil)) : '') + ' · 付款码有效</div>';
+  }
+  if (needAuth && !result) {
+    if (c.pin_locked_until) {
+      h += '<div class="msg msg-err" style="margin-top:10px">🔒 Troppi PIN sbagliati: gift card bloccata fino alle ' + _esc(gfTime(c.pin_locked_until)) + ' · 输错太多，暂时锁住（老板可在后台解锁）</div>';
+    } else if (!_gf.pinMode) {
+      h += '<div class="gf-pay" style="background:#fff8e6;border:1px solid #e6c77f;border-radius:12px;padding:12px">'
+        + '<div style="font-size:14px;font-weight:700;margin-bottom:4px">🔒 Gift card con PIN · 这张卡有密码</div>'
+        + '<div style="font-size:12.5px;line-height:1.5;color:#5c4d2a;margin-bottom:8px">Il cliente apre il <b>menu YIO → GIFT CARD</b> sul suo telefono, carica la foto della gift card, inserisce il PIN e ti mostra il <b>codice di pagamento</b>. Scansionalo con lo scanner o scrivi qui le 6 cifre:<br><span style="color:#8a7a55">客人在手机上打开点单页 → GIFT CARD，输密码后出示付款码，扫一下或输 6 位数字</span></div>'
+        + '<div style="display:flex;gap:6px"><input type="text" inputmode="numeric" maxlength="7" id="gf-paycode" placeholder="Es. 123 456" style="font-size:20px;font-weight:700;letter-spacing:2px" onkeydown="if(event.keyCode===13)gfPayInput()">'
+        + '<button class="btn btn-gold" style="width:auto;height:43px;padding:0 14px;margin-top:0" onclick="gfPayInput()">OK</button></div>'
+        + '<a href="#" onclick="gfPinMode(true);return false" style="display:inline-block;margin-top:8px;font-size:12.5px;color:#6b5a2e">📵 Il cliente non ha il telefono? Inserisce il PIN qui · 客人没手机：在这里输密码</a></div>';
+    }
+  }
+  if (ok && (!needAuth || (_gf.pinMode && !c.pin_locked_until)) && (!result || _gf.card.card.balance_cents > 0)) {
+    if (needAuth) h += '<div class="msg" style="margin-top:10px;background:#fff8e6;border:1px solid #e6c77f;color:#5c4d2a">📵 Il cliente scrive il PIN (le ultime 4 cifre del telefono di chi ha comprato la carta) nel campo qui sotto. <a href="#" onclick="gfPinMode(false);return false" style="color:#6b5a2e">Annulla</a></div>';
+    h += '<div class="gf-pay">'
+      + (needAuth ? '<div class="field-label">PIN del cliente · 客人输密码</div><input type="password" inputmode="numeric" maxlength="4" id="gf-pin" autocomplete="off" placeholder="••••" style="font-size:24px;font-weight:700;letter-spacing:8px;text-align:center" onkeydown="if(event.keyCode===13){var a=document.getElementById(\'gf-amt\');if(a)a.focus();}">' : '')
+      + '<div class="field-label">Importo del conto € · 本次账单金额</div>'
       + '<input type="text" inputmode="decimal" id="gf-amt" placeholder="Es. 32,50" oninput="gfAmtChanged()" onkeydown="if(event.keyCode===13)gfRedeem()" style="font-size:22px;font-weight:700">'
       + '<button class="btn btn-green" id="gf-red-btn" style="margin-top:0" onclick="gfRedeem()">Scala dalla gift card</button></div>';
   }
@@ -3441,9 +3486,19 @@ function gfRenderCard(result) {
   }
   h += '<button class="btn btn-ghost" onclick="gfClear()">Nuova gift card</button>';
   box.innerHTML = h;
-  var a = document.getElementById('gf-amt'); if (a && !result) setTimeout(function(){ try { a.focus(); } catch (e) {} }, 50);
+  var pc = document.getElementById('gf-paycode'), pn = document.getElementById('gf-pin'), a = document.getElementById('gf-amt');
+  var f = pc || pn || a;
+  if (f && !result) setTimeout(function(){ try { f.focus(); } catch (e) {} }, 50);
 }
-function gfClear() { _gf.card = null; _gf.code = ''; var b = document.getElementById('gf-card'); if (b) b.innerHTML = ''; var i = document.getElementById('gf-code'); if (i) { i.value = ''; i.focus(); } gfErr(''); }
+// v5.35 🔒 付款码 / 收银台输 PIN
+function gfPayInput() {
+  var el = document.getElementById('gf-paycode');
+  var p = gfDetectPay(el && el.value) || String(el && el.value || '').replace(/\D/g, '');
+  if (!/^\d{6}$/.test(p)) { gfErr('Il codice di pagamento ha 6 cifre · 付款码是 6 位数字'); return; }
+  gfLookup('', p);
+}
+function gfPinMode(on) { _gf.pinMode = !!on; gfRenderCard(); }
+function gfClear() { _gf.card = null; _gf.code = ''; _gf.payCode = ''; _gf.pinMode = false; var b = document.getElementById('gf-card'); if (b) b.innerHTML = ''; var i = document.getElementById('gf-code'); if (i) { i.value = ''; i.focus(); } gfErr(''); }
 function gfCents(v) {
   var s = String(v == null ? '' : v).trim().replace(/\s|€/g, '').replace(',', '.');
   if (!/^\d{1,5}(\.\d{1,2})?$/.test(s)) return NaN;
@@ -3462,18 +3517,30 @@ async function gfRedeem() {
   var a = document.getElementById('gf-amt'), b = document.getElementById('gf-red-btn');
   var c = gfCents(a && a.value);
   if (!(c > 0)) { gfErr('Scrivi l\'importo del conto, es. 32,50 · 请输入金额'); return; }
+  var extra = {};   // v5.35 🔒
+  if (_gf.card && _gf.card.card.pin_required) {
+    if (_gf.payCode) extra.pay_code = _gf.payCode;
+    else {
+      var pin = String((document.getElementById('gf-pin') || {}).value || '').replace(/\D/g, '');
+      if (!/^\d{4}$/.test(pin)) { gfErr('Il cliente deve scrivere il PIN (4 cifre) · 请客人输 4 位密码'); var pe = document.getElementById('gf-pin'); if (pe) pe.focus(); return; }
+      extra.pin = pin;
+    }
+  }
   gfErr('');
   var key = _gf.code + '|' + c;
   if (_gf.redKey !== key || !_gf.redReq) { _gf.redKey = key; _gf.redReq = gfRid(); }   // 网络断了再按一次 = 同一笔，不会扣两次
   if (b) { b.disabled = true; b.textContent = '...'; }
   try {
-    var r = await gfApi('POST', '/gift/redeem', { gift_code: _gf.code, euro: (c / 100).toFixed(2), request_id: _gf.redReq });
-    _gf.redReq = ''; _gf.redKey = '';
+    var r = await gfApi('POST', '/gift/redeem', Object.assign({ gift_code: _gf.code, euro: (c / 100).toFixed(2), request_id: _gf.redReq }, extra));
+    _gf.redReq = ''; _gf.redKey = ''; _gf.payCode = ''; _gf.pinMode = false;   // 付款码一次有效
     var d = await gfApi('POST', '/gift/lookup', { gift_code: _gf.code }).catch(function(){ return null; });
     if (d) _gf.card = d; else { _gf.card.card.balance_cents = r.balance_cents; }
     gfRenderCard(r);
   } catch (e) {
     if (b) { b.disabled = false; gfAmtChanged(); }
+    var ec = e.data && e.data.code;   // v5.35
+    if (ec === 'pin_wrong') { var pe = document.getElementById('gf-pin'); if (pe) { pe.value = ''; pe.focus(); } _gf.redReq = ''; gfErr('❌ PIN sbagliato' + (e.data.left ? ' · ancora ' + e.data.left + ' tentativi' : '') + ' · 密码不对'); return; }
+    if (ec === 'pin_locked' || ec === 'pay_invalid' || ec === 'pin_required') { _gf.payCode = ''; _gf.redReq = ''; gfErr(e.message); gfLookup(_gf.code); return; }
     gfErr(e.message || 'Connessione assente: riprova (non verrà scalato due volte)');
   }
 }
@@ -3496,6 +3563,8 @@ async function gfLoadCfg(force) {
 function gfRenderOffers() {
   var box = document.getElementById('gf-offers'); if (!box || !_gf.cfg) return;
   var me = (_gf.cfg.stores || []).filter(function(s){ return s.id === _store; })[0];
+  var pl = document.getElementById('gf-phone-lbl');   // v5.35: 本店新卡要密码 → 号码必填
+  if (pl) pl.innerHTML = me && me.pin_new ? '🔒 Telefono di chi compra <b>(obbligatorio)</b> · le ultime 4 cifre sono il PIN della gift card · 必填，后 4 位是密码' : 'Telefono di chi compra (facoltativo: serve per ritrovare la gift card)';
   if (me && !me.sells) { box.innerHTML = ''; gfErr('Questo locale non vende gift card · 本店不卖礼品卡（后台可以打开）'); var ib = document.getElementById('gf-issue-btn'); if (ib) ib.disabled = true; return; }
   box.innerHTML = (_gf.cfg.offers || []).map(function(o){
     return '<button data-o="' + (parseInt(o.id, 10) || 0) + '" class="' + (_gf.offer === o.id ? 'on' : '') + '" onclick="gfOffer(' + (parseInt(o.id, 10) || 0) + ')"><span class="gf-val">' + _esc(gfEur(o.value_cents).replace(',00', '')) + '</span>'
@@ -3510,6 +3579,8 @@ async function gfIssue() {
   gfErr('');
   if (!_gf.offer) { gfErr('Scegli il taglio (€25 o €50) · 请选面额'); return; }
   if (!_gf.pay) { gfErr('Scegli come ha pagato il cliente · 请选付款方式'); return; }
+  var me0 = _gf.cfg && (_gf.cfg.stores || []).filter(function(s){ return s.id === _store; })[0];
+  if (me0 && me0.pin_new && String(gfVal('gf-phone')).replace(/\D/g, '').length < 8) { gfErr('🔒 Scrivi il telefono di chi compra: le ultime 4 cifre sono il PIN · 必须填手机号'); var gp = document.getElementById('gf-phone'); if (gp) gp.focus(); return; }
   var btn = document.getElementById('gf-issue-btn');
   if (!_gf.issueReq) _gf.issueReq = gfRid();
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
@@ -3539,10 +3610,12 @@ function gfWaLink(phone, text) {
 }
 function gfShowIssued(r, phone, to, from, msg) {
   var box = document.getElementById('gf-issued'); if (!box) return;
-  _gf.lastIssued = { code: r.gift_code, value_cents: r.value_cents, recipient_name: to, from_name: from, message: msg, expires_at: r.expires_at, phone: phone };
+  _gf.lastIssued = { code: r.gift_code, value_cents: r.value_cents, recipient_name: to, from_name: from, message: msg, expires_at: r.expires_at, phone: phone, pin_required: !!r.pin_required };
+  var pin4 = String(phone || '').replace(/\D/g, '').slice(-4);
   box.innerHTML = '<div class="gf-res">'
     + '<div style="font-size:12px;color:var(--muted)">✅ Gift card creata' + (r.replayed ? ' (già registrata)' : '') + ' · ' + _esc(gfEur(r.value_cents)) + ' · valida fino al ' + _esc(gfDate(r.expires_at)) + '</div>'
     + '<div class="gf-code" style="margin:6px 0">' + _esc(r.gift_code_fmt) + '</div>'
+    + (r.pin_required ? '<div class="msg" style="background:#fff8e6;border:1px solid #e6c77f;color:#5c4d2a;margin:4px 0 8px">🔒 PIN della carta: <b>' + _esc(pin4) + '</b> (ultime 4 cifre del telefono). Dillo al cliente · 告诉客人密码</div>' : '')
     + '<img id="gf-prev" alt="Gift card" style="display:none;width:100%;border-radius:10px;margin:4px 0 10px;background:#0f1013">'
     + '<button class="btn btn-green" style="margin-top:0" onclick="gfShareImage(_gf.lastIssued, _gf.lastIssued.phone, this)">📲 Condividi immagine' + (phone ? ' (WhatsApp ' + _esc(phone) + ')' : ' su WhatsApp') + '</button>'
     + '<div style="display:flex;gap:6px;margin-top:8px">'
@@ -3557,7 +3630,7 @@ function gfCopy() {
 }
 function gfReshare(i, btn) {
   var c = _gf.found && _gf.found[i]; if (!c) return;
-  gfShareImage({ code: c.gift_code, value_cents: c.value_cents, recipient_name: c.recipient_name, from_name: c.from_name, message: c.message, expires_at: c.expires_at }, c.buyer_phone, btn);
+  gfShareImage({ code: c.gift_code, value_cents: c.value_cents, recipient_name: c.recipient_name, from_name: c.from_name, message: c.message, expires_at: c.expires_at, pin_required: !!c.pin_required }, c.buyer_phone, btn);
 }
 // ── v5.24 🖼️ 礼品卡图片（不发链接，发一张卡片图：卡面 + 二维码；二维码扫了打开 gift.html 看余额）──
 function gfLoadImg(srcs) {
@@ -3648,37 +3721,119 @@ async function gfMakeImage(g) {
   c.fillStyle = v25 ? '#24282f' : '#f6e2a6'; c.font = '500 ' + Math.round(7 * u) + 'px ' + serif; c.fillText(gfEur(g.value_cents), ix, iy + 8.2 * u);
   c.fillStyle = cTxt; c.font = Math.round(2.6 * u) + 'px ' + sans; c.fillText(gfFit(c, 'Valida fino al ' + gfDate(g.expires_at), iw), ix, iy + 14 * u);
   c.fillStyle = v25 ? '#1d2026' : '#ffffff'; c.font = '600 ' + Math.round(2.8 * u) + 'px ui-monospace, Menlo, Consolas, monospace'; c.fillText(gfFit(c, gfFmt(g.code), iw), ix, iy + 20 * u);
-  c.fillStyle = cTxt; c.font = '600 ' + Math.round(2.6 * u) + 'px ' + sans; c.fillText(gfFit(c, 'Mostra il QR alla cassa', iw), ix, iy + 26.5 * u);
-  c.font = Math.round(2.3 * u) + 'px ' + sans; c.globalAlpha = .85; c.fillText(gfFit(c, 'Scansiona per vedere il saldo', iw), ix, iy + 30.5 * u); c.globalAlpha = 1;
+  c.fillStyle = cTxt; c.font = '600 ' + Math.round(2.6 * u) + 'px ' + sans; c.fillText(gfFit(c, g.pin_required ? 'Paga: menu YIO → GIFT CARD' : 'Mostra il QR alla cassa', iw), ix, iy + 26.5 * u);
+  c.font = Math.round(2.3 * u) + 'px ' + sans; c.globalAlpha = .85; c.fillText(gfFit(c, g.pin_required ? 'Serve il PIN · scansiona per il saldo' : 'Scansiona per vedere il saldo', iw), ix, iy + 30.5 * u); c.globalAlpha = 1;
   gfNoShadow(c);
   gfCardEnd(c, cx, by, cw, ch);
   c.fillStyle = '#8d8576'; c.font = '24px ' + sans; c.textAlign = 'center'; c.fillText('YIO FISH · Sushi Experience · yio.it', W / 2, H - 40); c.textAlign = 'left';
   return await new Promise(function(res){ cv.toBlob(function(b){ res(b); }, 'image/png'); });
 }
-// 生成图片 → 平板 / 手机：系统分享（选 WhatsApp）；电脑：下载图片 + 打开 WhatsApp 聊天，把图片拖进去
+// 生成图片 → 平板 / 手机：系统分享（选 WhatsApp）
+// v5.27 电脑：不用系统分享（Windows 的分享窗口里常常没有 WhatsApp）→ 图片复制到剪贴板 + 下载一份 + 打开这个号码的 WhatsApp 聊天，按 Ctrl+V（Mac ⌘+V）粘贴后发送
+function gfIsDesktop() {
+  var ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua)) return false;
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return false;   // iPad 桌面模式
+  return true;
+}
+function gfWaNum(phone) { var d = String(phone || '').replace(/\D/g, ''); if (d && d.length <= 10) d = '39' + d; return d; }
+function gfDownload(blob, name) {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function gfPcHelp(btn, copied, num, text) {   // v5.32: 第 2 步是一个大按钮（员工自己点的链接浏览器不会拦）
+  if (!btn || !btn.parentNode) return;
+  var old = btn.parentNode.querySelector('.gf-pc-help'); if (old) old.remove();
+  var mac = /Mac/.test(navigator.platform || navigator.userAgent || '');
+  var h = document.createElement('div');
+  h.className = 'gf-pc-help';
+  h.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e6c77f;font-size:13px;line-height:1.6;color:#3a3020;text-align:left';
+  h.innerHTML = '<b>' + (copied ? '① ✅ Immagine copiata' : '① ⬇️ Immagine scaricata (cartella Download)') + '</b>'
+    + (num ? '<a href="' + _esc(gfWebUrl(num, text)) + '" target="yio_whatsapp" rel="noopener" style="display:block;margin:8px 0;padding:12px;border-radius:10px;background:#25d366;color:#fff;font-weight:700;font-size:15px;text-align:center;text-decoration:none">② 💬 Apri la chat WhatsApp di ' + _esc('+' + num) + '</a>'
+           : '<div style="margin:6px 0">② Apri WhatsApp Web e la chat del cliente.</div>')
+    + (copied ? '③ Il testo è già scritto: nella chat premi <b>' + (mac ? '⌘ + V' : 'Ctrl + V') + '</b> e poi <b>Invio</b>.'
+              : '③ Trascina nella chat l\'immagine scaricata («GiftCard-YIO-…png») e premi <b>Invio</b>.')
+    + (num ? '<div style="font-size:11px;color:#8a7a55;margin-top:4px">Se WhatsApp dice «aperto in un\'altra finestra», clicca «Usa qui».</div>' : '')
+    + (copied ? '<a href="#" onclick="if(_gf.lastBlob)gfDownload(_gf.lastBlob,_gf.lastName);return false" style="color:#6b5a2e;font-size:12px">⬇️ Scarica l\'immagine (se serve)</a> · ' : '')
+    + '<a href="#" onclick="gfPcReset();return false" style="color:#8a7a55;font-size:12px">c\'è l\'app WhatsApp? Cambia modo</a>';
+  btn.parentNode.insertBefore(h, btn.nextSibling);
+}
+function gfWebUrl(num, text) { return 'https://web.whatsapp.com/send?phone=' + num + (text ? '&text=' + encodeURIComponent(text) : ''); }
+// v5.33: 电脑打开聊天时文字已填好（不带链接），员工再 Ctrl+V 贴图片、发送
+function gfPcText(g) {   // v5.34: 有祝福语就单独一行放引号里
+  g = g || {};
+  var msg = String(g.message || '').replace(/\s+/g, ' ').trim();
+  return '🎁 ' + (g.recipient_name ? 'Ciao ' + g.recipient_name + '! ' : 'Ciao! ') + 'Ecco la tua Gift Card YIO FISH da ' + gfEur(g.value_cents).replace(',00', '')
+    + (g.from_name ? ', un regalo di ' + g.from_name : '') + '.'
+    + (msg ? '\n💌 «' + msg + '»' : '')
+    + (g.pin_required   // v5.35 🔒
+        ? '\n🔒 Per pagare: apri il menu YIO (QR sul tavolo) → GIFT CARD, carica questa immagine e inserisci il PIN: le ultime 4 cifre del telefono di chi ha acquistato la carta.' + (g.expires_at ? ' Valida fino al ' + gfDate(g.expires_at) + '.' : '')
+        : '\nMostra il QR alla cassa.' + (g.expires_at ? ' Valida fino al ' + gfDate(g.expires_at) + '.' : ''))
+    + ' Buon appetito!';
+}   // v5.28: 电脑一律用 WhatsApp Web（三家收银电脑都用网页版）
+// v5.30: 每台电脑记住用哪种方式（第一次问一次）：'share' = 电脑装了 WhatsApp 应用，用系统分享直接发；'web' = 用 WhatsApp Web（复制图片 + 打开聊天 + Ctrl+V）
+function gfPcMode() { try { return localStorage.getItem('yio_gf_pcmode') || ''; } catch (e) { return ''; } }
+function gfSetPcMode(m) { try { if (m) localStorage.setItem('yio_gf_pcmode', m); else localStorage.removeItem('yio_gf_pcmode'); } catch (e) {} }
+function gfPcChoose(btn) {
+  if (!btn || !btn.parentNode) return;
+  var old = btn.parentNode.querySelector('.gf-pc-help'); if (old) old.remove();
+  var h = document.createElement('div');
+  h.className = 'gf-pc-help';
+  h.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e6c77f;font-size:13px;line-height:1.5;color:#3a3020;text-align:left';
+  h.innerHTML = '<b>💻 Su questo computer WhatsApp è…</b> <span style="color:#8a7a55">(lo chiedo solo la prima volta)</span>'
+    + '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
+    + '<button class="gf-mini" style="flex:1;min-width:140px;padding:10px" onclick="gfPcPick(\'share\')">🖥️ App WhatsApp installata<br><small>condividi direttamente</small></button>'
+    + '<button class="gf-mini" style="flex:1;min-width:140px;padding:10px" onclick="gfPcPick(\'web\')">🌐 WhatsApp Web<br><small>nel browser</small></button></div>';
+  btn.parentNode.insertBefore(h, btn.nextSibling);
+}
+function gfPcPick(m) {
+  gfSetPcMode(m);
+  var p = _gf.pendingShare; _gf.pendingShare = null;
+  if (p) gfShareImage(p.g, p.phone, p.btn);
+}
+function gfPcReset() { gfSetPcMode(''); scToast('OK: alla prossima condivisione scegli di nuovo', 4000); }
 async function gfShareImage(g, phone, btn) {
+  var pc = gfIsDesktop(), mode = pc ? gfPcMode() : '';
+  if (pc && !mode) { _gf.pendingShare = { g: g, phone: phone, btn: btn }; gfPcChoose(btn); return; }
   var old = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  if (btn && btn.parentNode) { var oh = btn.parentNode.querySelector('.gf-pc-help'); if (oh) oh.remove(); }
+  // v5.31: 不再提前开窗口（新窗口抢走焦点 → 浏览器不让复制图片 → 粘贴不了、又自动下载）。顺序：做图（预览时已做好就直接用）→ 复制 → 再开 WhatsApp Web
+  var pcWin = null;
   try {
-    var blob = await gfMakeImage(g);
+    var blob = (_gf.blobCache && _gf.blobCache[g.code]) || await gfMakeImage(g);
     if (!blob) throw new Error('img');
     var name = 'GiftCard-YIO-' + String(g.code).slice(-4) + '.png';
+    var num = gfWaNum(phone);
     var file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Gift Card YIO FISH' }); }
-      catch (e) { if (e && e.name !== 'AbortError') throw e; }
-    } else {
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
-      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-      var d = String(phone || '').replace(/\D/g, ''); if (d && d.length <= 10) d = '39' + d;
-      scToast('⬇️ Immagine salvata: allegala nella chat WhatsApp', 6000);
-      if (d) window.open('https://wa.me/' + d, '_blank', 'noopener');
+    var canShare = file && navigator.canShare && navigator.canShare({ files: [file] });
+    var shared = false;
+    if (canShare && (!pc || mode === 'share')) {
+      try { await navigator.share({ files: [file], title: 'Gift Card YIO FISH', text: gfPcText(g) }); shared = true; }   // v5.35: 带文字（WhatsApp 当图片说明）
+      catch (e) { if (e && e.name === 'AbortError') shared = true; else if (!pc) throw e; }
+      if (pc && shared && btn && btn.parentNode) {
+        var sh = document.createElement('div'); sh.className = 'gf-pc-help';
+        sh.style.cssText = 'margin:6px 0;font-size:12px;color:var(--muted);text-align:left';
+        sh.innerHTML = 'Nella finestra «Condividi» scegli <b>WhatsApp</b>, poi il cliente. WhatsApp non c\'è? <a href="#" onclick="gfPcReset();return false">Usa WhatsApp Web</a>';
+        btn.parentNode.insertBefore(sh, btn.nextSibling);
+      }
     }
-  } catch (e) { scToast('⚠️ Immagine non creata: riprova', 4000); }
+    if (!shared) {
+      var copied = false;
+      try {
+        if (navigator.clipboard && window.ClipboardItem) { try { window.focus(); } catch (e0) {} await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; }
+      } catch (e) { try { console.warn('gift copy failed', e && e.name, e && e.message); } catch (e2) {} }
+      if (!copied) gfDownload(blob, name);   // v5.29: 只有复制不成功才自动下载；复制成功时下面有「Scarica」按钮可以手动下载
+      _gf.lastBlob = blob; _gf.lastName = name;
+      gfPcHelp(btn, copied, num, gfPcText(g));
+      scToast(copied ? '📋 Immagine copiata · ora clicca il pulsante verde «Apri la chat WhatsApp»' : '⬇️ Immagine scaricata · ora clicca il pulsante verde', 6000);
+      // v5.32: 不再自动开窗口（员工端装成应用时 Chrome 会拦）→ 员工点下面绿色按钮打开
+    }
+  } catch (e) { if (pcWin && !pcWin.closed) { try { pcWin.close(); } catch (e2) {} } scToast('⚠️ Immagine non creata: riprova', 4000); }
   if (btn) { btn.disabled = false; btn.textContent = old; }
 }
 async function gfPreview(g, imgId) {
-  try { var b = await gfMakeImage(g); var el = document.getElementById(imgId); if (el && b) { el.src = URL.createObjectURL(b); el.style.display = ''; } } catch (e) {}
+  try { var b = await gfMakeImage(g); if (b) { _gf.blobCache = _gf.blobCache || {}; _gf.blobCache[g.code] = b; } var el = document.getElementById(imgId); if (el && b) { el.src = URL.createObjectURL(b); el.style.display = ''; } } catch (e) {}
 }
 // ── 今日 ──
 async function gfToday() {
