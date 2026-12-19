@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.27: 💻 电脑上发礼品卡图片：不再走系统分享（Windows 分享窗口常常没有 WhatsApp，发不出去）→ 图片自动复制 + 下载一份 + 打开客人号码的 WhatsApp 聊天，按 Ctrl+V 粘贴、Invio 发送；按钮下面显示步骤。平板 / 手机不变 */
 /* redeem v5.26: 🎁 礼品卡图片所有面额都用黑金底图（老板定：€25 和以后新建的面额一样） */
 /* redeem v5.25: 🎁 礼品卡图片改版：正面居中排版（logo / GIFT CARD / 金额 / 名字都居中），背面二维码卡和正面同样大小、同一张底图；€25 底图去掉钻石 */
 /* redeem v5.24: 🖼️ 礼品卡改成发图片（不发链接）：发卡后生成一张卡片图（卡面 + 祝福语 + 二维码），「📲 Condividi immagine」在平板 / 手机上直接分享到 WhatsApp，电脑上下载图片后打开 WhatsApp 聊天；🔍 Cerca 的「Reinvia」也是发图片。二维码扫了照样打开 gift.html 看余额（Worker 不变，仍是 v5.75.0） */
@@ -890,10 +891,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.26</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.27</div>
 
 <script>
-var APP_VERSION = 'v5.26';
+var APP_VERSION = 'v5.27';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -3655,7 +3656,29 @@ async function gfMakeImage(g) {
   c.fillStyle = '#8d8576'; c.font = '24px ' + sans; c.textAlign = 'center'; c.fillText('YIO FISH · Sushi Experience · yio.it', W / 2, H - 40); c.textAlign = 'left';
   return await new Promise(function(res){ cv.toBlob(function(b){ res(b); }, 'image/png'); });
 }
-// 生成图片 → 平板 / 手机：系统分享（选 WhatsApp）；电脑：下载图片 + 打开 WhatsApp 聊天，把图片拖进去
+// 生成图片 → 平板 / 手机：系统分享（选 WhatsApp）
+// v5.27 电脑：不用系统分享（Windows 的分享窗口里常常没有 WhatsApp）→ 图片复制到剪贴板 + 下载一份 + 打开这个号码的 WhatsApp 聊天，按 Ctrl+V（Mac ⌘+V）粘贴后发送
+function gfIsDesktop() {
+  var ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua)) return false;
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return false;   // iPad 桌面模式
+  return true;
+}
+function gfWaNum(phone) { var d = String(phone || '').replace(/\D/g, ''); if (d && d.length <= 10) d = '39' + d; return d; }
+function gfPcHelp(btn, copied, num) {
+  if (!btn || !btn.parentNode) return;
+  var old = btn.parentNode.querySelector('.gf-pc-help'); if (old) old.remove();
+  var mac = /Mac/.test(navigator.platform || navigator.userAgent || '');
+  var h = document.createElement('div');
+  h.className = 'gf-pc-help';
+  h.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e6c77f;font-size:13px;line-height:1.6;color:#3a3020;text-align:left';
+  h.innerHTML = '<b>💻 Dal computer:</b><br>'
+    + (num ? '1. Si apre la chat WhatsApp con ' + _esc('+' + num) + ' (se chiede, scegli «Apri WhatsApp» o «WhatsApp Web»).<br>' : '1. Apri WhatsApp e la chat del cliente.<br>')
+    + (copied ? '2. Nella chat premi <b>' + (mac ? '⌘ + V' : 'Ctrl + V') + '</b>: l\'immagine si incolla.<br>3. Premi <b>Invio</b>.'
+              : '2. Trascina nella chat l\'immagine scaricata (cartella Download, «GiftCard-YIO-…png»).<br>3. Premi <b>Invio</b>.')
+    + (num ? '<br><a href="https://wa.me/' + num + '" target="_blank" rel="noopener" style="color:#1f7a3a;font-weight:600">↗ Riapri la chat WhatsApp</a>' : '');
+  btn.parentNode.insertBefore(h, btn.nextSibling);
+}
 async function gfShareImage(g, phone, btn) {
   var old = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
@@ -3663,16 +3686,21 @@ async function gfShareImage(g, phone, btn) {
     var blob = await gfMakeImage(g);
     if (!blob) throw new Error('img');
     var name = 'GiftCard-YIO-' + String(g.code).slice(-4) + '.png';
+    var num = gfWaNum(phone);
     var file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (!gfIsDesktop() && file && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: 'Gift Card YIO FISH' }); }
       catch (e) { if (e && e.name !== 'AbortError') throw e; }
     } else {
+      var copied = false;
+      try {
+        if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; }
+      } catch (e) {}
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
       setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-      var d = String(phone || '').replace(/\D/g, ''); if (d && d.length <= 10) d = '39' + d;
-      scToast('⬇️ Immagine salvata: allegala nella chat WhatsApp', 6000);
-      if (d) window.open('https://wa.me/' + d, '_blank', 'noopener');
+      gfPcHelp(btn, copied, num);
+      scToast(copied ? '📋 Immagine copiata: nella chat WhatsApp premi Ctrl+V e Invio' : '⬇️ Immagine scaricata: trascinala nella chat WhatsApp', 7000);
+      if (num) window.open('https://wa.me/' + num, '_blank', 'noopener');
     }
   } catch (e) { scToast('⚠️ Immagine non creata: riprova', 4000); }
   if (btn) { btn.disabled = false; btn.textContent = old; }
