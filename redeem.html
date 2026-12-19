@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
-/* redeem v5.27: 电脑端复制 Gift card 图片后自动打开 WhatsApp，粘贴即可发送；复制失败自动下载，手机和平板继续使用系统分享 */
+/* redeem v5.34: 💌 电脑预填文字里加上祝福语（单独一行，放在 «» 里）；没填祝福语就不加 */
+/* redeem v5.33: 💻 WhatsApp Web 方式：绿色按钮打开的客人聊天里，文字已经填好（祝福 + 面额 + 有效期，不带链接）；员工 Ctrl+V 贴图片再发送 */
+/* redeem v5.32: 💻 WhatsApp Web 方式：不再自动开窗口（员工端装成应用窗口时 Chrome 当弹窗拦掉）→ 图片复制好后显示绿色大按钮「② 💬 Apri la chat WhatsApp」，员工点一下打开（自己点的不会被拦），再 Ctrl+V、Invio */
+/* redeem v5.31: 🐞 WhatsApp Web 方式粘贴不了 + 又自动下载：v5.28 起点按钮就先开新窗口，焦点跑到新窗口，浏览器拒绝复制图片 → 复制失败 → 改成下载。现在先复制、再开窗口；预览时做好的图片直接用（更快） */
+/* redeem v5.30: 💻 电脑发礼品卡图片：每台电脑第一次问一次「装了 WhatsApp 应用」还是「WhatsApp Web」并记住。应用 → 像以前一样系统分享直接发（选 WhatsApp）；网页版 → 复制图片 + 打开 WhatsApp Web 聊天 + Ctrl+V。随时可以「Cambia modo」 */
+/* redeem v5.29: 💻 电脑发图不再每次自动下载一份：只有复制到剪贴板失败时才下载；复制成功时按钮下面有「⬇️ Scarica l'immagine」需要时手动下载 */
+/* redeem v5.28: 💻 收银电脑发图修：WhatsApp 窗口在点按钮的那一下就打开（以前等图片做好才开，有的浏览器当弹窗拦掉 → 没反应）；电脑直接打开 WhatsApp Web（web.whatsapp.com/send?phone=），不经过 wa.me 选择页；被拦时按钮下面有链接可点 */
+/* redeem v5.27: 💻 电脑上发礼品卡图片：不再走系统分享（Windows 分享窗口常常没有 WhatsApp，发不出去）→ 图片自动复制 + 下载一份 + 打开客人号码的 WhatsApp 聊天，按 Ctrl+V 粘贴、Invio 发送；按钮下面显示步骤。平板 / 手机不变 */
 /* redeem v5.26: 🎁 礼品卡图片所有面额都用黑金底图（老板定：€25 和以后新建的面额一样） */
 /* redeem v5.25: 🎁 礼品卡图片改版：正面居中排版（logo / GIFT CARD / 金额 / 名字都居中），背面二维码卡和正面同样大小、同一张底图；€25 底图去掉钻石 */
 /* redeem v5.24: 🖼️ 礼品卡改成发图片（不发链接）：发卡后生成一张卡片图（卡面 + 祝福语 + 二维码），「📲 Condividi immagine」在平板 / 手机上直接分享到 WhatsApp，电脑上下载图片后打开 WhatsApp 聊天；🔍 Cerca 的「Reinvia」也是发图片。二维码扫了照样打开 gift.html 看余额（Worker 不变，仍是 v5.75.0） */
@@ -891,10 +898,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.27</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.34</div>
 
 <script>
-var APP_VERSION = 'v5.27';
+var APP_VERSION = 'v5.34';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -3656,54 +3663,109 @@ async function gfMakeImage(g) {
   c.fillStyle = '#8d8576'; c.font = '24px ' + sans; c.textAlign = 'center'; c.fillText('YIO FISH · Sushi Experience · yio.it', W / 2, H - 40); c.textAlign = 'left';
   return await new Promise(function(res){ cv.toBlob(function(b){ res(b); }, 'image/png'); });
 }
-// 生成图片 → 平板 / 手机：系统分享（选 WhatsApp）；电脑：下载图片 + 打开 WhatsApp 聊天，把图片拖进去
+// 生成图片 → 平板 / 手机：系统分享（选 WhatsApp）
+// v5.27 电脑：不用系统分享（Windows 的分享窗口里常常没有 WhatsApp）→ 图片复制到剪贴板 + 下载一份 + 打开这个号码的 WhatsApp 聊天，按 Ctrl+V（Mac ⌘+V）粘贴后发送
+function gfIsDesktop() {
+  var ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua)) return false;
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return false;   // iPad 桌面模式
+  return true;
+}
+function gfWaNum(phone) { var d = String(phone || '').replace(/\D/g, ''); if (d && d.length <= 10) d = '39' + d; return d; }
+function gfDownload(blob, name) {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function gfPcHelp(btn, copied, num, text) {   // v5.32: 第 2 步是一个大按钮（员工自己点的链接浏览器不会拦）
+  if (!btn || !btn.parentNode) return;
+  var old = btn.parentNode.querySelector('.gf-pc-help'); if (old) old.remove();
+  var mac = /Mac/.test(navigator.platform || navigator.userAgent || '');
+  var h = document.createElement('div');
+  h.className = 'gf-pc-help';
+  h.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e6c77f;font-size:13px;line-height:1.6;color:#3a3020;text-align:left';
+  h.innerHTML = '<b>' + (copied ? '① ✅ Immagine copiata' : '① ⬇️ Immagine scaricata (cartella Download)') + '</b>'
+    + (num ? '<a href="' + _esc(gfWebUrl(num, text)) + '" target="yio_whatsapp" rel="noopener" style="display:block;margin:8px 0;padding:12px;border-radius:10px;background:#25d366;color:#fff;font-weight:700;font-size:15px;text-align:center;text-decoration:none">② 💬 Apri la chat WhatsApp di ' + _esc('+' + num) + '</a>'
+           : '<div style="margin:6px 0">② Apri WhatsApp Web e la chat del cliente.</div>')
+    + (copied ? '③ Il testo è già scritto: nella chat premi <b>' + (mac ? '⌘ + V' : 'Ctrl + V') + '</b> e poi <b>Invio</b>.'
+              : '③ Trascina nella chat l\'immagine scaricata («GiftCard-YIO-…png») e premi <b>Invio</b>.')
+    + (num ? '<div style="font-size:11px;color:#8a7a55;margin-top:4px">Se WhatsApp dice «aperto in un\'altra finestra», clicca «Usa qui».</div>' : '')
+    + (copied ? '<a href="#" onclick="if(_gf.lastBlob)gfDownload(_gf.lastBlob,_gf.lastName);return false" style="color:#6b5a2e;font-size:12px">⬇️ Scarica l\'immagine (se serve)</a> · ' : '')
+    + '<a href="#" onclick="gfPcReset();return false" style="color:#8a7a55;font-size:12px">c\'è l\'app WhatsApp? Cambia modo</a>';
+  btn.parentNode.insertBefore(h, btn.nextSibling);
+}
+function gfWebUrl(num, text) { return 'https://web.whatsapp.com/send?phone=' + num + (text ? '&text=' + encodeURIComponent(text) : ''); }
+// v5.33: 电脑打开聊天时文字已填好（不带链接），员工再 Ctrl+V 贴图片、发送
+function gfPcText(g) {   // v5.34: 有祝福语就单独一行放引号里
+  g = g || {};
+  var msg = String(g.message || '').replace(/\s+/g, ' ').trim();
+  return '🎁 ' + (g.recipient_name ? 'Ciao ' + g.recipient_name + '! ' : 'Ciao! ') + 'Ecco la tua Gift Card YIO FISH da ' + gfEur(g.value_cents).replace(',00', '')
+    + (g.from_name ? ', un regalo di ' + g.from_name : '') + '.'
+    + (msg ? '\n💌 «' + msg + '»' : '')
+    + '\nMostra il QR alla cassa.' + (g.expires_at ? ' Valida fino al ' + gfDate(g.expires_at) + '.' : '') + ' Buon appetito!';
+}   // v5.28: 电脑一律用 WhatsApp Web（三家收银电脑都用网页版）
+// v5.30: 每台电脑记住用哪种方式（第一次问一次）：'share' = 电脑装了 WhatsApp 应用，用系统分享直接发；'web' = 用 WhatsApp Web（复制图片 + 打开聊天 + Ctrl+V）
+function gfPcMode() { try { return localStorage.getItem('yio_gf_pcmode') || ''; } catch (e) { return ''; } }
+function gfSetPcMode(m) { try { if (m) localStorage.setItem('yio_gf_pcmode', m); else localStorage.removeItem('yio_gf_pcmode'); } catch (e) {} }
+function gfPcChoose(btn) {
+  if (!btn || !btn.parentNode) return;
+  var old = btn.parentNode.querySelector('.gf-pc-help'); if (old) old.remove();
+  var h = document.createElement('div');
+  h.className = 'gf-pc-help';
+  h.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e6c77f;font-size:13px;line-height:1.5;color:#3a3020;text-align:left';
+  h.innerHTML = '<b>💻 Su questo computer WhatsApp è…</b> <span style="color:#8a7a55">(lo chiedo solo la prima volta)</span>'
+    + '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
+    + '<button class="gf-mini" style="flex:1;min-width:140px;padding:10px" onclick="gfPcPick(\'share\')">🖥️ App WhatsApp installata<br><small>condividi direttamente</small></button>'
+    + '<button class="gf-mini" style="flex:1;min-width:140px;padding:10px" onclick="gfPcPick(\'web\')">🌐 WhatsApp Web<br><small>nel browser</small></button></div>';
+  btn.parentNode.insertBefore(h, btn.nextSibling);
+}
+function gfPcPick(m) {
+  gfSetPcMode(m);
+  var p = _gf.pendingShare; _gf.pendingShare = null;
+  if (p) gfShareImage(p.g, p.phone, p.btn);
+}
+function gfPcReset() { gfSetPcMode(''); scToast('OK: alla prossima condivisione scegli di nuovo', 4000); }
 async function gfShareImage(g, phone, btn) {
+  var pc = gfIsDesktop(), mode = pc ? gfPcMode() : '';
+  if (pc && !mode) { _gf.pendingShare = { g: g, phone: phone, btn: btn }; gfPcChoose(btn); return; }
   var old = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  if (btn && btn.parentNode) { var oh = btn.parentNode.querySelector('.gf-pc-help'); if (oh) oh.remove(); }
+  // v5.31: 不再提前开窗口（新窗口抢走焦点 → 浏览器不让复制图片 → 粘贴不了、又自动下载）。顺序：做图（预览时已做好就直接用）→ 复制 → 再开 WhatsApp Web
+  var pcWin = null;
   try {
-    // 发卡预览已经生成过图片：优先复用，点击复制时不再等待第二次生成
-    var blob = g._imageBlob || null;
-    if (!blob) blob = await gfMakeImage(g);
+    var blob = (_gf.blobCache && _gf.blobCache[g.code]) || await gfMakeImage(g);
     if (!blob) throw new Error('img');
-    g._imageBlob = blob;
     var name = 'GiftCard-YIO-' + String(g.code).slice(-4) + '.png';
+    var num = gfWaNum(phone);
     var file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
-    var nativeShare = false;
-    try { nativeShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
-    var shared = false, cancelled = false;
-    if (nativeShare) {
+    var canShare = file && navigator.canShare && navigator.canShare({ files: [file] });
+    var shared = false;
+    if (canShare && (!pc || mode === 'share')) {
       try { await navigator.share({ files: [file], title: 'Gift Card YIO FISH' }); shared = true; }
-      catch (e) { if (e && e.name === 'AbortError') cancelled = true; }
+      catch (e) { if (e && e.name === 'AbortError') shared = true; else if (!pc) throw e; }
+      if (pc && shared && btn && btn.parentNode) {
+        var sh = document.createElement('div'); sh.className = 'gf-pc-help';
+        sh.style.cssText = 'margin:6px 0;font-size:12px;color:var(--muted);text-align:left';
+        sh.innerHTML = 'Nella finestra «Condividi» scegli <b>WhatsApp</b>, poi il cliente. WhatsApp non c\'è? <a href="#" onclick="gfPcReset();return false">Usa WhatsApp Web</a>';
+        btn.parentNode.insertBefore(sh, btn.nextSibling);
+      }
     }
-    if (!shared && !cancelled) {
-      // 电脑：图片进剪贴板 → 自动打开 WhatsApp → Ctrl+V / Cmd+V 粘贴
+    if (!shared) {
       var copied = false;
-      if (navigator.clipboard && window.ClipboardItem) {
-        try {
-          var item = new ClipboardItem({ 'image/png': blob });
-          await navigator.clipboard.write([item]);
-          copied = true;
-        } catch (e) {}
-      }
-      if (!copied) {
-        // 旧浏览器 / 剪贴板权限被拒绝时仍能下载，不让员工卡在这里
-        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
-        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-      }
-      var d = String(phone || '').replace(/\D/g, ''); if (d && d.length <= 10) d = '39' + d;
-      scToast(copied ? '📋 Immagine copiata: incollala nella chat WhatsApp' : '⬇️ Immagine salvata: allegala nella chat WhatsApp', 6000);
-      var waUrl = 'https://wa.me/' + d;
-      // 异步复制后部分浏览器会拦新窗口；被拦时改在当前页跳转，保证 WhatsApp 能打开
-      var waWin = window.open(waUrl, '_blank');
-      if (waWin) { try { waWin.opener = null; } catch (e) {} }
-      else { window.location.href = waUrl; }
+      try {
+        if (navigator.clipboard && window.ClipboardItem) { try { window.focus(); } catch (e0) {} await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; }
+      } catch (e) { try { console.warn('gift copy failed', e && e.name, e && e.message); } catch (e2) {} }
+      if (!copied) gfDownload(blob, name);   // v5.29: 只有复制不成功才自动下载；复制成功时下面有「Scarica」按钮可以手动下载
+      _gf.lastBlob = blob; _gf.lastName = name;
+      gfPcHelp(btn, copied, num, gfPcText(g));
+      scToast(copied ? '📋 Immagine copiata · ora clicca il pulsante verde «Apri la chat WhatsApp»' : '⬇️ Immagine scaricata · ora clicca il pulsante verde', 6000);
+      // v5.32: 不再自动开窗口（员工端装成应用时 Chrome 会拦）→ 员工点下面绿色按钮打开
     }
-  } catch (e) { scToast('⚠️ Immagine non creata: riprova', 4000); }
+  } catch (e) { if (pcWin && !pcWin.closed) { try { pcWin.close(); } catch (e2) {} } scToast('⚠️ Immagine non creata: riprova', 4000); }
   if (btn) { btn.disabled = false; btn.textContent = old; }
 }
-
 async function gfPreview(g, imgId) {
-  try { var b = await gfMakeImage(g); if (b) g._imageBlob = b; var el = document.getElementById(imgId); if (el && b) { el.src = URL.createObjectURL(b); el.style.display = ''; } } catch (e) {}
+  try { var b = await gfMakeImage(g); if (b) { _gf.blobCache = _gf.blobCache || {}; _gf.blobCache[g.code] = b; } var el = document.getElementById(imgId); if (el && b) { el.src = URL.createObjectURL(b); el.style.display = ''; } } catch (e) {}
 }
 // ── 今日 ──
 async function gfToday() {
