@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.32: 💻 WhatsApp Web 方式：不再自动开窗口（员工端装成应用窗口时 Chrome 当弹窗拦掉）→ 图片复制好后显示绿色大按钮「② 💬 Apri la chat WhatsApp」，员工点一下打开（自己点的不会被拦），再 Ctrl+V、Invio */
 /* redeem v5.31: 🐞 WhatsApp Web 方式粘贴不了 + 又自动下载：v5.28 起点按钮就先开新窗口，焦点跑到新窗口，浏览器拒绝复制图片 → 复制失败 → 改成下载。现在先复制、再开窗口；预览时做好的图片直接用（更快） */
 /* redeem v5.30: 💻 电脑发礼品卡图片：每台电脑第一次问一次「装了 WhatsApp 应用」还是「WhatsApp Web」并记住。应用 → 像以前一样系统分享直接发（选 WhatsApp）；网页版 → 复制图片 + 打开 WhatsApp Web 聊天 + Ctrl+V。随时可以「Cambia modo」 */
 /* redeem v5.29: 💻 电脑发图不再每次自动下载一份：只有复制到剪贴板失败时才下载；复制成功时按钮下面有「⬇️ Scarica l'immagine」需要时手动下载 */
@@ -895,10 +896,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.31</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.32</div>
 
 <script>
-var APP_VERSION = 'v5.31';
+var APP_VERSION = 'v5.32';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -3673,20 +3674,21 @@ function gfDownload(blob, name) {
   var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
-function gfPcHelp(btn, copied, num) {
+function gfPcHelp(btn, copied, num) {   // v5.32: 第 2 步是一个大按钮（员工自己点的链接浏览器不会拦）
   if (!btn || !btn.parentNode) return;
   var old = btn.parentNode.querySelector('.gf-pc-help'); if (old) old.remove();
   var mac = /Mac/.test(navigator.platform || navigator.userAgent || '');
   var h = document.createElement('div');
   h.className = 'gf-pc-help';
   h.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e6c77f;font-size:13px;line-height:1.6;color:#3a3020;text-align:left';
-  h.innerHTML = '<b>💻 Dal computer:</b><br>'
-    + (num ? '1. Si apre WhatsApp Web con la chat di ' + _esc('+' + num) + ' (se dice «WhatsApp è aperto in un\'altra finestra», clicca «Usa qui»).<br>' : '1. Apri WhatsApp Web e la chat del cliente.<br>')
-    + (copied ? '2. Nella chat premi <b>' + (mac ? '⌘ + V' : 'Ctrl + V') + '</b>: l\'immagine si incolla.<br>3. Premi <b>Invio</b>.'
-              : '2. Trascina nella chat l\'immagine scaricata (cartella Download, «GiftCard-YIO-…png»).<br>3. Premi <b>Invio</b>.')
-    + (copied ? '<br><a href="#" onclick="if(_gf.lastBlob)gfDownload(_gf.lastBlob,_gf.lastName);return false" style="color:#6b5a2e">⬇️ Scarica l\'immagine (se serve)</a>' : '')
-    + (num ? '<br><a href="' + gfWebUrl(num) + '" target="_blank" rel="noopener" style="color:#1f7a3a;font-weight:600">↗ Apri la chat su WhatsApp Web</a>' : '')
-    + '<br><a href="#" onclick="gfPcReset();return false" style="color:#8a7a55;font-size:12px">Su questo computer c\'è l\'app WhatsApp? Cambia modo</a>';
+  h.innerHTML = '<b>' + (copied ? '① ✅ Immagine copiata' : '① ⬇️ Immagine scaricata (cartella Download)') + '</b>'
+    + (num ? '<a href="' + gfWebUrl(num) + '" target="yio_whatsapp" rel="noopener" style="display:block;margin:8px 0;padding:12px;border-radius:10px;background:#25d366;color:#fff;font-weight:700;font-size:15px;text-align:center;text-decoration:none">② 💬 Apri la chat WhatsApp di ' + _esc('+' + num) + '</a>'
+           : '<div style="margin:6px 0">② Apri WhatsApp Web e la chat del cliente.</div>')
+    + (copied ? '③ Nella chat premi <b>' + (mac ? '⌘ + V' : 'Ctrl + V') + '</b> e poi <b>Invio</b>.'
+              : '③ Trascina nella chat l\'immagine scaricata («GiftCard-YIO-…png») e premi <b>Invio</b>.')
+    + (num ? '<div style="font-size:11px;color:#8a7a55;margin-top:4px">Se WhatsApp dice «aperto in un\'altra finestra», clicca «Usa qui».</div>' : '')
+    + (copied ? '<a href="#" onclick="if(_gf.lastBlob)gfDownload(_gf.lastBlob,_gf.lastName);return false" style="color:#6b5a2e;font-size:12px">⬇️ Scarica l\'immagine (se serve)</a> · ' : '')
+    + '<a href="#" onclick="gfPcReset();return false" style="color:#8a7a55;font-size:12px">c\'è l\'app WhatsApp? Cambia modo</a>';
   btn.parentNode.insertBefore(h, btn.nextSibling);
 }
 function gfWebUrl(num) { return 'https://web.whatsapp.com/send?phone=' + num; }   // v5.28: 电脑一律用 WhatsApp Web（三家收银电脑都用网页版）
@@ -3745,11 +3747,8 @@ async function gfShareImage(g, phone, btn) {
       if (!copied) gfDownload(blob, name);   // v5.29: 只有复制不成功才自动下载；复制成功时下面有「Scarica」按钮可以手动下载
       _gf.lastBlob = blob; _gf.lastName = name;
       gfPcHelp(btn, copied, num);
-      scToast(copied ? '📋 Immagine copiata: nella chat WhatsApp premi Ctrl+V e Invio' : '⬇️ Immagine scaricata: trascinala nella chat WhatsApp', 7000);
-      if (num) {
-        if (pcWin && !pcWin.closed) { try { pcWin.opener = null; } catch (e) {} pcWin.location.href = gfWebUrl(num); }
-        else { var w2 = null; try { w2 = window.open(gfWebUrl(num), '_blank', 'noopener'); } catch (e) {} if (!w2) scToast('⚠️ Il browser ha bloccato la finestra: clicca «Apri la chat su WhatsApp Web» qui sotto', 8000); }
-      }
+      scToast(copied ? '📋 Immagine copiata · ora clicca il pulsante verde «Apri la chat WhatsApp»' : '⬇️ Immagine scaricata · ora clicca il pulsante verde', 6000);
+      // v5.32: 不再自动开窗口（员工端装成应用时 Chrome 会拦）→ 员工点下面绿色按钮打开
     }
   } catch (e) { if (pcWin && !pcWin.closed) { try { pcWin.close(); } catch (e2) {} } scToast('⚠️ Immagine non creata: riprova', 4000); }
   if (btn) { btn.disabled = false; btn.textContent = old; }
