@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.31: 🐞 WhatsApp Web 方式粘贴不了 + 又自动下载：v5.28 起点按钮就先开新窗口，焦点跑到新窗口，浏览器拒绝复制图片 → 复制失败 → 改成下载。现在先复制、再开窗口；预览时做好的图片直接用（更快） */
 /* redeem v5.30: 💻 电脑发礼品卡图片：每台电脑第一次问一次「装了 WhatsApp 应用」还是「WhatsApp Web」并记住。应用 → 像以前一样系统分享直接发（选 WhatsApp）；网页版 → 复制图片 + 打开 WhatsApp Web 聊天 + Ctrl+V。随时可以「Cambia modo」 */
 /* redeem v5.29: 💻 电脑发图不再每次自动下载一份：只有复制到剪贴板失败时才下载；复制成功时按钮下面有「⬇️ Scarica l'immagine」需要时手动下载 */
 /* redeem v5.28: 💻 收银电脑发图修：WhatsApp 窗口在点按钮的那一下就打开（以前等图片做好才开，有的浏览器当弹窗拦掉 → 没反应）；电脑直接打开 WhatsApp Web（web.whatsapp.com/send?phone=），不经过 wa.me 选择页；被拦时按钮下面有链接可点 */
@@ -894,10 +895,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.30</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.31</div>
 
 <script>
-var APP_VERSION = 'v5.30';
+var APP_VERSION = 'v5.31';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -3716,11 +3717,10 @@ async function gfShareImage(g, phone, btn) {
   var old = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
   if (btn && btn.parentNode) { var oh = btn.parentNode.querySelector('.gf-pc-help'); if (oh) oh.remove(); }
-  // v5.28: 电脑（WhatsApp Web）先在点按钮的那一下打开新窗口（等图片做好再开会被浏览器当弹窗拦掉）
-  var pcWin = null, pcNum = gfWaNum(phone);
-  if (pc && mode === 'web' && pcNum) { try { pcWin = window.open('', '_blank'); if (pcWin) pcWin.document.write('<p style="font:16px sans-serif;padding:30px">Apro WhatsApp Web…</p>'); } catch (e) { pcWin = null; } }
+  // v5.31: 不再提前开窗口（新窗口抢走焦点 → 浏览器不让复制图片 → 粘贴不了、又自动下载）。顺序：做图（预览时已做好就直接用）→ 复制 → 再开 WhatsApp Web
+  var pcWin = null;
   try {
-    var blob = await gfMakeImage(g);
+    var blob = (_gf.blobCache && _gf.blobCache[g.code]) || await gfMakeImage(g);
     if (!blob) throw new Error('img');
     var name = 'GiftCard-YIO-' + String(g.code).slice(-4) + '.png';
     var num = gfWaNum(phone);
@@ -3740,8 +3740,8 @@ async function gfShareImage(g, phone, btn) {
     if (!shared) {
       var copied = false;
       try {
-        if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; }
-      } catch (e) {}
+        if (navigator.clipboard && window.ClipboardItem) { try { window.focus(); } catch (e0) {} await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; }
+      } catch (e) { try { console.warn('gift copy failed', e && e.name, e && e.message); } catch (e2) {} }
       if (!copied) gfDownload(blob, name);   // v5.29: 只有复制不成功才自动下载；复制成功时下面有「Scarica」按钮可以手动下载
       _gf.lastBlob = blob; _gf.lastName = name;
       gfPcHelp(btn, copied, num);
@@ -3755,7 +3755,7 @@ async function gfShareImage(g, phone, btn) {
   if (btn) { btn.disabled = false; btn.textContent = old; }
 }
 async function gfPreview(g, imgId) {
-  try { var b = await gfMakeImage(g); var el = document.getElementById(imgId); if (el && b) { el.src = URL.createObjectURL(b); el.style.display = ''; } } catch (e) {}
+  try { var b = await gfMakeImage(g); if (b) { _gf.blobCache = _gf.blobCache || {}; _gf.blobCache[g.code] = b; } var el = document.getElementById(imgId); if (el && b) { el.src = URL.createObjectURL(b); el.style.display = ''; } } catch (e) {}
 }
 // ── 今日 ──
 async function gfToday() {
