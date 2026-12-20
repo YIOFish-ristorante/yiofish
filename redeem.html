@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>YIO Fish · Staff Fedeltà</title>
 <script>
+/* redeem v5.36: 📱 手机 / 平板发礼品卡不再用系统分享（要先存联系人才选得到客人）：点「Invia su WhatsApp」→ 卡图自动复制 → 按客人号码直接打开 WhatsApp 聊天（wa.me，客人不用是联系人），文字已填好（祝福语、不带链接）→ 长按输入框「Incolla」贴图 → 发送。打不开时点绿色按钮；粘贴不了时「Salva immagine」再从相册发；「Condividi con altre app」保留旧的分享 */
 /* redeem v5.35: 🔒 礼品卡密码（配 Worker v5.79.0 + SQL_gift_pin.sql）：有密码的卡扫卡上的二维码不能直接扣，要扫客人手机上的付款码（YIOPAY:6 位 / 手输 6 位）；客人手机用不了时可以在收银台输 PIN（备用）；本店开了「新卡要密码」时发卡号码必填；卡图和 WhatsApp 文字写明怎么付款和 PIN 是什么 */
 /* redeem v5.34: 💌 电脑预填文字里加上祝福语（单独一行，放在 «» 里）；没填祝福语就不加 */
 /* redeem v5.33: 💻 WhatsApp Web 方式：绿色按钮打开的客人聊天里，文字已经填好（祝福 + 面额 + 有效期，不带链接）；员工 Ctrl+V 贴图片再发送 */
@@ -899,10 +900,10 @@ body[data-step="login"] .more-btn{display:none}
   </div>
 </div>
 
-<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.35</div>
+<div style="text-align:center;padding:20px 0;font-size:10px;color:#b0a898;letter-spacing:1px">YIO Staff · v5.36</div>
 
 <script>
-var APP_VERSION = 'v5.35';
+var APP_VERSION = 'v5.36';
 var WORKER_URL = 'https://yio-api.zhou136103031.workers.dev';
 // v4.6: 操作记录——写请求带 X-Yio-Src=redeem。先问 Worker 是否支持（v5.48.0 起回 audit:1），旧 Worker 不带，免得被浏览器拦下
 var _yioSrcOk = false;
@@ -3617,7 +3618,7 @@ function gfShowIssued(r, phone, to, from, msg) {
     + '<div class="gf-code" style="margin:6px 0">' + _esc(r.gift_code_fmt) + '</div>'
     + (r.pin_required ? '<div class="msg" style="background:#fff8e6;border:1px solid #e6c77f;color:#5c4d2a;margin:4px 0 8px">🔒 PIN della carta: <b>' + _esc(pin4) + '</b> (ultime 4 cifre del telefono). Dillo al cliente · 告诉客人密码</div>' : '')
     + '<img id="gf-prev" alt="Gift card" style="display:none;width:100%;border-radius:10px;margin:4px 0 10px;background:#0f1013">'
-    + '<button class="btn btn-green" style="margin-top:0" onclick="gfShareImage(_gf.lastIssued, _gf.lastIssued.phone, this)">📲 Condividi immagine' + (phone ? ' (WhatsApp ' + _esc(phone) + ')' : ' su WhatsApp') + '</button>'
+    + '<button class="btn btn-green" style="margin-top:0" onclick="gfShareImage(_gf.lastIssued, _gf.lastIssued.phone, this)">📲 Invia su WhatsApp' + (phone ? ' (WhatsApp ' + _esc(phone) + ')' : ' su WhatsApp') + '</button>'
     + '<div style="display:flex;gap:6px;margin-top:8px">'
     + '<a class="btn btn-ghost" style="margin-top:0;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + _esc(r.gift_url + '&print=1') + '">🖨️ Stampa</a>'
     + '</div><div style="font-size:11px;color:var(--muted);margin-top:8px">Il cliente riceve solo l\'immagine: il QR serve alla cassa e, scansionato, mostra il saldo. Lo scontrino si fa sulla cassa come al solito.</div></div>';
@@ -3792,6 +3793,45 @@ function gfPcPick(m) {
   if (p) gfShareImage(p.g, p.phone, p.btn);
 }
 function gfPcReset() { gfSetPcMode(''); scToast('OK: alla prossima condivisione scegli di nuovo', 4000); }
+// v5.36 📱 手机 / 平板：复制卡图 → 按号码打开客人聊天（wa.me，客人不用存成联系人）→ 长按「Incolla」贴图 → 发送
+function gfWaMeUrl(num, text) { return 'https://wa.me/' + (num || '') + '?text=' + encodeURIComponent(text || ''); }
+async function gfMobileSend(g, num, blob, name, file, btn) {
+  var url = gfWaMeUrl(num, gfPcText(g));
+  var copied = false;
+  try {
+    if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; }
+  } catch (e) { try { console.warn('gift copy failed', e && e.name, e && e.message); } catch (e2) {} }
+  _gf.lastBlob = blob; _gf.lastName = name; _gf.lastFile = file; _gf.lastText = gfPcText(g);
+  var opened = false;
+  if (copied) { try { opened = !!window.open(url, '_blank'); } catch (e) {} }   // 被浏览器拦了就用下面的绿色按钮
+  gfMobHelp(btn, copied, url, opened, num);
+  scToast(copied ? (opened ? '📋 Immagine copiata · nella chat tieni premuto e scegli «Incolla»' : '📋 Immagine copiata · tocca il pulsante verde') : '⚠️ Immagine non copiata: vedi sotto', 6000);
+}
+function gfMobHelp(btn, copied, url, opened, num) {
+  if (!btn || !btn.parentNode) return;
+  var old = btn.parentNode.querySelector('.gf-pc-help'); if (old) old.remove();
+  var h = document.createElement('div');
+  h.className = 'gf-pc-help';
+  h.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e6c77f;font-size:13px;line-height:1.6;color:#3a3020;text-align:left';
+  var link = '<a href="' + _esc(url) + '" target="_blank" rel="noopener" style="display:block;margin:8px 0;padding:12px;border-radius:10px;background:#25d366;color:#fff;font-weight:700;font-size:15px;text-align:center;text-decoration:none">' + (opened ? '🔁 Riapri la chat' : '② 💬 Apri la chat WhatsApp') + (num ? ' di +' + _esc(num) : '') + '</a>';
+  if (copied) {
+    h.innerHTML = '<b>① ✅ Immagine copiata</b>' + link
+      + '③ Nella chat il testo è già scritto: <b>tieni premuto</b> nel campo del messaggio → <b>Incolla</b> → invia.'
+      + '<div style="font-size:12px;color:#6b5a2e;margin-top:6px">Non c\'è «Incolla»? <a href="#" onclick="gfMobSave();return false" style="color:#6b5a2e;font-weight:700">⬇️ Salva immagine</a>, poi in WhatsApp 📎 → Galleria.</div>';
+  } else {
+    h.innerHTML = '<b>① Questo telefono non copia le immagini.</b>'
+      + '<a href="#" onclick="gfMobSave();return false" style="display:block;margin:8px 0 0;padding:10px;border-radius:10px;border:1px solid #c9a24e;color:#6b5a2e;font-weight:700;text-align:center;text-decoration:none">⬇️ Salva immagine nella galleria</a>'
+      + link + '③ Nella chat il testo è già scritto: tocca 📎 → Galleria → scegli la gift card → invia.';
+  }
+  if (_gf.lastFile && navigator.canShare && navigator.canShare({ files: [_gf.lastFile] }))
+    h.innerHTML += '<div style="font-size:11.5px;color:#8a7a55;margin-top:6px">Il cliente è già nei contatti? <a href="#" onclick="gfMobShare();return false" style="color:#8a7a55">📤 Condividi con altre app</a></div>';
+  btn.parentNode.insertBefore(h, btn.nextSibling);
+}
+function gfMobSave() { if (_gf.lastBlob) { gfDownload(_gf.lastBlob, _gf.lastName); scToast('⬇️ Immagine salvata (Download / Galleria)', 4000); } }
+function gfMobShare() {
+  if (!_gf.lastFile || !navigator.share) return;
+  navigator.share({ files: [_gf.lastFile], title: 'Gift Card YIO FISH', text: _gf.lastText || '' }).catch(function(){});
+}
 async function gfShareImage(g, phone, btn) {
   var pc = gfIsDesktop(), mode = pc ? gfPcMode() : '';
   if (pc && !mode) { _gf.pendingShare = { g: g, phone: phone, btn: btn }; gfPcChoose(btn); return; }
@@ -3808,6 +3848,7 @@ async function gfShareImage(g, phone, btn) {
     var file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
     var canShare = file && navigator.canShare && navigator.canShare({ files: [file] });
     var shared = false;
+    if (!pc) { await gfMobileSend(g, num, blob, name, file, btn); if (btn) { btn.disabled = false; btn.textContent = old; } return; }   // v5.36 📱
     if (canShare && (!pc || mode === 'share')) {
       try { await navigator.share({ files: [file], title: 'Gift Card YIO FISH', text: gfPcText(g) }); shared = true; }   // v5.35: 带文字（WhatsApp 当图片说明）
       catch (e) { if (e && e.name === 'AbortError') shared = true; else if (!pc) throw e; }
@@ -3867,7 +3908,7 @@ async function gfSearch() {
     box.innerHTML = d.cards.map(function(c, i){
       return '<div class="gf-row" style="flex-wrap:wrap"><span>' + _esc(gfDate(c.created_at)) + ' · ' + _esc(gfEur(c.value_cents)) + ' · saldo <b>' + _esc(gfEur(c.balance_cents)) + '</b> · ' + _esc(stTxt[c.status] || c.status)
         + (c.recipient_name ? ' · per ' + _esc(c.recipient_name) : '') + '<br><span class="gf-code" style="font-size:13px">' + _esc(c.gift_code_fmt) + '</span></span>'
-        + '<span style="display:flex;gap:6px"><button class="gf-mini" onclick="gfReshare(' + i + ', this)">📲 Reinvia immagine</button>'
+        + '<span style="display:flex;gap:6px"><button class="gf-mini" onclick="gfReshare(' + i + ', this)">📲 Reinvia su WhatsApp</button>'
         + '<button class="gf-mini" onclick="gfOpen(_gf.found[' + i + '].gift_code)">💳 Usa</button></span></div>';
     }).join('');
   } catch (e) { if (box) box.innerHTML = ''; gfErr(e.message); }
